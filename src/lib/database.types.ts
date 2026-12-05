@@ -4,7 +4,7 @@ type Table<Row, Req extends keyof Row> = { Row: Row; Insert: Pick<Row, Req> & Pa
 export type Database = {
   public: {
     Tables: {
-      turniere: Table<{ created_at: string; datum: string; id: string; name: string; status: string; tische: number }, "name">;
+      turniere: Table<{ created_at: string; datum: string; id: string; name: string; status: string; tische: number; weiter: number | null }, "name">;
       teams: Table<{ gruppe: number | null; id: string; los: number; name: string; spieler1: string; spieler2: string; turnier_id: string }, "name" | "spieler1" | "spieler2" | "turnier_id">;
       spiele: Table<{ becher_a: number | null; becher_b: number | null; gruppe: number | null; id: string; phase: string; position: number; reihenfolge: number; runde: number; team_a: string | null; team_b: string | null; tisch: number | null; turnier_id: string }, "phase" | "position" | "reihenfolge" | "runde" | "turnier_id">;
     };

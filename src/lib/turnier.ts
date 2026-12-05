@@ -9,7 +9,7 @@ const sortiere = (z: Zeile[]) => z.sort((a, b) => b.s - a.s || b.d - a.d || b.c 
 
 export function gruppenTabelle(teams: Team[], spiele: Spiel[]): Zeile[] {
   return sortiere(teams.map((t) => {
-    const z: Zeile = { key: t.id, name: t.name, zusatz: [t.spieler1, t.spieler2].filter(Boolean).join(" & "), sp: 0, s: 0, d: 0, c: 0, los: t.los };
+    const z: Zeile = { key: t.id, name: t.name, zusatz: ((z) => (z === t.name ? undefined : z))([t.spieler1, t.spieler2].filter(Boolean).join(" & ")), sp: 0, s: 0, d: 0, c: 0, los: t.los };
     for (const g of spiele) {
       if (g.phase !== "gruppe" || g.becher_a === null || g.becher_b === null) continue;
       if (g.team_a === t.id) addiere(z, g.becher_a, g.becher_b);
