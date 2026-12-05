@@ -9,7 +9,7 @@ function Partie({ g, name, waehle, titel }: Omit<Props, "spiele"> & { g: Spiel; 
   const seiten = [[g.team_a, g.becher_a, g.becher_b], [g.team_b, g.becher_b, g.becher_a]] as const;
   return (
     <button type="button" disabled={!spielbar} onClick={() => waehle?.(g)}
-      className={cn("w-full rounded-lg border border-border bg-card text-left", spielbar && "cursor-pointer border-primary")}>
+      className={cn("kante kante-s w-full bg-card text-left ring-1 ring-inset ring-border", spielbar && "cursor-pointer ring-2 ring-primary")}>
       {(titel || (!fertig && g.tisch)) && <span className="block px-2 pt-1 text-xs font-semibold text-primary">{[titel, !fertig && g.tisch ? `Tisch ${g.tisch}` : ""].filter(Boolean).join(" · ")}</span>}
       {seiten.map(([id, eigen, fremd], i) => (
         <span key={i} className={cn("flex justify-between gap-2 px-2 py-1.5", i === 1 && "border-t border-border", fertig && eigen! > fremd! && "font-bold", !id && "text-muted")}>
@@ -47,7 +47,7 @@ export function Turnierbaum({ spiele, name, waehle }: Props) {
                   return (
                     <div key={p} className="relative flex flex-1 items-center px-3">
                       {r > 1 && <span className="absolute left-0 w-3 border-t-2 border-border" />}
-                      {g ? <Partie g={g} name={name} waehle={waehle} /> : <div className="w-full rounded-lg border border-dashed border-border p-2"><b>{name(frei)}</b><span className="block text-xs text-muted">Freilos</span></div>}
+                      {g ? <Partie g={g} name={name} waehle={waehle} /> : <div className="w-full border border-dashed border-border p-2"><b>{name(frei)}</b><span className="block text-xs text-muted">Freilos</span></div>}
                       {r < runden && (
                         <>
                           <span className="absolute right-0 w-3 border-t-2 border-border" />
@@ -62,7 +62,7 @@ export function Turnierbaum({ spiele, name, waehle }: Props) {
           ))}
         </div>
       </div>
-      {sieger && <p className="brand my-2 rounded-lg p-3 text-center text-xl font-bold text-white">🏆 {name(sieger)}</p>}
+      {sieger && <p className="kante brand breit my-3 p-4 text-center text-2xl text-white">Sieger: {name(sieger)}</p>}
       {platz3 && <div className="mt-2 max-w-52 text-sm"><Partie g={platz3} name={name} waehle={waehle} titel="Spiel um Platz 3" /></div>}
     </div>
   );

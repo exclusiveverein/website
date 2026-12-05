@@ -4,6 +4,7 @@ import { Auslosung } from "@/components/auslosung";
 import { Rangliste } from "@/components/rangliste";
 import { ErgebnisDialog } from "@/components/ergebnis-dialog";
 import { Turnierbaum } from "@/components/turnierbaum";
+import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, inputClass } from "@/components/ui/input";
@@ -17,7 +18,7 @@ const STATUS: Record<string, string> = { anmeldung: "Anmeldung", gruppen: "Grupp
 const raster = "grid gap-x-3 [grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))]";
 
 export function Turnierseite() {
-  const { turniere, teams, spiele, meldung, setMeldung, laden, offen: ohnePin } = useTurniere();
+  const { geladen, turniere, teams, spiele, meldung, setMeldung, laden, offen: ohnePin } = useTurniere();
   const [wahl, setWahl] = useState("");
   const [tab, setTab] = useState<Tab>("auslosen");
   const [pin, setPin] = useState("");
@@ -160,7 +161,7 @@ export function Turnierseite() {
         )}
         <Card title="Verwaltung">
           <div className={zeile}>
-            {t && <Button variant="outline" onClick={() => confirm(`„${t.name}“ mit allen Ergebnissen endgültig löschen?`) && aktion("turnier_loeschen", { turnier_id: t.id })}>Dieses Turnier löschen</Button>}
+            {t && <Bestaetigen titel="Turnier löschen" frage={`„${t.name}“ wird mit allen Teams und Ergebnissen endgültig gelöscht.`} aktion="Endgültig löschen" onBestaetigt={() => aktion("turnier_loeschen", { turnier_id: t.id })} ausloeser={(auf) => <Button variant="outline" onClick={auf}>Dieses Turnier löschen</Button>} />}
             <Button variant="outline" onClick={() => setPin("")}>Abmelden</Button>
           </div>
         </Card>
@@ -171,9 +172,9 @@ export function Turnierseite() {
   const ohneTest = new Set(turniere.filter((x) => !x.name.startsWith("TEST")).map((x) => x.id));
 
   return (
-    <div className={beamer ? "fixed inset-0 z-10 overflow-auto bg-background p-4 text-2xl" : ""}>
+    <div className={beamer ? "fixed inset-0 z-40 overflow-auto bg-background p-4 text-2xl" : "mx-auto max-w-6xl px-4 py-8 md:px-8"}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-bold">Bier-Pong{t && tab !== "auslosen" ? ` · ${t.name} · ${STATUS[t.status]}` : ""}</h1>
+        <h1 className="breit mr-auto text-2xl">Bier-Pong{t && tab !== "auslosen" ? ` · ${t.name} · ${STATUS[t.status]}` : ""}</h1>
         {beamer ? <Button size="sm" onClick={() => waehle("plan")}>Beamer beenden</Button> : (
           <>
             {(Object.keys(TABS) as Tab[]).map((k) => <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => waehle(k)}>{TABS[k]}</Button>)}
@@ -181,11 +182,12 @@ export function Turnierseite() {
           </>
         )}
       </div>
-      {meldung && <p role="alert" className="brand mb-3 rounded-md p-3 text-white">{meldung}</p>}
+      {meldung && <p role="alert" className="kante kante-s brand mb-4 p-3 font-semibold text-white">{meldung}</p>}
       {tab === "auslosen" ? <Auslosung />
         : tab === "leitung" ? leitung()
         : tab === "ewig" ? <Card title="Ewige Bestenliste"><Rangliste zeilen={bestenliste(teams, spiele.filter((g) => ohneTest.has(g.turnier_id)))} /></Card>
-        : !t ? <Card title="Willkommen">Unter „Auslosen“ Namen eintragen oder unter „Leitung“ ein Gruppenturnier anlegen.</Card>
+        : !t && !geladen ? <p className="py-10 text-center text-muted">Lädt Turnierdaten …</p>
+        : !t ? <Card title="Noch kein Turnier">Unter „Auslosen“ Namen eintragen oder unter „Leitung“ ein Gruppenturnier anlegen.</Card>
         : tab === "gruppen" ? gruppen()
         : tab === "ko" ? finalrunde()
         : <>{plan()}{beamer && t.status === "gruppen" && gruppen()}{beamer && ko.length > 0 && finalrunde()}</>}

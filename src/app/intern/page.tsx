@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -45,11 +46,12 @@ export default function Intern() {
     return () => clearTimeout(t);
   }, [session, laden]);
 
-  if (!bereit) return <p className="text-center text-muted">Lädt …</p>;
+  if (!bereit) return <p className="py-16 text-center text-muted">Lädt …</p>;
 
   return (
-    <div className="mx-auto max-w-3xl">
-      {meldung && <p role="alert" className="brand mb-3 rounded-md p-3 text-white">{meldung}</p>}
+    <div className="mx-auto max-w-3xl px-4 py-10">
+      <h1 className="breit mb-6 text-4xl">Mitglieder</h1>
+      {meldung && <p role="alert" className="kante kante-s brand mb-4 p-3 font-semibold text-white">{meldung}</p>}
       {!session ? <Zugang setMeldung={setMeldung} /> : (
         <>
           <Card title={`Hallo${konto?.name ? ` ${konto.name}` : ""}`}>
@@ -97,7 +99,7 @@ function Zugang({ setMeldung }: { setMeldung: (m: string) => void }) {
           <Button key={k} role="tab" aria-selected={modus === k} size="sm" variant={modus === k ? "default" : "outline"} onClick={() => { setModus(k); setMeldung(""); setHinweis(""); }}>{l}</Button>
         ))}
       </div>
-      {hinweis ? <p role="status" className="rounded-md border border-border p-3">{hinweis}</p> : (
+      {hinweis ? <p role="status" className="kante kante-s bg-foreground/[.05] p-3">{hinweis}</p> : (
         <form className="grid gap-2" onSubmit={senden}>
           {modus === "neu" && <Input name="name" autoComplete="name" placeholder="Vor- und Nachname" required maxLength={60} />}
           <Input name="email" type="email" autoComplete="email" placeholder="E-Mail" required />
@@ -169,7 +171,7 @@ function Bereich({ inhalt, admin, neuLaden, setMeldung }: { inhalt: Inhalt; admi
         {admin && (
           <details className="mt-3">
             <summary className="cursor-pointer font-semibold">Text bearbeiten</summary>
-            <textarea aria-label="Text bearbeiten" className="my-3 min-h-56 w-full rounded-md border border-border bg-background p-3" value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea aria-label="Text bearbeiten" className="my-3 min-h-56 w-full border-b-2 border-border bg-foreground/[.04] p-3 outline-none focus:border-primary" value={text} onChange={(e) => setText(e.target.value)} />
             <Button onClick={async () => {
               const r = (await db.rpc("mitglieder_text_speichern", { neu: text })).data as Antwort | null;
               if (r?.ok) { setMeldung(""); neuLaden(); } else setMeldung(r?.fehler ?? "Verbindungsfehler");
@@ -204,7 +206,7 @@ function Verwaltung({ ich, setMeldung }: { ich: string; setMeldung: (m: string) 
             <span>{m.name || "ohne Namen"} <small className="block font-normal text-muted">{m.email} · {m.status === "wartend" ? "wartet" : m.status}{m.rolle === "admin" ? " · Admin" : ""} · seit {new Date(m.seit).toLocaleDateString("de-DE")}</small></span>
             {m.id === ich ? <small className="text-muted">Das bist du</small> : <span className="flex flex-wrap gap-2">
               {m.status !== "aktiv" && <Button size="sm" onClick={() => setzen(m.id, { status: "aktiv" })}>Freischalten</Button>}
-              {m.status !== "gesperrt" && <Button size="sm" variant="outline" onClick={() => confirm(`${m.name || m.email} sperren?`) && setzen(m.id, { status: "gesperrt" })}>{m.status === "wartend" ? "Ablehnen" : "Sperren"}</Button>}
+              {m.status !== "gesperrt" && <Bestaetigen titel={m.status === "wartend" ? "Registrierung ablehnen" : "Konto sperren"} frage={`${m.name || m.email} sieht danach keine Mitgliederinhalte mehr. Du kannst das Konto später wieder freischalten.`} aktion={m.status === "wartend" ? "Ablehnen" : "Sperren"} onBestaetigt={() => setzen(m.id, { status: "gesperrt" })} ausloeser={(auf) => <Button size="sm" variant="outline" onClick={auf}>{m.status === "wartend" ? "Ablehnen" : "Sperren"}</Button>} />}
               {m.status === "aktiv" && <Button size="sm" variant="outline" onClick={() => setzen(m.id, { rolle: m.rolle === "admin" ? "mitglied" : "admin" })}>{m.rolle === "admin" ? "Admin entziehen" : "Zum Admin machen"}</Button>}
             </span>}
           </li>

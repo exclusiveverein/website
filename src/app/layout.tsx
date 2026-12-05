@@ -1,30 +1,39 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Navigation } from "@/components/navigation";
 import { Playlist } from "@/components/playlist";
 import logo from "@/lib/logo.png";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Exclusive. e.V." };
+export const metadata: Metadata = { title: "Exclusive. e.V.", description: "Verein für gemeinsame Freizeit mit Sitz in Köln" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="de">
-      <body>
-        <header className="bg-black text-white print:hidden">
-          <Link href="/" className="mx-auto flex max-w-5xl items-center gap-4 p-4">
-            <Image src={logo} alt="Logo Exclusive. e.V." priority className="h-auto w-20 rounded-lg bg-white p-1.5" />
-            <span className="text-2xl font-bold">Exclusive<span className="text-[#e30009]">.</span> e.V.</span>
-          </Link>
-          <div className="brand h-1" />
+      <body className="flex min-h-screen flex-col">
+        <header className="sticky top-0 z-30 bg-black text-white print:hidden">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 md:px-8">
+            <Link href="/" className="flex shrink-0 items-center gap-3">
+              <Image src={logo} alt="" priority className="h-10 w-auto bg-white p-1 kante kante-s" />
+              <span className="breit hidden text-lg sm:inline">Exclusive<span className="text-[#e30009]">.</span></span>
+            </Link>
+            <Navigation />
+          </div>
+          <div className="brand h-[3px]" />
         </header>
-        <nav className="flex flex-wrap justify-center gap-2 p-3 text-sm">
-          {[["/#ueber", "Über uns"], ["/#termine", "Termine"], ["/#galerie", "Galerie"], ["#playlist", "Playlist"], ["/turnier", "Bier-Pong"], ["/intern", "Mitglieder"]].map(([href, label]) => (
-            <Link key={href} href={href} className="rounded-md border border-border bg-card px-3 py-2">{label}</Link>
-          ))}
-        </nav>
-        <main className="mx-auto max-w-5xl px-4">{children}<Playlist /></main>
-        <footer className="flex flex-wrap justify-center gap-4 p-4 text-center"><a href="https://www.instagram.com/exclusivepunkt" target="_blank" rel="noopener noreferrer" className="text-primary underline">Instagram</a><Link href="/impressum" className="text-primary underline">Impressum &amp; Datenschutz</Link></footer>
+        <main className="flex-1">{children}</main>
+        <Playlist />
+        <footer className="border-t border-white/10 bg-black text-sm text-white/70">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 md:px-8">
+            <span>Exclusive. e.V., Sitz in Köln</span>
+            <span className="flex flex-wrap gap-5">
+              <a className="hover:text-white" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a>
+              <a className="hover:text-white" href="https://www.instagram.com/exclusivepunkt" target="_blank" rel="noopener noreferrer">Instagram</a>
+              <Link className="hover:text-white" href="/impressum">Impressum &amp; Datenschutz</Link>
+            </span>
+          </div>
+        </footer>
       </body>
     </html>
   );
