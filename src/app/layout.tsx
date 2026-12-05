@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Navigation } from "@/components/navigation";
+import { Online } from "@/components/online";
 import { Playlist } from "@/components/playlist";
 import logo from "@/lib/logo.png";
 import "./globals.css";
@@ -18,7 +19,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <Image src={logo} alt="" priority className="h-10 w-auto bg-white p-1 kante kante-s" />
               <span className="breit hidden text-lg sm:inline">Exclusive<span className="text-[#e30009]">.</span></span>
             </Link>
-            <Navigation />
+            <div className="flex min-w-0 items-center gap-2">
+              <Navigation />
+              <Online />
+            </div>
           </div>
           <div className="brand h-[3px]" />
         </header>

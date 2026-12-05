@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { Galerie } from "@/components/galerie";
 import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -63,6 +64,7 @@ export default function Intern() {
           {konto?.status === "wartend" && <Wartend neuLaden={laden} setMeldung={setMeldung} />}
           {konto?.status === "gesperrt" && <Card title="Kein Zugang">Dieses Konto ist gesperrt. Bitte wende dich an den Vorstand.</Card>}
           {inhalt?.ok && <Bereich inhalt={inhalt} admin={konto?.rolle === "admin"} neuLaden={laden} setMeldung={setMeldung} />}
+          {inhalt?.ok && <Galerie admin={konto?.rolle === "admin"} />}
           {konto?.rolle === "admin" && konto.status === "aktiv" && <Verwaltung ich={session.user.id} setMeldung={setMeldung} />}
         </>
       )}
