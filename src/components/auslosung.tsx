@@ -48,7 +48,7 @@ export function Auslosung() {
 
   return (
     <>
-      {meldung && !spiel && <p role="alert" className="brand mb-3 rounded-md p-3 text-white">{meldung}</p>}
+      {meldung && !spiel && <p role="alert" className="kante kante-s brand mb-4 p-3 font-semibold text-white">{meldung}</p>}
       <Card title="Auslosung aus zwei Töpfen">
         <p className="mb-3 text-muted">Je eine Person aus Topf 1 und Topf 2 bilden ein Team. Bleiben in einem Topf Personen übrig, werden sie untereinander gelost.</p>
         <label className="mb-3 grid gap-1 font-semibold">Turniername<Input value={titel} maxLength={60} onChange={(e) => setTitel(e.target.value)} className="font-normal" /></label>
@@ -56,7 +56,7 @@ export function Auslosung() {
           {([["Topf 1", topf1, setTopf1, t1.length], ["Topf 2", topf2, setTopf2, t2.length]] as const).map(([titel, wert, setzen, n]) => (
             <label key={titel} className="grid gap-1 font-semibold">
               <span className="flex justify-between">{titel}<span className="font-normal text-muted">{n} Personen</span></span>
-              <textarea value={wert} onChange={(e) => { setzen(e.target.value); setSicher(false); }} placeholder="Ein Name pro Zeile" className="min-h-40 rounded-md border border-border bg-background p-3 font-normal" />
+              <textarea value={wert} onChange={(e) => { setzen(e.target.value); setSicher(false); }} placeholder="Ein Name pro Zeile" className="min-h-40 border-b-2 border-border bg-foreground/[.04] p-3 outline-none focus:border-primary font-normal" />
             </label>
           ))}
         </div>
@@ -67,7 +67,7 @@ export function Auslosung() {
         </div>
         {sicher && <p className="mt-2 text-sm text-muted">„{t?.name}“ läuft noch. Ein neues Turnier ersetzt es nicht, das alte bleibt gespeichert.</p>}
         {t1.length + t2.length > 0 && (
-          <p className="mt-3 rounded-md border border-border p-3 text-sm">
+          <p className="mt-3 kante kante-s bg-foreground/[.05] p-3 text-sm">
             {!gueltig ? (t1.length + t2.length > 32 ? "Höchstens 32 Personen." : "Mindestens 4 Personen, in beiden Töpfen jemand.")
               : <>
                   <b>{anzahl} Teams</b>{t1.length !== t2.length && ` (${Math.abs(t1.length - t2.length)} ${Math.abs(t1.length - t2.length) === 1 ? "Person" : "Personen"} ohne Partner aus dem anderen Topf${(Math.abs(t1.length - t2.length)) % 2 ? ", eine spielt allein" : ""})`} ·{" "}

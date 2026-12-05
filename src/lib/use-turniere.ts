@@ -18,6 +18,7 @@ export function useTurniere() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [spiele, setSpiele] = useState<Spiel[]>([]);
   const [meldung, setMeldung] = useState("");
+  const [geladen, setGeladen] = useState(false);
   const id = useId();
 
   const laden = useCallback(async () => {
@@ -26,6 +27,7 @@ export function useTurniere() {
       setTurniere((a as Turnier[]).sort((x, y) => y.created_at.localeCompare(x.created_at)));
       setTeams(b as Team[]);
       setSpiele(c as Spiel[]);
+      setGeladen(true);
     } catch {
       setMeldung("Keine Verbindung zur Datenbank");
     }
@@ -51,5 +53,5 @@ export function useTurniere() {
     return a;
   }, [laden]);
 
-  return { turniere, teams, spiele, meldung, setMeldung, laden, offen };
+  return { geladen, turniere, teams, spiele, meldung, setMeldung, laden, offen };
 }
