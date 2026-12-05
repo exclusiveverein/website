@@ -10,7 +10,7 @@ import { db } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 type Konto = { ok: boolean; fehler?: string; name?: string; status?: "wartend" | "aktiv" | "gesperrt"; rolle?: "mitglied" | "admin" };
-type Inhalt = { ok: boolean; fehler?: string; text?: string; schluessel?: string; liste?: { datei: string; titel: string }[] };
+type Inhalt = { ok: boolean; fehler?: string; text?: string; schluessel?: string; liste?: { datei: string; titel: string; gruppe?: string }[] };
 type Mitglied = { id: string; name: string; email: string; status: string; rolle: string; seit: string };
 type Antwort = { ok: boolean; fehler?: string; liste?: Mitglied[] };
 
@@ -147,8 +147,10 @@ function Bereich({ inhalt, admin, neuLaden, setMeldung }: { inhalt: Inhalt; admi
       const hex = inhalt.schluessel.match(/../g)!.map((h) => parseInt(h, 16));
       const key = await crypto.subtle.importKey("raw", new Uint8Array(hex), "AES-GCM", false, ["decrypt"]);
       const pdf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: roh.slice(0, 12) }, key, roh.slice(12));
-      const url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
-      Object.assign(document.createElement("a"), { href: url, download: `${titel} Exclusive eV.pdf` }).click();
+      const pptx = datei.endsWith("-pptx.bin");
+      const url = URL.createObjectURL(new Blob([pdf], { type: pptx ? "application/vnd.openxmlformats-officedocument.presentationml.presentation" : "application/pdf" }));
+      const name = titel.replace(/\s*\(.*\)\s*$/, "");
+      Object.assign(document.createElement("a"), { href: url, download: `${name} Exclusive eV.${pptx ? "pptx" : "pdf"}` }).click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch {
       setMeldung("Dokument konnte nicht geöffnet werden");
@@ -158,16 +160,21 @@ function Bereich({ inhalt, admin, neuLaden, setMeldung }: { inhalt: Inhalt; admi
 
   return (
     <>
-      <Card title="Dokumente">
-        <ul>
-          {(inhalt.liste ?? []).map((d) => (
-            <li key={d.datei} className="flex items-center justify-between gap-3 border-b border-border py-2">
-              <span>{d.titel} <small className="text-muted">PDF</small></span>
-              <Button variant="outline" size="sm" disabled={laedt === d.datei} onClick={() => oeffnen(d.datei, d.titel)}>{laedt === d.datei ? "Lädt …" : "Herunterladen"}</Button>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      {[...new Set((inhalt.liste ?? []).map((d) => d.gruppe ?? "Dokumente"))].map((g) => (
+        <Card key={g} title={g}>
+          <ul>
+            {(inhalt.liste ?? []).filter((d) => (d.gruppe ?? "Dokumente") === g).map((d) => {
+              const typ = d.titel.match(/\((.*)\)$/)?.[1] ?? "PDF";
+              return (
+                <li key={d.datei} className="flex items-center justify-between gap-3 border-b border-border py-2">
+                  <span>{d.titel.replace(/\s*\(.*\)$/, "")} <small className="text-muted">{typ}</small></span>
+                  <Button variant="outline" size="sm" disabled={laedt === d.datei} onClick={() => oeffnen(d.datei, d.titel)}>{laedt === d.datei ? "Lädt …" : "Herunterladen"}</Button>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      ))}
       <Card title="Infos für Mitglieder">
         <p className="whitespace-pre-wrap">{inhalt.text || "Noch keine Infos."}</p>
         {admin && (
