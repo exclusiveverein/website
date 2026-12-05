@@ -42,7 +42,7 @@ export function useTurniere() {
     return () => { clearTimeout(start); clearTimeout(warte); clearInterval(takt); db.removeChannel(kanal); };
   }, [laden, id]);
 
-  const offen = useCallback(async (was: "losen" | "ergebnis" | "team_name", d: Json) => {
+  const offen = useCallback(async (was: "losen" | "losen_toepfe" | "ergebnis" | "team_name", d: Json) => {
     const { data, error } = await db.rpc("offen", { was, d });
     const a = data as Antwort | null;
     if (error || !a?.ok) { setMeldung(a?.fehler ?? "Verbindungsfehler"); return null; }
