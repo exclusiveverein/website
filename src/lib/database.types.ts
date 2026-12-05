@@ -11,6 +11,7 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       aktion: { Args: { d?: Json; pin: string; was: string }; Returns: Json };
+      dokumente: { Args: { code: string }; Returns: Json };
       offen: { Args: { d: Json; was: string }; Returns: Json };
       intern: { Args: { code: string; neu?: string }; Returns: Json };
     };

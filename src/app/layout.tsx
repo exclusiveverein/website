@@ -18,12 +18,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="brand h-1" />
         </header>
         <nav className="flex flex-wrap justify-center gap-2 p-3 text-sm">
-          {[["/#auslosen", "Auslosen"], ["/#ueber", "Über uns"], ["/#termine", "Termine"], ["/#galerie", "Galerie"], ["/turnier", "Bier-Pong"], ["/intern", "Intern"]].map(([href, label]) => (
+          {[["/#auslosen", "Auslosen"], ["/#ueber", "Über uns"], ["/#termine", "Termine"], ["/#galerie", "Galerie"], ["/#playlist", "Playlist"], ["/turnier", "Bier-Pong"], ["/intern", "Intern"]].map(([href, label]) => (
             <Link key={href} href={href} className="rounded-md border border-border bg-card px-3 py-2">{label}</Link>
           ))}
         </nav>
         <main className="mx-auto max-w-5xl px-4">{children}</main>
-        <footer className="p-4 text-center"><Link href="/impressum" className="text-primary underline">Impressum &amp; Datenschutz</Link></footer>
+        <footer className="flex flex-wrap justify-center gap-4 p-4 text-center"><a href="https://www.instagram.com/exclusivepunkt" target="_blank" rel="noopener noreferrer" className="text-primary underline">Instagram</a><Link href="/impressum" className="text-primary underline">Impressum &amp; Datenschutz</Link></footer>
       </body>
     </html>
   );
