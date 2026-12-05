@@ -80,7 +80,7 @@ export function Auslosung() {
 
       {t && (
         <div id="turnier">
-          <Card title={t.name === "Bier-Pong" ? `Turnier vom ${new Date(t.created_at).toLocaleDateString("de-DE")}` : t.name}>
+          <Card title={(t.name === "Beerpong" || t.name === "Bier-Pong") ? `Turnier vom ${new Date(t.created_at).toLocaleDateString("de-DE")}` : t.name}>
             {turniere.length > 1 && <select aria-label="Turnier" className={`${inputClass} mb-3`} value={t.id} onChange={(e) => setWahl(e.target.value)}>{turniere.map((x) => <option key={x.id} value={x.id}>{x.name} ({new Date(x.created_at).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })})</option>)}</select>}
             <Teamnamen teams={meine} gesperrt={t.status === "fertig"} umbenennen={(id, n) => offen("team_name", { team_id: id, name: n })} />
           </Card>

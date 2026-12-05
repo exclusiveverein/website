@@ -174,7 +174,7 @@ export function Turnierseite() {
   return (
     <div className={beamer ? "fixed inset-0 z-40 overflow-auto bg-background p-4 text-2xl" : "mx-auto max-w-6xl px-4 py-8 md:px-8"}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h1 className="breit mr-auto text-2xl">Bier-Pong{t && tab !== "auslosen" ? ` · ${t.name} · ${STATUS[t.status]}` : ""}</h1>
+        <h1 className="breit mr-auto text-2xl">Beerpong{t && tab !== "auslosen" ? ` · ${t.name} · ${STATUS[t.status]}` : ""}</h1>
         {beamer ? <Button size="sm" onClick={() => waehle("plan")}>Beamer beenden</Button> : (
           <>
             {(Object.keys(TABS) as Tab[]).map((k) => <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => waehle(k)}>{TABS[k]}</Button>)}

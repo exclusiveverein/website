@@ -15,9 +15,9 @@ export default function Home() {
         <div className={`${huelle} relative grid gap-10 py-14 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-end md:py-24`}>
           <div>
             <h1 className="breit text-[clamp(44px,8vw,96px)]"><span className="whitespace-nowrap">Exclusive<span className="text-[#e30009]">.</span></span><br />e.V.</h1>
-            <p className="mt-6 max-w-md text-lg text-white/75">Rund 30 Leute, drei Treffen im Jahr: im Mai zum Camping, im Herbst und an Silvester. Dazwischen Bier-Pong.</p>
+            <p className="mt-6 max-w-md text-lg text-white/75">Rund 30 Leute, drei Treffen im Jahr: im Mai zum Camping, im Herbst und an Silvester. Dazwischen Beerpong.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/turnier" className={buttonVariants()}>Zum Bier-Pong-Turnier</Link>
+              <Link href="/turnier" className={buttonVariants()}>Zum Beerpong-Turnier</Link>
               <Link href="/intern" className={buttonVariants({ variant: "outline" }) + " bg-white/10 text-white hover:bg-white/20"}>Mitgliederbereich</Link>
             </div>
           </div>
@@ -47,7 +47,7 @@ export default function Home() {
           </div>
           <div className="kante brand flex flex-col justify-between gap-6 p-6 text-white">
             <div>
-              <h3 className="breit text-2xl">Bier-Pong</h3>
+              <h3 className="breit text-2xl">Beerpong</h3>
               <p className="mt-2 text-white/85">Zwei Töpfe, ausgeloste Teams, Gruppenphase und Turnierbaum. Ergebnisse trägt jeder am Handy ein.</p>
             </div>
             <Link href="/turnier" className="kante kante-s self-start bg-white px-5 py-3 font-semibold text-black">Turnier öffnen</Link>
@@ -55,16 +55,19 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="galerie" className={`${huelle} grid gap-10 py-14 md:grid-cols-2`} aria-label="Galerie und Kontakt">
-        <div>
-          <h2 className="breit text-3xl">Galerie</h2>
-          <p className="mt-4 text-muted">Hier kommen bald Fotos von unseren Treffen hin. Bis dahin gibt es Bilder auf Instagram.</p>
-          <a href="https://www.instagram.com/exclusivepunkt" target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" }) + " mt-5"}>@exclusivepunkt auf Instagram</a>
-        </div>
+      <section id="kontakt" className={`${huelle} grid gap-10 py-14 md:grid-cols-2`} aria-label="Kontakt">
         <div>
           <h2 className="breit text-3xl">Kontakt</h2>
           <p className="mt-4">Fragen, Mitgliedschaft oder Anträge zur Versammlung:</p>
           <a className="mt-2 inline-block text-lg font-semibold text-primary underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a>
+        </div>
+        <div>
+          <h2 className="breit text-3xl">Fotos</h2>
+          <p className="mt-4 text-muted">Die Galerie liegt im Mitgliederbereich. Öffentliche Bilder gibt es auf Instagram.</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link href="/intern" className={buttonVariants({ variant: "outline" })}>Zur Galerie</Link>
+            <a href="https://www.instagram.com/exclusivepunkt" target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" })}>@exclusivepunkt</a>
+          </div>
         </div>
       </section>
     </>
