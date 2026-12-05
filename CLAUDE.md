@@ -10,6 +10,7 @@ Next.js 16 (App Router, statischer Export), TypeScript strict, Tailwind 4, shadc
 - Kein Server-Code (statischer Export). Schreibzugriffe nur über RPC: `offen` (ohne PIN: auslosen, Ergebnisse, Teamnamen), `aktion` (Leitungs-PIN) und die Mitglieder-RPCs (`mein_konto`, `mitglieder_inhalt`, `mitglieder_liste`, `mitglied_setzen`, `mitglieder_text_speichern`, `admin_mit_pin`), die über Supabase Auth laufen. Neue Konten sind `wartend`, bis ein Admin sie freischaltet.
 - Mitglieder-Dokumente liegen nur AES-GCM-verschlüsselt in `public/dokumente/`; der Schlüssel liegt ausschließlich in Supabase (`privat.config.dokument_schluessel`) und kommt über RPC `mitglieder_inhalt` nur für freigeschaltete Konten. Nie unverschlüsselte PDFs oder den Schlüssel committen.
 - Galerie: privater Storage-Bucket `galerie` mit Ordnern (leere Ordner über Platzhalterdatei `.ordner`; lesen Mitglieder, schreiben Admins). Dokumente sind in `privat.dokumente` nach `gruppe` sortiert; Dateien mit Endung `-pptx.bin` werden als PowerPoint ausgeliefert. „Wer ist online“: privater Realtime-Kanal `mitglieder-online`, Policies über `public.ist_mitglied()`.
+- Ausnahme: `public/downloads/` enthält bewusst öffentliche Dateien (Beitrittserklärung mit Vereinskonto für Neumitglieder).
 - Das Repo ist öffentlich: keine Passwörter, PINs, Mitglieder-, Bank- oder Buchhaltungsdaten committen.
 - Vereinsprojekt strikt privat halten, nichts aus beruflichen Projekten übernehmen.
 
