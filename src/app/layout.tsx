@@ -18,7 +18,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="brand h-1" />
         </header>
         <nav className="flex flex-wrap justify-center gap-2 p-3 text-sm">
-          {[["/#auslosen", "Auslosen"], ["/#ueber", "Über uns"], ["/#termine", "Termine"], ["/#galerie", "Galerie"], ["/#playlist", "Playlist"], ["/turnier", "Bier-Pong"], ["/intern", "Mitglieder"]].map(([href, label]) => (
+          {[["/#ueber", "Über uns"], ["/#termine", "Termine"], ["/#galerie", "Galerie"], ["/#playlist", "Playlist"], ["/turnier", "Bier-Pong"], ["/intern", "Mitglieder"]].map(([href, label]) => (
             <Link key={href} href={href} className="rounded-md border border-border bg-card px-3 py-2">{label}</Link>
           ))}
         </nav>
