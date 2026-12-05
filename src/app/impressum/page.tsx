@@ -1,0 +1,15 @@
+import { Card } from "@/components/ui/card";
+
+const Offen = ({ children }: { children: string }) => <mark>[{children}]</mark>;
+
+export default function Impressum() {
+  return (
+    <div className="mx-auto max-w-3xl">
+      <Card title="Impressum">
+        <p>Exclusive. e.V.<br /><Offen>Straße und Hausnummer</Offen><br /><Offen>PLZ Ort</Offen></p>
+        <p className="mt-3">Vertreten durch den Vorstand: <Offen>Namen</Offen><br />Registergericht: <Offen>Amtsgericht</Offen>, Registernummer: <Offen>VR-Nummer</Offen><br />E-Mail: exclusive.verein@gmail.com</p>
+      </Card>
+      <Card title="Datenschutz (Entwurf)"><p>Verantwortlich ist der oben genannte Verein. Die Seite wird über GitHub Pages bereitgestellt. Turnier und interner Bereich nutzen Supabase (Datenbank in Frankfurt). Dabei werden technisch nötige Daten wie die IP-Adresse übertragen. Beim Turnier eingetragene Team- und Spielernamen sind öffentlich sichtbar. Auskunft oder Löschung: per E-Mail an uns.</p></Card>
+    </div>
+  );
+}
