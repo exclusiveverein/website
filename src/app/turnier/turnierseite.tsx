@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Auslosung } from "@/components/auslosung";
+import { Rangliste } from "@/components/rangliste";
 import { ErgebnisDialog } from "@/components/ergebnis-dialog";
 import { Turnierbaum } from "@/components/turnierbaum";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Input, inputClass } from "@/components/ui/input";
 import { db, type Antwort, type Spiel } from "@/lib/supabase";
 import { useTurniere } from "@/lib/use-turniere";
-import { bestenliste, gruppenTabelle, rundenName, type Zeile } from "@/lib/turnier";
+import { bestenliste, gruppenTabelle, rundenName } from "@/lib/turnier";
 
 const TABS = { auslosen: "Auslosen", plan: "Spielplan", gruppen: "Gruppen", ko: "Finale", ewig: "Bestenliste", beamer: "Beamer", leitung: "Leitung" } as const;
 type Tab = keyof typeof TABS;
@@ -190,23 +191,5 @@ export function Turnierseite() {
         : <>{plan()}{beamer && t.status === "gruppen" && gruppen()}{beamer && ko.length > 0 && finalrunde()}</>}
       {offen && <ErgebnisDialog spiel={offen} name={name} meldung={meldung} schliessen={() => setOffen(null)} speichern={async (a, b) => { if (await ohnePin("ergebnis", { spiel_id: offen.id, a, b })) setOffen(null); }} />}
     </div>
-  );
-}
-
-function Rangliste({ zeilen }: { zeilen: Zeile[] }) {
-  if (!zeilen.length) return <p className="text-muted">Noch nichts da.</p>;
-  return (
-    <table className="w-full text-right text-[0.9em]">
-      <thead><tr>{["#", "Name", "Sp", "S", "N", "±"].map((h) => <th key={h} className={h === "Name" ? "text-left" : "px-1"}>{h}</th>)}</tr></thead>
-      <tbody>
-        {zeilen.map((z, i) => (
-          <tr key={z.key} className="border-t border-border">
-            <td className="px-1 py-1.5">{i + 1}</td>
-            <td className="text-left">{z.name}{z.zusatz && <small className="block text-muted">{z.zusatz}</small>}</td>
-            <td className="px-1">{z.sp}</td><td className="px-1">{z.s}</td><td className="px-1">{z.sp - z.s}</td><td className="px-1">{z.d > 0 ? "+" : ""}{z.d}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }
