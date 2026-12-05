@@ -7,8 +7,8 @@ Next.js 16 (App Router, statischer Export), TypeScript strict, Tailwind 4, shadc
 - Vor jedem Push: `npm run typecheck`, `npm run lint`, `npm run build`.
 - Oberflächenänderungen vorher in der lokalen Vorschau (`npm run dev`) ansehen.
 - Datenbankänderungen nur als Migration, Datei in `supabase/migrations/` ablegen, danach `src/lib/database.types.ts` aktualisieren.
-- Kein Server-Code (statischer Export). Schreibzugriffe nur über RPC: `offen` (ohne PIN: auslosen, Ergebnisse, Teamnamen), `aktion` (Leitungs-PIN) und `intern`.
-- Mitglieder-Dokumente liegen nur AES-GCM-verschlüsselt in `public/dokumente/`; der Schlüssel liegt ausschließlich in Supabase (`privat.config.dokument_schluessel`) und kommt über RPC `dokumente` nach Passwortprüfung. Nie unverschlüsselte PDFs oder den Schlüssel committen.
+- Kein Server-Code (statischer Export). Schreibzugriffe nur über RPC: `offen` (ohne PIN: auslosen, Ergebnisse, Teamnamen), `aktion` (Leitungs-PIN) und die Mitglieder-RPCs (`mein_konto`, `mitglieder_inhalt`, `mitglieder_liste`, `mitglied_setzen`, `mitglieder_text_speichern`, `admin_mit_pin`), die über Supabase Auth laufen. Neue Konten sind `wartend`, bis ein Admin sie freischaltet.
+- Mitglieder-Dokumente liegen nur AES-GCM-verschlüsselt in `public/dokumente/`; der Schlüssel liegt ausschließlich in Supabase (`privat.config.dokument_schluessel`) und kommt über RPC `mitglieder_inhalt` nur für freigeschaltete Konten. Nie unverschlüsselte PDFs oder den Schlüssel committen.
 - Das Repo ist öffentlich: keine Passwörter, PINs, Mitglieder-, Bank- oder Buchhaltungsdaten committen.
 - Vereinsprojekt strikt privat halten, nichts aus beruflichen Projekten übernehmen.
 
