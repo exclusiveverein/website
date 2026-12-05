@@ -1,6 +1,22 @@
 @import "tailwindcss";
-:root{--background:#f4f4f4;--foreground:#151515;--card:#fff;--muted:#6b6b6b;--border:#ddd;--primary:#d40000}
-@media (prefers-color-scheme:dark){:root{--background:#0e0e0e;--foreground:#f2f2f2;--card:#1b1b1b;--muted:#9a9a9a;--border:#333;--primary:#ff3b3f}}
-@theme inline{--color-background:var(--background);--color-foreground:var(--foreground);--color-card:var(--card);--color-muted:var(--muted);--color-border:var(--border);--color-primary:var(--primary)}
-body{background:var(--background);color:var(--foreground);overflow-wrap:anywhere}
+@import "@fontsource-variable/archivo/wdth.css";
+
+/* Exclusive. Designsystem
+   Farbe: Schwarz #000, Papier #fff, Grau #efefef, Stein #6e6e6e, Rot #d40000, Tiefrot #7a0006
+   Schrift: Archivo variabel; Ueberschriften breit (wdth 125, 800), Text normal (wdth 100, 400)
+   Form: abgeschraegte Ecken wie die Diagonalen im Logo (.kante) statt runder Karten */
+:root{--background:#efefef;--foreground:#000;--card:#fff;--muted:#6e6e6e;--border:#d6d6d6;--primary:#d40000;--kante:14px}
+@media (prefers-color-scheme:dark){:root{--background:#000;--foreground:#f4f4f4;--card:#1a1a1a;--muted:#a0a0a0;--border:#333;--primary:#ff3b3f}}
+@theme inline{
+  --color-background:var(--background);--color-foreground:var(--foreground);--color-card:var(--card);
+  --color-muted:var(--muted);--color-border:var(--border);--color-primary:var(--primary);
+  --font-sans:"Archivo Variable",system-ui,sans-serif;
+}
+html{scroll-padding-top:5rem}
+body{background:var(--background);color:var(--foreground);overflow-wrap:anywhere;font-family:var(--font-sans);font-size:16px;line-height:1.55}
+.breit{font-stretch:125%;font-weight:800;letter-spacing:-.01em;line-height:1.05}
 .brand{background-image:linear-gradient(90deg,#7a0006,#e30009)}
+.kante{clip-path:polygon(var(--kante) 0,100% 0,100% calc(100% - var(--kante)),calc(100% - var(--kante)) 100%,0 100%,0 var(--kante))}
+.kante-s{--kante:8px}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
