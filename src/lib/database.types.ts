@@ -11,9 +11,13 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       aktion: { Args: { d?: Json; pin: string; was: string }; Returns: Json };
-      dokumente: { Args: { code: string }; Returns: Json };
+      mein_konto: { Args: Record<string, never>; Returns: Json };
+      mitglieder_inhalt: { Args: Record<string, never>; Returns: Json };
+      mitglieder_text_speichern: { Args: { neu: string }; Returns: Json };
+      mitglieder_liste: { Args: Record<string, never>; Returns: Json };
+      mitglied_setzen: { Args: { ziel: string; status?: string; rolle?: string }; Returns: Json };
+      admin_mit_pin: { Args: { pin: string }; Returns: Json };
       offen: { Args: { d: Json; was: string }; Returns: Json };
-      intern: { Args: { code: string; neu?: string }; Returns: Json };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
