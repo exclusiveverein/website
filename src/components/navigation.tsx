@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-const LINKS = [["/", "Start"], ["/turnier", "Bier-Pong"], ["/intern", "Mitglieder"]] as const;
+const LINKS = [["/", "Start"], ["/turnier", "Beerpong"], ["/intern", "Mitglieder"]] as const;
 
 export function Navigation() {
   const pfad = usePathname().replace(/\/$/, "") || "/";
