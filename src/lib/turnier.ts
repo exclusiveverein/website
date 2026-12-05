@@ -9,7 +9,7 @@ const sortiere = (z: Zeile[]) => z.sort((a, b) => b.s - a.s || b.d - a.d || b.c 
 
 export function gruppenTabelle(teams: Team[], spiele: Spiel[]): Zeile[] {
   return sortiere(teams.map((t) => {
-    const z: Zeile = { key: t.id, name: t.name, zusatz: `${t.spieler1} & ${t.spieler2}`, sp: 0, s: 0, d: 0, c: 0, los: t.los };
+    const z: Zeile = { key: t.id, name: t.name, zusatz: [t.spieler1, t.spieler2].filter(Boolean).join(" & "), sp: 0, s: 0, d: 0, c: 0, los: t.los };
     for (const g of spiele) {
       if (g.phase !== "gruppe" || g.becher_a === null || g.becher_b === null) continue;
       if (g.team_a === t.id) addiere(z, g.becher_a, g.becher_b);
@@ -27,7 +27,7 @@ export function bestenliste(teams: Team[], spiele: Spiel[]): Zeile[] {
     for (const [id, eigen, fremd] of [[g.team_a, g.becher_a, g.becher_b], [g.team_b, g.becher_b, g.becher_a]] as const) {
       const t = team.get(id ?? "");
       if (!t) continue;
-      for (const name of [t.spieler1.trim(), t.spieler2.trim()]) {
+      for (const name of [t.spieler1.trim(), t.spieler2.trim()].filter(Boolean)) {
         const key = name.toLowerCase();
         const z = personen.get(key) ?? { key, name, sp: 0, s: 0, d: 0, c: 0, los: 0 };
         addiere(z, eigen, fremd);

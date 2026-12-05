@@ -7,7 +7,7 @@ Next.js 16 (App Router, statischer Export), TypeScript strict, Tailwind 4, shadc
 - Vor jedem Push: `npm run typecheck`, `npm run lint`, `npm run build`.
 - Oberflächenänderungen vorher in der lokalen Vorschau (`npm run dev`) ansehen.
 - Datenbankänderungen nur als Migration, Datei in `supabase/migrations/` ablegen, danach `src/lib/database.types.ts` aktualisieren.
-- Kein Server-Code (statischer Export). Schreibzugriffe nur über die RPC-Funktionen `aktion` und `intern`.
+- Kein Server-Code (statischer Export). Schreibzugriffe nur über RPC: `offen` (ohne PIN: auslosen, Ergebnisse, Teamnamen), `aktion` (Leitungs-PIN) und `intern`.
 - Das Repo ist öffentlich: keine Passwörter, PINs, Mitglieder-, Bank- oder Buchhaltungsdaten committen.
 - Vereinsprojekt strikt privat halten, nichts aus beruflichen Projekten übernehmen.
 

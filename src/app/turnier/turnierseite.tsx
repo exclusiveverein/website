@@ -1,9 +1,12 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { ErgebnisDialog } from "@/components/ergebnis-dialog";
+import { Turnierbaum } from "@/components/turnierbaum";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, inputClass } from "@/components/ui/input";
-import { db, type Antwort, type Spiel, type Team, type Turnier } from "@/lib/supabase";
+import { db, type Antwort, type Spiel } from "@/lib/supabase";
+import { useTurniere } from "@/lib/use-turniere";
 import { bestenliste, gruppenTabelle, rundenName, type Zeile } from "@/lib/turnier";
 
 const TABS = { plan: "Spielplan", gruppen: "Gruppen", ko: "Finale", ewig: "Bestenliste", beamer: "Beamer", leitung: "Leitung" } as const;
@@ -11,50 +14,17 @@ type Tab = keyof typeof TABS;
 const STATUS: Record<string, string> = { anmeldung: "Anmeldung", gruppen: "Gruppenphase", ko: "Finalrunde", fertig: "Beendet" };
 const raster = "grid gap-x-3 [grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))]";
 
-async function alle<T extends "turniere" | "teams" | "spiele">(tabelle: T) {
-  const out = [];
-  for (let i = 0; ; i += 1000) {
-    const { data, error } = await db.from(tabelle).select("*").order("id").range(i, i + 999);
-    if (error) throw error;
-    out.push(...data);
-    if (data.length < 1000) return out;
-  }
-}
-
 export function Turnierseite() {
-  const [turniere, setTurniere] = useState<Turnier[]>([]);
-  const [teams, setTeams] = useState<Team[]>([]);
-  const [spiele, setSpiele] = useState<Spiel[]>([]);
+  const { turniere, teams, spiele, meldung, setMeldung, laden, offen: ohnePin } = useTurniere();
   const [wahl, setWahl] = useState("");
   const [tab, setTab] = useState<Tab>("plan");
   const [pin, setPin] = useState("");
-  const [meldung, setMeldung] = useState("");
   const [offen, setOffen] = useState<Spiel | null>(null);
 
-  const laden = useCallback(async () => {
-    try {
-      const [a, b, c] = await Promise.all([alle("turniere"), alle("teams"), alle("spiele")]);
-      setTurniere((a as Turnier[]).sort((x, y) => y.created_at.localeCompare(x.created_at)));
-      setTeams(b as Team[]);
-      setSpiele(c as Spiel[]);
-    } catch {
-      setMeldung("Keine Verbindung zur Datenbank");
-    }
-  }, []);
-
   useEffect(() => {
-    const start = setTimeout(() => {
-      if (location.hash === "#beamer") setTab("beamer");
-      laden();
-    }, 0);
-    let warte: ReturnType<typeof setTimeout>;
-    const kanal = db.channel("turnier").on("postgres_changes", { event: "*", schema: "public" }, () => {
-      clearTimeout(warte);
-      warte = setTimeout(laden, 300);
-    }).subscribe();
-    const takt = setInterval(laden, 20000);
-    return () => { clearTimeout(start); clearTimeout(warte); clearInterval(takt); db.removeChannel(kanal); };
-  }, [laden]);
+    const start = setTimeout(() => { if (location.hash === "#beamer") setTab("beamer"); }, 0);
+    return () => clearTimeout(start);
+  }, []);
 
   async function aktion(was: string, d: Record<string, string | number> = {}, code = pin) {
     const { data, error } = await db.rpc("aktion", { pin: code, was, d });
@@ -93,7 +63,7 @@ export function Turnierseite() {
           </div>
         ))}
         {spielbar && !beamer && (
-          <Button variant="outline" size="sm" className="col-span-2 mt-1 justify-self-start" onClick={() => (pin ? setOffen(g) : (waehle("leitung"), setMeldung("Bitte zuerst mit PIN anmelden")))}>
+          <Button variant="outline" size="sm" className="col-span-2 mt-1 justify-self-start" onClick={() => { setMeldung(""); setOffen(g); }}>
             {fertig ? "Korrigieren" : "Ergebnis eintragen"}
           </Button>
         )}
@@ -129,7 +99,7 @@ export function Turnierseite() {
 
   function finalrunde() {
     if (!ko.length) return <Card title="Finalrunde">Startet nach der Gruppenphase.</Card>;
-    return <div className={raster}>{[...new Set(ko.map((g) => g.runde))].sort().map((r) => <div key={r}>{liste(`Runde ${r}`, ko.filter((g) => g.runde === r).sort((a, b) => (a.position || 99) - (b.position || 99)))}</div>)}</div>;
+    return <Card title="Turnierbaum"><Turnierbaum spiele={ko} name={name} waehle={beamer ? undefined : (g) => { setMeldung(""); setOffen(g); }} /></Card>;
   }
 
   async function absenden(e: React.FormEvent<HTMLFormElement>, was: string) {
@@ -169,7 +139,7 @@ export function Turnierseite() {
               <form className={zeile} onSubmit={(e) => absenden(e, "team_neu")}>
                 <Input name="name" placeholder="Teamname" required maxLength={40} /><Input name="spieler1" placeholder="Spieler 1" required maxLength={30} /><Input name="spieler2" placeholder="Spieler 2" required maxLength={30} /><Button>Hinzufügen</Button>
               </form>
-              {meine.map((m) => <div key={m.id} className="flex items-center justify-between gap-2 border-b border-border py-2"><span>{m.name} <small className="text-muted">{m.spieler1} &amp; {m.spieler2}</small></span><Button variant="outline" size="sm" onClick={() => aktion("team_loeschen", { team_id: m.id })}>Entfernen</Button></div>)}
+              {meine.map((m) => <div key={m.id} className="flex items-center justify-between gap-2 border-b border-border py-2"><span>{m.name} <small className="text-muted">{[m.spieler1, m.spieler2].filter(Boolean).join(" & ")}</small></span><Button variant="outline" size="sm" onClick={() => aktion("team_loeschen", { team_id: m.id })}>Entfernen</Button></div>)}
             </Card>
             <Card title="Auslosen">
               <form className={zeile} onSubmit={(e) => absenden(e, "start_gruppen")}>
@@ -212,21 +182,11 @@ export function Turnierseite() {
       {meldung && <p role="alert" className="brand mb-3 rounded-md p-3 text-white">{meldung}</p>}
       {tab === "leitung" ? leitung()
         : tab === "ewig" ? <Card title="Ewige Bestenliste"><Rangliste zeilen={bestenliste(teams, spiele.filter((g) => ohneTest.has(g.turnier_id)))} /></Card>
-        : !t ? <Card title="Willkommen">Unter „Leitung“ das erste Turnier anlegen.</Card>
+        : !t ? <Card title="Willkommen">Auf der Startseite auslosen oder unter „Leitung“ ein Gruppenturnier anlegen.</Card>
         : tab === "gruppen" ? gruppen()
         : tab === "ko" ? finalrunde()
         : <>{plan()}{beamer && t.status === "gruppen" && gruppen()}{beamer && ko.length > 0 && finalrunde()}</>}
-      {offen && (
-        <div role="dialog" aria-modal="true" aria-label="Ergebnis eintragen" className="fixed inset-0 z-20 grid place-items-center bg-black/60 p-4">
-          <form className="w-full max-w-sm" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); if (await aktion("ergebnis", { spiel_id: offen.id, a: Number(f.get("a")), b: Number(f.get("b")) })) setOffen(null); }}>
-            <Card title="Ergebnis (getroffene Becher)">
-              {meldung && <p role="alert" className="mb-2 text-primary">{meldung}</p>}
-              {(["a", "b"] as const).map((k) => <label key={k} className="mb-2 flex items-center justify-between gap-3">{name(offen[`team_${k}`])}<Input name={k} type="number" min={0} max={50} required className="w-20" defaultValue={offen[`becher_${k}`] ?? ""} /></label>)}
-              <div className="flex gap-2"><Button>Speichern</Button><Button type="button" variant="outline" onClick={() => setOffen(null)}>Abbrechen</Button></div>
-            </Card>
-          </form>
-        </div>
-      )}
+      {offen && <ErgebnisDialog spiel={offen} name={name} meldung={meldung} schliessen={() => setOffen(null)} speichern={async (a, b) => { if (await ohnePin("ergebnis", { spiel_id: offen.id, a, b })) setOffen(null); }} />}
     </div>
   );
 }
