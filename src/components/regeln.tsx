@@ -1,0 +1,67 @@
+import { Card } from "@/components/ui/card";
+
+const ABLAUF = [
+  ["Aufbau", "Jedes Team stellt 10 Becher als Dreieck (4-3-2-1) an seine Tischkante, Spitze zur Mitte. Dazu ein Wasserbecher pro Seite zum Abspülen der Bälle."],
+  ["Wer beginnt", "Ein Spieler pro Team wirft gleichzeitig mit Blickkontakt. Wer trifft, beginnt. Trifft keiner oder beide, wird wiederholt."],
+  ["Werfen", "Pro Zug wirft jeder Spieler des Teams einmal. Ein Treffer heißt: Becher austrinken und vom Tisch nehmen."],
+  ["Gewinnen", "Wer zuerst alle 10 Becher des Gegners trifft, gewinnt. Ein Unentschieden gibt es nicht."],
+];
+
+const REGELN = [
+  ["Ellbogen", "Der Ellbogen bleibt beim Wurf hinter der Tischkante. Sonst zählt der Treffer nicht und der Wurf ist weg."],
+  ["Beide treffen", "Treffen beide Spieler eines Teams im selben Zug, gibt es die Bälle zurück und das Team wirft noch einmal."],
+  ["Bounce", "Ein aufgesetzter Ball zählt zwei Becher (der getroffene plus einer nach Wahl des Werfers). Das verteidigende Team darf aufgesetzte Bälle abwehren."],
+  ["Gleicher Becher", "Treffen beide Spieler denselben Becher, zählt das drei Becher."],
+  ["Umstellen", "Jedes Team darf zweimal pro Spiel seine Becher neu formieren lassen, nur zu Beginn des eigenen Zugs. Bei 6, 3 und 1 übrigen Bechern wird die Form automatisch nachgerückt."],
+  ["Umgefallene Becher", "Wer einen eigenen Becher umstößt, verliert ihn. Er gilt als getroffen."],
+  ["Nachwurf", "Verliert ein Team den letzten Becher, darf es sofort mit beiden Spielern nachwerfen. Treffen beide den Rest, geht es in die Verlängerung mit je drei Bechern."],
+  ["Zeitlimit", "Nach 20 Minuten Spielzeit gewinnt, wer mehr Becher getroffen hat. Bei Gleichstand: ein Becher je Seite, wer zuerst trifft."],
+  ["Wasser statt Bier", "Jeder darf seine Becher mit Wasser spielen. Niemand wird zum Trinken gedrängt."],
+  ["Streitfall", "Die Turnierleitung entscheidet sofort. Danach wird weitergespielt."],
+];
+
+export function Regeln() {
+  return (
+    <div className="grid gap-x-4 lg:grid-cols-2">
+      <div>
+        <Card title="So läuft ein Spiel">
+          <ol className="grid gap-3">
+            {ABLAUF.map(([t, b], i) => (
+              <li key={t} className="grid grid-cols-[2rem_1fr] gap-2">
+                <span className="breit text-xl text-primary">{i + 1}</span>
+                <span><b>{t}.</b> {b}</span>
+              </li>
+            ))}
+          </ol>
+        </Card>
+        <Card title="Wertung">
+          <h3 className="font-semibold">Ergebnis eintragen</h3>
+          <p className="mt-1">Eingetragen wird, wie viele Becher jedes Team <b>getroffen</b> hat. Endet ein Spiel regulär, hat der Sieger also 10. Ein Unentschieden lässt die Seite nicht zu.</p>
+          <h3 className="mt-4 font-semibold">Gruppenphase</h3>
+          <p className="mt-1">Jeder spielt einmal gegen jeden in seiner Gruppe. Es gibt keine Punkte, gezählt werden Siege. Die Tabelle ordnet nach:</p>
+          <ol className="mt-2 grid gap-1 pl-5 [list-style:decimal]">
+            <li>Anzahl Siege</li>
+            <li>Becherdifferenz (getroffene minus kassierte Becher)</li>
+            <li>Getroffene Becher insgesamt</li>
+            <li>Los, falls immer noch alles gleich ist</li>
+          </ol>
+          <p className="mt-2 text-muted">Beispiel: Ein 10 : 4 bringt einen Sieg und +6 Becherdifferenz, für den Gegner −6.</p>
+          <h3 className="mt-4 font-semibold">K.-o.-Runde</h3>
+          <p className="mt-1">Die Besten jeder Gruppe kommen weiter (in der Tabelle markiert). Bei mehreren Gruppen trifft ein Gruppenerster auf einen Zweiten einer anderen Gruppe, bei einer Gruppe spielt 1 gegen 4 und 2 gegen 3. Der Turnierbaum entsteht automatisch nach dem letzten Gruppenspiel. Wer gewinnt, kommt weiter. Die Verlierer der Halbfinals spielen um Platz 3.</p>
+          <h3 className="mt-4 font-semibold">Ewige Bestenliste</h3>
+          <p className="mt-1">Zählt pro Person über alle Turniere: Siege, dann Becherdifferenz. Turniere, deren Name mit „TEST“ beginnt, zählen nicht.</p>
+        </Card>
+      </div>
+      <Card title="Hausregeln">
+        <dl className="grid gap-3">
+          {REGELN.map(([t, b]) => (
+            <div key={t} className="border-l-4 border-primary pl-3">
+              <dt className="font-semibold">{t}</dt>
+              <dd className="text-muted">{b}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+    </div>
+  );
+}
