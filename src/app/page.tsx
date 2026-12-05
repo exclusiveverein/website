@@ -1,4 +1,3 @@
-import { Auslosung } from "@/components/auslosung";
 import { Playlist } from "@/components/playlist";
 import { Card } from "@/components/ui/card";
 
@@ -12,7 +11,6 @@ const termine = [
 export default function Home() {
   return (
     <>
-      <Auslosung />
       <div className="mx-auto max-w-3xl">
       <Card id="ueber" title="Über uns"><p>Wir sind ein Verein mit rund 30 Mitgliedern. Dreimal im Jahr kommen wir zu unserem GT zusammen: im Mai zum Camping, im Herbst und an Silvester.</p></Card>
       <Card id="termine" title="Termine"><ul className="space-y-1">{termine.map(([d, n]) => <li key={d}><b>{d}</b> · {n}</li>)}</ul></Card>
