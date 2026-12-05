@@ -43,7 +43,11 @@ export default function Home() {
           <div>
             <h2 id="ueber-titel" className="breit text-3xl">Über uns</h2>
             <p className="mt-4 max-w-prose">Exclusive. ist ein eingetragener Verein mit Sitz in Köln. Laut Satzung fördern wir die gemeinsame Freizeitgestaltung von Erwachsenen, vor allem durch Campingausflüge. In der Praxis heißt das: Hütten, Zelte, Fassbier und Leute, die sich seit Jahren kennen.</p>
-            <p className="mt-4 max-w-prose">Mitglied werden kann jede volljährige Person. Der Beitrag liegt bei 5 € im Monat.</p>
+            <div id="mitglied-werden" className="mt-8 border-l-4 border-primary pl-4">
+              <h3 className="breit text-xl">Mitglied werden</h3>
+              <p className="mt-2 max-w-prose">Beitrittserklärung herunterladen, ausfüllen, unterschreiben und an <a className="font-semibold text-primary underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a> schicken. Der Vorstand entscheidet innerhalb von vier Wochen. Der Beitrag liegt bei 5 € im Monat.</p>
+              <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/downloads/${encodeURIComponent("Beitrittserklaerung Exclusive eV.pdf")}`} download className={buttonVariants() + " mt-4"}>Beitrittserklärung herunterladen (PDF)</a>
+            </div>
           </div>
           <div className="kante brand flex flex-col justify-between gap-6 p-6 text-white">
             <div>
