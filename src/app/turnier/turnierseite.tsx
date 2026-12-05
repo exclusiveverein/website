@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Auslosung } from "@/components/auslosung";
 import { ErgebnisDialog } from "@/components/ergebnis-dialog";
 import { Turnierbaum } from "@/components/turnierbaum";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { db, type Antwort, type Spiel } from "@/lib/supabase";
 import { useTurniere } from "@/lib/use-turniere";
 import { bestenliste, gruppenTabelle, rundenName, type Zeile } from "@/lib/turnier";
 
-const TABS = { plan: "Spielplan", gruppen: "Gruppen", ko: "Finale", ewig: "Bestenliste", beamer: "Beamer", leitung: "Leitung" } as const;
+const TABS = { auslosen: "Auslosen", plan: "Spielplan", gruppen: "Gruppen", ko: "Finale", ewig: "Bestenliste", beamer: "Beamer", leitung: "Leitung" } as const;
 type Tab = keyof typeof TABS;
 const STATUS: Record<string, string> = { anmeldung: "Anmeldung", gruppen: "Gruppenphase", ko: "Finalrunde", fertig: "Beendet" };
 const raster = "grid gap-x-3 [grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))]";
@@ -17,7 +18,7 @@ const raster = "grid gap-x-3 [grid-template-columns:repeat(auto-fit,minmax(min(3
 export function Turnierseite() {
   const { turniere, teams, spiele, meldung, setMeldung, laden, offen: ohnePin } = useTurniere();
   const [wahl, setWahl] = useState("");
-  const [tab, setTab] = useState<Tab>("plan");
+  const [tab, setTab] = useState<Tab>("auslosen");
   const [pin, setPin] = useState("");
   const [offen, setOffen] = useState<Spiel | null>(null);
 
@@ -171,18 +172,19 @@ export function Turnierseite() {
   return (
     <div className={beamer ? "fixed inset-0 z-10 overflow-auto bg-background p-4 text-2xl" : ""}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-bold">Bier-Pong{t ? ` · ${t.name} · ${STATUS[t.status]}` : ""}</h1>
+        <h1 className="mr-auto text-xl font-bold">Bier-Pong{t && tab !== "auslosen" ? ` · ${t.name} · ${STATUS[t.status]}` : ""}</h1>
         {beamer ? <Button size="sm" onClick={() => waehle("plan")}>Beamer beenden</Button> : (
           <>
             {(Object.keys(TABS) as Tab[]).map((k) => <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => waehle(k)}>{TABS[k]}</Button>)}
-            {turniere.length > 1 && <select aria-label="Turnier" className={inputClass} value={t?.id} onChange={(e) => setWahl(e.target.value)}>{turniere.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}
+            {turniere.length > 1 && tab !== "auslosen" && <select aria-label="Turnier" className={inputClass} value={t?.id} onChange={(e) => setWahl(e.target.value)}>{turniere.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}
           </>
         )}
       </div>
       {meldung && <p role="alert" className="brand mb-3 rounded-md p-3 text-white">{meldung}</p>}
-      {tab === "leitung" ? leitung()
+      {tab === "auslosen" ? <Auslosung />
+        : tab === "leitung" ? leitung()
         : tab === "ewig" ? <Card title="Ewige Bestenliste"><Rangliste zeilen={bestenliste(teams, spiele.filter((g) => ohneTest.has(g.turnier_id)))} /></Card>
-        : !t ? <Card title="Willkommen">Auf der Startseite auslosen oder unter „Leitung“ ein Gruppenturnier anlegen.</Card>
+        : !t ? <Card title="Willkommen">Unter „Auslosen“ Namen eintragen oder unter „Leitung“ ein Gruppenturnier anlegen.</Card>
         : tab === "gruppen" ? gruppen()
         : tab === "ko" ? finalrunde()
         : <>{plan()}{beamer && t.status === "gruppen" && gruppen()}{beamer && ko.length > 0 && finalrunde()}</>}
