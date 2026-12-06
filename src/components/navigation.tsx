@@ -37,7 +37,7 @@ export function Navigation() {
     <nav aria-label="Hauptmenü" ref={box} className="relative flex items-center gap-2">
       {tab}
       <button type="button" aria-haspopup="menu" aria-expanded={offen} aria-label={`Menü für ${name}`} onClick={() => setOffen((o) => !o)}
-        className={cn("brand grid size-10 place-items-center rounded-full border-2 text-sm font-bold text-white", alsMitglied ? "border-dashed border-white" : "border-white/80")}>
+        className={cn("kante kante-s grid size-10 place-items-center text-sm font-bold", alsMitglied ? "bg-white text-black" : "brand text-white")}>
         {kuerzel(name)}
       </button>
       {offen && (
