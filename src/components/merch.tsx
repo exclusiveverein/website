@@ -1,7 +1,10 @@
+"use client";
 import Image from "next/image";
+import { useState } from "react";
+import { ZoomBild } from "@/components/ui/zoom-bild";
 import logo from "@/lib/logo.png";
 
-type Teil = { name: string; text: string; details: string[]; form: React.ReactNode; logo: { x: number; y: number; b: number }; unter?: string };
+type Teil = { name: string; text: string; details: string[]; form: React.ReactNode; logo: { x: number; y: number; b: number }; unter?: string; status?: "nach" | "nicht"; ruecken?: boolean };
 
 const STOFF = "#141414";
 const NAHT = "#3a3a3a";
@@ -9,8 +12,9 @@ const NAHT = "#3a3a3a";
 const TEILE: Teil[] = [
   {
     name: "T-Shirt",
-    text: "Das Gründungsshirt. Vorne das Logo, hinten Trichter, Bierflasche und alle Orte, an denen wir waren.",
+    text: "Das exklusive Shirt zum Vereinsstart. Vorne das Logo, hinten Trichter, Bierflasche und alle Orte bis 2023.",
     details: ["Schwarz, Damen- und Herrenschnitt", "Vorne Logo mit „est. 2014“", "Rücken mit Chronik"],
+    status: "nicht", ruecken: true,
     form: <path d="M60 30 L85 20 Q100 34 115 20 L140 30 L176 60 L156 84 L142 74 L142 182 L58 182 L58 74 L44 84 L24 60 Z" fill={STOFF} stroke={NAHT} strokeWidth="2" strokeLinejoin="round" />,
     logo: { x: 50, y: 42, b: 24 }, unter: "est. 2014",
   },
@@ -29,8 +33,9 @@ const TEILE: Teil[] = [
   },
   {
     name: "Beanie",
-    text: "Mütze für kalte Nächte in Herbstein.",
+    text: "Geschenk an alle Mitglieder zu 10 Jahren Exclusive.",
     details: ["Schwarz", "Logo vorne am Umschlag"],
+    status: "nach",
     form: (
       <g stroke={NAHT} strokeWidth="2">
         <circle cx="100" cy="42" r="14" fill="#1f1f1f" />
@@ -40,6 +45,23 @@ const TEILE: Teil[] = [
       </g>
     ),
     logo: { x: 50, y: 71, b: 17 },
+  },
+  {
+    name: "Socken",
+    text: "Ebenfalls ein Geschenk an die Mitglieder.",
+    details: ["Mit Logo"],
+    form: (
+      <g stroke={NAHT} strokeWidth="2" strokeLinejoin="round">
+        {[[44, "#1b1b1b"], [86, STOFF]].map(([x, f]) => (
+          <g key={x as number} transform={`translate(${x} 0)`}>
+            <path d="M8 24 L52 24 L52 120 Q52 140 66 150 L86 162 Q100 172 92 184 Q84 194 66 186 L22 162 Q8 154 8 132 Z" fill={f as string} />
+            <path d="M8 24 L52 24 L52 40 L8 40 Z" fill="#d40000" stroke="none" />
+            <path d="M8 34 L52 34" stroke="#fff" strokeOpacity=".5" />
+          </g>
+        ))}
+      </g>
+    ),
+    logo: { x: 56, y: 40, b: 16 },
   },
   {
     name: "Bierkrug",
@@ -56,28 +78,56 @@ const TEILE: Teil[] = [
   },
 ];
 
-/** Vereinsmerch als gezeichnete Ansichten mit dem echten Logo. */
+const STATUS = { nach: "Nachbestellbar", nicht: "Nicht nachbestellbar" } as const;
+
+function Karte({ t }: { t: Teil }) {
+  const [hinten, setHinten] = useState(false);
+  const [gross, setGross] = useState(false);
+  const ruecken = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/shirt-ruecken.webp`;
+  return (
+    <li className="kante flex flex-col bg-background">
+      <div className="relative aspect-square bg-foreground/[.05]">
+        <svg viewBox="0 0 200 200" aria-hidden className="absolute inset-0 h-full w-full p-4">{t.form}</svg>
+        {hinten ? (
+          <button type="button" onClick={() => setGross(true)} aria-label="Rückseite groß ansehen" className="absolute left-1/2 top-[54%] w-[34%] -translate-x-1/2 -translate-y-1/2 cursor-zoom-in">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={ruecken} alt="Rückseite: Trichter mit Schlauch um eine Bierflasche, darunter alle Orte von 2015 bis 2023" className="w-full" />
+          </button>
+        ) : (
+          <div className="absolute grid -translate-x-1/2 -translate-y-1/2 justify-items-center" style={{ left: `${t.logo.x}%`, top: `${t.logo.y}%`, width: `${t.logo.b}%` }}>
+            <Image src={logo} alt="" className="h-auto w-full [filter:drop-shadow(0_0_1px_#fff)_drop-shadow(0_0_1px_#fff)]" />
+            {t.unter && <span className="mt-0.5 whitespace-nowrap text-[clamp(8px,1.6vw,12px)] font-semibold tracking-wide text-white/85">{t.unter}</span>}
+          </div>
+        )}
+        {t.status && (
+          <span className={`absolute left-3 top-3 px-2 py-1 text-xs font-semibold ${t.status === "nach" ? "brand text-white" : "bg-foreground text-background"}`}>{STATUS[t.status]}</span>
+        )}
+        {t.ruecken && (
+          <div className="absolute bottom-3 right-3 flex text-xs font-semibold" role="group" aria-label="Seite">
+            {(["Vorne", "Hinten"] as const).map((s, i) => (
+              <button key={s} type="button" aria-pressed={hinten === (i === 1)} onClick={() => setHinten(i === 1)}
+                className={`px-2.5 py-1.5 ${hinten === (i === 1) ? "brand text-white" : "bg-foreground/10 hover:bg-foreground/20"}`}>{s}</button>
+            ))}
+          </div>
+        )}
+      </div>
+      {gross && <ZoomBild url={ruecken} titel="T-Shirt Rückseite" schliessen={() => setGross(false)} />}
+      <div className="flex flex-1 flex-col p-5">
+        <h3 className="breit text-xl">{t.name}</h3>
+        <p className="mt-2 text-muted">{t.text}</p>
+        <ul className="mt-3 grid gap-1 text-sm">
+          {t.details.map((d) => <li key={d} className="flex gap-2"><span aria-hidden className="mt-2 size-1.5 shrink-0 bg-primary" />{d}</li>)}
+        </ul>
+      </div>
+    </li>
+  );
+}
+
+/** Vereinsmerch als gezeichnete Ansichten mit dem echten Logo, beim Shirt auch die echte Rückseite. */
 export function Merch() {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {TEILE.map((t) => (
-        <li key={t.name} className="kante flex flex-col bg-background">
-          <div className="relative aspect-square bg-foreground/[.05]">
-            <svg viewBox="0 0 200 200" aria-hidden className="absolute inset-0 h-full w-full p-4">{t.form}</svg>
-            <div className="absolute grid -translate-x-1/2 -translate-y-1/2 justify-items-center" style={{ left: `${t.logo.x}%`, top: `${t.logo.y}%`, width: `${t.logo.b}%` }}>
-              <Image src={logo} alt="" className="h-auto w-full [filter:drop-shadow(0_0_1px_#fff)_drop-shadow(0_0_1px_#fff)]" />
-              {t.unter && <span className="mt-0.5 whitespace-nowrap text-[clamp(8px,1.6vw,12px)] font-semibold tracking-wide text-white/85">{t.unter}</span>}
-            </div>
-          </div>
-          <div className="flex flex-1 flex-col p-5">
-            <h3 className="breit text-xl">{t.name}</h3>
-            <p className="mt-2 text-muted">{t.text}</p>
-            <ul className="mt-3 grid gap-1 text-sm">
-              {t.details.map((d) => <li key={d} className="flex gap-2"><span aria-hidden className="mt-2 size-1.5 shrink-0 bg-primary" />{d}</li>)}
-            </ul>
-          </div>
-        </li>
-      ))}
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {TEILE.map((t) => <Karte key={t.name} t={t} />)}
     </ul>
   );
 }
