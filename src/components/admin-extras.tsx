@@ -35,7 +35,7 @@ export function AdminExtras({ setMeldung }: { setMeldung: (m: string) => void })
     <>
       <Aktuelles setMeldung={setMeldung} />
       <Card title="Turniere verwalten">
-        <p className="mb-2 text-sm text-muted">Auslosen und Ergebnisse geht ohne Anmeldung auf der Beerpong-Seite. Löschen nur hier. Turniere, deren Name mit „TEST“ beginnt, zählen nicht für die Sieger.</p>
+        <p className="mb-2 text-sm text-muted">Auslosen und Ergebnisse geht ohne Anmeldung auf den Turnierseiten. Löschen nur hier. Turniere, deren Name mit „TEST“ beginnt, zählen nicht für die Sieger.</p>
         {!turniere.length ? <p className="text-muted">Noch keine Turniere.</p> : (
           <ul>
             {turniere.map((t) => (

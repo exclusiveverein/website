@@ -85,7 +85,7 @@ export function FlunkyFeld() {
     <Bild titel="Flunkyball-Feld von oben" viewBox="0 0 480 230" unterschrift="Trifft Team A die Flasche, trinkt Team A. Team B holt den Ball, stellt die Flasche auf, läuft zurück und ruft „Stopp“.">
       <line x1="80" y1="20" x2="80" y2="200" stroke="currentColor" strokeOpacity=".5" strokeWidth="2" strokeDasharray="6 5" />
       <line x1="400" y1="20" x2="400" y2="200" stroke="currentColor" strokeOpacity=".5" strokeWidth="2" strokeDasharray="6 5" />
-      <text x="240" y="222" fontSize="11" fill="currentColor" opacity=".6" textAnchor="middle">etwa 10 Meter</text>
+      <text x="240" y="222" fontSize="11" fill="currentColor" opacity=".6" textAnchor="middle">etwa 10 Meter („7 Philipp-Schritte“)</text>
       <line x1="90" y1="210" x2="390" y2="210" stroke="currentColor" strokeOpacity=".3" />
       {spieler.map((y) => (
         <g key={`a${y}`}>
