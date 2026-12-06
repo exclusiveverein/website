@@ -5,7 +5,7 @@ import { useEffect } from "react";
 export default function Weiter() {
   useEffect(() => {
     const ziel = location.hash === "#beamer" || location.hash === "#regeln" ? location.hash : "#beerpong";
-    location.replace(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/${ziel}`);
+    location.replace(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/beerpong/${ziel === "#beerpong" ? "" : ziel}`);
   }, []);
   return <p className="py-16 text-center text-muted">Weiter zum Beerpong …</p>;
 }
