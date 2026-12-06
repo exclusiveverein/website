@@ -47,6 +47,7 @@ const ABLAUF: [string, string][] = [
   ["Ende", "Sind alle Ringbecher weg, muss der nächste Gestapelte den Cage austrinken. Damit ist die Runde vorbei."],
 ];
 const REGELN: [string, string][] = [
+  ["Musik", "Bei Rage Cage läuft immer „Gas Gas Gas“."],
   ["Getränk", "Jeder trinkt sein eigenes Getränk. In den Ringbechern ist ein Schluck davon, nicht mehr."],
   ["Ohne Alkohol", "Wer nichts Alkoholisches trinkt, füllt die Becher mit Wasser oder Limo und spielt ganz normal mit."],
   ["Ball weg", "Fällt der Ball vom Tisch, holt ihn der Werfer selbst. Weitergespielt wird ohne Pause."],
