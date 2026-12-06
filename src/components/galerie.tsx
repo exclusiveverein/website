@@ -20,6 +20,7 @@ export function Galerie({ admin }: { admin: boolean }) {
   const [gross, setGross] = useState<Bild | null>(null);
   const [status, setStatus] = useState("");
   const [neu, setNeu] = useState<string | null>(null);
+  const [ziele, setZiele] = useState<string[] | null>(null);
 
   const laden = useCallback(async () => {
     setBilder(null);
@@ -56,13 +57,46 @@ export function Galerie({ admin }: { admin: boolean }) {
     setNeu(null); setStatus(""); setOrdner([...ordner, name]);
   }
 
-  async function ordnerLoeschen() {
+  async function dateienUnter(p: string) {
     const alle: string[] = [];
-    const sammeln = async (p: string) => {
-      const { data } = await bucket().list(p, { limit: 1000 });
-      for (const d of data ?? []) { if (d.id) alle.push(`${p}/${d.name}`); else await sammeln(`${p}/${d.name}`); }
+    const sammeln = async (q: string) => {
+      const { data } = await bucket().list(q, { limit: 1000 });
+      for (const d of data ?? []) { if (d.id) alle.push(`${q}/${d.name}`); else await sammeln(`${q}/${d.name}`); }
     };
-    await sammeln(pfad(ordner));
+    await sammeln(p);
+    return alle;
+  }
+
+  async function zieleLaden() {
+    const hier = pfad(ordner);
+    const liste: string[] = [""];
+    const sammeln = async (q: string) => {
+      const { data } = await bucket().list(q, { limit: 1000 });
+      for (const d of data ?? []) {
+        if (d.id || (!q && d.name === "gruppenbilder")) continue;
+        const p = q ? `${q}/${d.name}` : d.name;
+        if (p === hier || p.startsWith(`${hier}/`)) continue;
+        liste.push(p); await sammeln(p);
+      }
+    };
+    await sammeln("");
+    setZiele(liste.filter((z) => z !== pfad(ordner.slice(0, -1))));
+  }
+
+  async function ordnerVerschieben(ziel: string) {
+    const quelle = pfad(ordner);
+    const name = ordner.at(-1)!;
+    const neuerPfad = ziel ? `${ziel}/${name}` : name;
+    setZiele(null); setStatus("Verschiebe …");
+    const dateien = await dateienUnter(quelle);
+    let fehler = 0;
+    for (const d of dateien) { const { error } = await bucket().move(d, neuerPfad + d.slice(quelle.length)); if (error) fehler++; }
+    setStatus(fehler ? `${fehler} Dateien konnten nicht verschoben werden.` : `„${name}“ liegt jetzt in ${ziel ? `„${ziel.split("/").join(" / ")}“` : "der obersten Ebene"}.`);
+    setOrdner(neuerPfad.split("/"));
+  }
+
+  async function ordnerLoeschen() {
+    const alle = await dateienUnter(pfad(ordner));
     for (let i = 0; i < alle.length; i += 100) await bucket().remove(alle.slice(i, i + 100));
     setOrdner(ordner.slice(0, -1));
   }
@@ -98,6 +132,18 @@ export function Galerie({ admin }: { admin: boolean }) {
             <Bestaetigen titel="Ordner löschen" frage={`„${ordner.at(-1)}“ wird mit allen Unterordnern und Fotos für alle Mitglieder gelöscht.`} aktion="Ordner löschen" onBestaetigt={ordnerLoeschen}
               ausloeser={(auf) => <Button size="sm" variant="outline" onClick={auf}>Ordner löschen</Button>} />
           )}
+          {ordner.length > 0 && <Button size="sm" variant="outline" onClick={zieleLaden}>Ordner verschieben</Button>}
+        </div>
+      )}
+      {ziele && (
+        <div className="kante kante-s mb-4 bg-foreground/[.05] p-4">
+          <p className="mb-2 font-semibold">„{ordner.at(-1)}“ verschieben nach:</p>
+          <ul className="grid gap-1">
+            {ziele.map((z) => (
+              <li key={z || "oben"}><button type="button" onClick={() => ordnerVerschieben(z)} className="w-full px-2 py-1.5 text-left hover:bg-foreground/[.08]">{z ? z.split("/").join(" / ") : "Oberste Ebene"}</button></li>
+            ))}
+          </ul>
+          <Button size="sm" variant="outline" className="mt-2" onClick={() => setZiele(null)}>Abbrechen</Button>
         </div>
       )}
       {status && <p role="status" className="mb-3 text-sm text-muted">{status}</p>}
