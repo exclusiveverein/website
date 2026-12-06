@@ -57,9 +57,9 @@ export function BeerpongBombe() {
     <Bild titel="Bombe: getroffener Becher und alle direkten Nachbarn kommen vom Tisch" viewBox="0 0 260 150" unterschrift="Bombe: Becher plus alle direkt berührenden Becher sind weg.">
       <Pyramide x={60} y={75} r={15} spitze="rechts" bombe={[1, 2, 4, 5, 6, 7, 8]} />
       <circle cx={86} cy={75} r="44" fill="none" stroke={ROT} strokeWidth="2" strokeDasharray="3 4" />
-      <text x="218" y="62" fontSize="22" textAnchor="middle">💥</text>
-      <text x="218" y="92" fontSize="12" fontWeight="700" fill="currentColor" textAnchor="middle">2 Bälle,</text>
-      <text x="218" y="107" fontSize="12" fontWeight="700" fill="currentColor" textAnchor="middle">1 Becher</text>
+      <text x={86} y={76} fontSize="30" textAnchor="middle" dominantBaseline="central">💥</text>
+      <text x="218" y="70" fontSize="12" fontWeight="700" fill="currentColor" textAnchor="middle">2 Bälle,</text>
+      <text x="218" y="86" fontSize="12" fontWeight="700" fill="currentColor" textAnchor="middle">1 Becher</text>
     </Bild>
   );
 }
