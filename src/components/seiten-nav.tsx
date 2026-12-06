@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 const ABSCHNITTE = [
   ["termine", "Termine"], ["silvester", "Silvester"], ["flunkyball", "Flunkyball"],
-  ["sieger", "Sieger"], ["chronik", "Chronik"], ["ueber", "Über uns"], ["kontakt", "Kontakt"],
+  ["sieger", "Sieger"], ["merch", "Merch"], ["chronik", "Chronik"], ["ueber", "Über uns"], ["kontakt", "Kontakt"],
 ] as const;
 
 /** Orientierung auf dem One-Pager: Handy und Tablet als Leiste unter der Kopfzeile, Desktop als Punkte am rechten Rand. */
