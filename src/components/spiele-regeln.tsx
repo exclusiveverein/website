@@ -7,8 +7,8 @@ import { Regeln } from "@/components/regeln";
 import { cn } from "@/lib/utils";
 
 const SPIELE = {
-  flunkyball: { name: "Flunkyball", text: <>Unser Klassiker bei jedem Treffen, als Gruppen- oder Soloturnier. Die Sieger stehen <a href="#sieger" className="font-semibold text-primary underline underline-offset-4">bei den ewigen Siegern</a>.</> },
-  beerpong: { name: "Beerpong", text: <>So spielen wir an Silvester. Auslosung, Spielplan und Ergebnisse gibt es auf der <Link href="/beerpong" className="font-semibold text-primary underline underline-offset-4">Beerpong-Seite</Link>.</> },
+  flunkyball: { name: "Flunkyball", text: <>Unser Klassiker beim Camping und im Herbst. Turniere mit Auslosung und Ergebnissen gibt es bei den <Link href="/turniere" className="font-semibold text-primary underline underline-offset-4">Turnieren</Link>, die Sieger <a href="#sieger" className="font-semibold text-primary underline underline-offset-4">bei den ewigen Siegern</a>.</> },
+  beerpong: { name: "Beerpong", text: <>So spielen wir an Silvester. Auslosung, Spielplan und Ergebnisse gibt es bei den <Link href="/turniere" className="font-semibold text-primary underline underline-offset-4">Turnieren</Link>.</> },
   ragecage: { name: "Rage Cage", text: <>Schnell, laut und für alle gleichzeitig. Kein Turnier, sondern eine Runde für zwischendurch.</> },
 } as const;
 type Spiel = keyof typeof SPIELE;
