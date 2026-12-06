@@ -1,0 +1,29 @@
+import { Card } from "@/components/ui/card";
+
+const ABSCHNITTE: [string, React.ReactNode][] = [
+  ["1. Verantwortlicher", <>Exclusive. e.V., [Adresse entfernt], Köln, vertreten durch den Vorstand. E-Mail: exclusive.verein@gmail.com. Einen Datenschutzbeauftragten haben wir nicht benannt, da wir dazu nicht verpflichtet sind.</>],
+  ["2. Hosting der Webseite (GitHub Pages)", <>Die Seite wird über GitHub Pages der GitHub Inc., 88 Colin P Kelly Jr St, San Francisco, CA 94107, USA, ausgeliefert. Beim Aufruf verarbeitet GitHub technisch notwendige Daten, insbesondere deine IP-Adresse, Datum und Uhrzeit sowie Browserangaben, und speichert sie in Server-Logs, um die Seite sicher auszuliefern. Rechtsgrundlage ist unser berechtigtes Interesse an einer funktionierenden Webseite (Art. 6 Abs. 1 lit. f DSGVO). Dabei können Daten in die USA übermittelt werden; die Übermittlung stützt sich auf das EU-US Data Privacy Framework bzw. EU-Standardvertragsklauseln. Details: <a className="underline" href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von GitHub</a>.</>],
+  ["3. Datenbank und Anmeldung (Supabase)", <>Für das Beerpong-Turnier, den Mitgliederbereich und die Galerie nutzen wir Supabase (Supabase Inc., USA) als Auftragsverarbeiter nach Art. 28 DSGVO. Die Datenbank liegt in einem Rechenzentrum in Frankfurt am Main. Beim Aufruf dieser Funktionen wird deine IP-Adresse an Supabase übertragen. Eine Übermittlung in die USA ist nicht ausgeschlossen und erfolgt auf Grundlage von EU-Standardvertragsklauseln.</>],
+  ["4. Beerpong-Turnier", <>Bei der Auslosung eingetragene Namen, Teamnamen, Ergebnisse, der Änderungsverlauf und die Siegerlisten sind für alle Besucher sichtbar. Wir tragen dort Namen bzw. Spitznamen nur mit Einverständnis der Teilnehmenden ein (Art. 6 Abs. 1 lit. a DSGVO). Wer nicht mehr genannt werden möchte, meldet sich per E-Mail; wir löschen oder ändern den Eintrag dann.</>],
+  ["5. Mitgliederkonto und Galerie", <>Für ein Mitgliederkonto speichern wir Name, E-Mail-Adresse und ein verschlüsselt gespeichertes Passwort sowie den Freischaltungsstatus. Das dient der Durchführung der Mitgliedschaft (Art. 6 Abs. 1 lit. b DSGVO). Angemeldete, freigeschaltete Mitglieder sehen, wer gerade auf der Seite ist. Dokumente und Fotos der Galerie sind nur für freigeschaltete Mitglieder abrufbar. Das Konto wird gelöscht, wenn du es verlangst oder die Mitgliedschaft endet.</>],
+  ["6. Speicher im Browser", <>Für die Anmeldung, deine Entscheidung zum Spotify-Player und die Rekorde der Minispiele legen wir Einträge im lokalen Speicher deines Browsers ab. Sie sind für die von dir gewünschten Funktionen unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG) und werden nicht an uns übertragen. Du kannst sie jederzeit in deinem Browser löschen. Wir setzen keine Analyse- oder Werbe-Cookies ein.</>],
+  ["7. Spotify-Player", <>Der Spotify-Player der Spotify AB, Regeringsgatan 19, 111 53 Stockholm, Schweden, wird erst geladen, wenn du auf „Player laden“ klickst. Dann werden Daten wie deine IP-Adresse an Spotify übertragen, und Spotify kann Cookies setzen. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG), die du über „Player wieder ausblenden“ jederzeit widerrufen kannst. Details: <a className="underline" href="https://www.spotify.com/de/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von Spotify</a>.</>],
+  ["8. Instagram und E-Mail", <>Auf Instagram verweisen wir nur mit einem einfachen Link; Daten werden erst übertragen, wenn du ihn anklickst. Schreibst du uns eine E-Mail, verarbeiten wir deine Angaben, um die Anfrage zu beantworten (Art. 6 Abs. 1 lit. b bzw. f DSGVO).</>],
+  ["9. Deine Rechte", <>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit sowie Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 15 bis 21 DSGVO). Eine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen. Schreib dazu an exclusive.verein@gmail.com. Außerdem kannst du dich bei einer Aufsichtsbehörde beschweren, zum Beispiel bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen.</>],
+];
+
+export function Datenschutz() {
+  return (
+    <Card title="Datenschutzerklärung">
+      <div className="grid gap-4">
+        {ABSCHNITTE.map(([t, inhalt]) => (
+          <section key={t}>
+            <h3 className="font-semibold">{t}</h3>
+            <p className="mt-1">{inhalt}</p>
+          </section>
+        ))}
+        <p className="text-sm text-muted">Stand: Dezember 2026</p>
+      </div>
+    </Card>
+  );
+}
