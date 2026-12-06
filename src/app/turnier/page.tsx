@@ -1,11 +1,12 @@
-"use client";
-import { useEffect } from "react";
+import type { Metadata } from "next";
+import { TurnierSeite } from "@/components/turnier-seite";
 
-/** Alte Adresse: leitet auf den Beerpong-Bereich der Startseite um . */
-export default function Weiter() {
-  useEffect(() => {
-    const ziel = location.hash === "#regeln" ? location.hash : "#beerpong";
-    location.replace(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/beerpong/${ziel === "#beerpong" ? "" : ziel}`);
-  }, []);
-  return <p className="py-16 text-center text-muted">Weiter zum Beerpong …</p>;
+export const metadata: Metadata = { title: "Turnier – Exclusive. e.V." };
+
+export default function Seite() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10 md:px-8">
+      <TurnierSeite />
+    </div>
+  );
 }

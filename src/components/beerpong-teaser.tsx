@@ -3,10 +3,10 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { useTurniere } from "@/lib/use-turniere";
 
-/** Kurzer Stand auf der Startseite, das Turnier selbst liegt auf /beerpong. */
+/** Kurzer Stand auf der Startseite, das Turnier selbst hat eine eigene Seite. */
 export function BeerpongTeaser() {
   const { geladen, turniere, teams, spiele } = useTurniere();
-  const t = turniere.find((x) => x.name.startsWith("Silvester 2026")) ?? turniere[0];
+  const t = turniere.find((x) => x.spiel === "beerpong" && x.gt === "2026-3") ?? turniere.find((x) => x.spiel === "beerpong");
   const meine = teams.filter((x) => x.turnier_id === t?.id);
   const partien = spiele.filter((s) => s.turnier_id === t?.id);
   const gespielt = partien.filter((s) => s.becher_a !== null).length;
@@ -23,7 +23,7 @@ export function BeerpongTeaser() {
         <p className="mt-2 text-white/85">Turnier am 01.01.2027 ab 11 Uhr. Zwei Töpfe, Gruppenphase, Turnierbaum. Ergebnisse trägt jeder am Handy ein.</p>
         <p className="mt-4 font-semibold">{stand}</p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href="/beerpong" className="kante kante-s bg-white px-5 py-3 font-semibold text-black">Zum Turnier</Link>
+          <Link href={t ? `/turnier/?id=${t.id}` : "/turniere"} className="kante kante-s bg-white px-5 py-3 font-semibold text-black">Zum Turnier</Link>
           <Link href="/#regeln-beerpong" className={buttonVariants({ variant: "outline" }) + " bg-white/15 text-white hover:bg-white/25"}>Regeln</Link>
         </div>
       </div>

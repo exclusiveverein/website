@@ -1,9 +1,9 @@
 import type { Spiel } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
-type Props = { spiele: Spiel[]; name: (id: string | null) => string; waehle?: (g: Spiel) => void };
+type Props = { spiele: Spiel[]; name: (id: string | null) => string; waehle?: (g: Spiel) => void; flunky?: boolean };
 
-function Partie({ g, name, waehle, titel }: Omit<Props, "spiele"> & { g: Spiel; titel?: string }) {
+function Partie({ g, name, waehle, titel, flunky }: Omit<Props, "spiele"> & { g: Spiel; titel?: string }) {
   const spielbar = Boolean(waehle && g.team_a && g.team_b);
   const fertig = g.becher_a !== null && g.becher_b !== null;
   const seiten = [[g.team_a, g.becher_a, g.becher_b], [g.team_b, g.becher_b, g.becher_a]] as const;
@@ -13,7 +13,7 @@ function Partie({ g, name, waehle, titel }: Omit<Props, "spiele"> & { g: Spiel; 
       {(titel || (!fertig && g.tisch)) && <span className="block px-2 pt-1 text-xs font-semibold text-primary">{[titel, !fertig && g.tisch ? `Tisch ${g.tisch}` : ""].filter(Boolean).join(" · ")}</span>}
       {seiten.map(([id, eigen, fremd], i) => (
         <span key={i} className={cn("flex justify-between gap-2 px-2 py-1.5", i === 1 && "border-t border-border", fertig && eigen! > fremd! && "font-bold", !id && "text-muted")}>
-          <span>{name(id)}</span><span>{eigen ?? "–"}</span>
+          <span>{name(id)}</span><span className="tabular-nums" title={flunky ? "Strafbiere" : undefined}>{flunky ? (fertig ? `${(i === 0 ? g.straf_a : g.straf_b) ?? 0} SB` : "–") : eigen ?? "–"}</span>
         </span>
       ))}
       {spielbar && !fertig && <span className="block border-t border-border px-2 py-1 text-center text-xs text-primary">Punkte eintragen</span>}
@@ -22,7 +22,7 @@ function Partie({ g, name, waehle, titel }: Omit<Props, "spiele"> & { g: Spiel; 
 }
 
 /** K.-o.-Baum: eine Spalte je Runde, fehlende Partien der ersten Runde sind Freilose. */
-export function Turnierbaum({ spiele, name, waehle }: Props) {
+export function Turnierbaum({ spiele, name, waehle, flunky }: Props) {
   const ko = spiele.filter((g) => g.phase === "ko");
   if (!ko.length) return <p className="text-muted">Noch kein Turnierbaum ausgelost.</p>;
   const runden = Math.max(...ko.map((g) => g.runde));
@@ -47,7 +47,7 @@ export function Turnierbaum({ spiele, name, waehle }: Props) {
                   return (
                     <div key={p} className="relative flex flex-1 items-center px-3">
                       {r > 1 && <span className="absolute left-0 w-3 border-t-2 border-border" />}
-                      {g ? <Partie g={g} name={name} waehle={waehle} /> : <div className="w-full border border-dashed border-border p-2"><b>{name(frei)}</b><span className="block text-xs text-muted">Freilos</span></div>}
+                      {g ? <Partie g={g} name={name} waehle={waehle} flunky={flunky} /> : <div className="w-full border border-dashed border-border p-2"><b>{name(frei)}</b><span className="block text-xs text-muted">Freilos</span></div>}
                       {r < runden && (
                         <>
                           <span className="absolute right-0 w-3 border-t-2 border-border" />
@@ -63,7 +63,7 @@ export function Turnierbaum({ spiele, name, waehle }: Props) {
         </div>
       </div>
       {sieger && <p className="kante brand breit my-3 p-4 text-center text-2xl text-white">Sieger: {name(sieger)}</p>}
-      {platz3 && <div className="mt-2 max-w-52 text-sm"><Partie g={platz3} name={name} waehle={waehle} titel="Spiel um Platz 3" /></div>}
+      {platz3 && <div className="mt-2 max-w-52 text-sm"><Partie g={platz3} name={name} waehle={waehle} flunky={flunky} titel="Spiel um Platz 3" /></div>}
     </div>
   );
 }
