@@ -15,7 +15,6 @@ export function OrteKarte() {
   const aktiv = (o: string) => jahr === null || besuche.get(o)!.includes(jahr);
   const unklar = orte.filter(([o]) => !LAGE[o]).map(([o]) => o);
   const gesamt = CHRONIK.reduce((s, c) => s + c.orte.length, 0);
-  const top = orte.at(-1)!;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
@@ -43,7 +42,7 @@ export function OrteKarte() {
         {unklar.length > 0 && <p className="mt-2 text-xs text-muted">Noch ohne Punkt auf der Karte: {unklar.join(", ")}.</p>}
       </div>
       <div>
-        <p className="text-lg"><b className="breit text-4xl tabular-nums">{gesamt}</b> Treffen an <b className="tabular-nums">{besuche.size}</b> Orten. Am häufigsten: <b>{top[0]}</b> ({top[1].length}×).</p>
+        <p className="text-lg"><b className="breit text-4xl tabular-nums">{gesamt}</b> Treffen an <b className="tabular-nums">{besuche.size}</b> Orten.</p>
         <p className="mt-1 text-sm text-muted">Jahr antippen, um nur seine Orte auf der Karte zu sehen.</p>
         <ol className="mt-5">
           {CHRONIK.map((c) => (
