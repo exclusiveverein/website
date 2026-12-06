@@ -4,6 +4,7 @@ import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { ZoomBild } from "@/components/ui/zoom-bild";
 import { db } from "@/lib/supabase";
 
 type Bild = { name: string; url: string };
@@ -130,15 +131,10 @@ export function Galerie({ admin }: { admin: boolean }) {
         )}
 
       {gross && (
-        <div role="dialog" aria-modal="true" aria-label="Foto" className="fixed inset-0 z-50 grid place-items-center bg-black/90 p-4" onClick={() => setGross(null)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={gross.url} alt="" className="max-h-[80vh] max-w-full object-contain" />
-          <div className="mt-3 flex gap-2" onClick={(e) => e.stopPropagation()}>
-            <Button asChild variant="outline" size="sm" className="bg-white/15 text-white"><a href={gross.url} download={gross.name}>Herunterladen</a></Button>
-            {admin && <Bestaetigen titel="Foto löschen" frage="Das Foto wird für alle Mitglieder entfernt." aktion="Löschen" onBestaetigt={async () => { await bucket().remove([pfad(ordner, gross.name)]); setGross(null); laden(); }} ausloeser={(auf) => <Button variant="outline" size="sm" className="bg-white/15 text-white" onClick={auf}>Löschen</Button>} />}
-            <Button size="sm" onClick={() => setGross(null)}>Schließen</Button>
-          </div>
-        </div>
+        <ZoomBild url={gross.url} titel={ordner.at(-1) ?? "Galerie"} schliessen={() => setGross(null)} aktionen={<>
+          <Button asChild variant="outline" size="sm" className="bg-white/15 text-white"><a href={gross.url} download={gross.name}>Herunterladen</a></Button>
+          {admin && <Bestaetigen titel="Foto löschen" frage="Das Foto wird für alle Mitglieder entfernt." aktion="Löschen" onBestaetigt={async () => { await bucket().remove([pfad(ordner, gross.name)]); setGross(null); laden(); }} ausloeser={(auf) => <Button variant="outline" size="sm" className="bg-white/15 text-white" onClick={auf}>Löschen</Button>} />}
+        </>} />
       )}
     </Card>
   );

@@ -3,17 +3,18 @@ import { useCallback, useEffect, useState } from "react";
 import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CHRONIK } from "@/lib/chronik";
+import { ZoomBild } from "@/components/ui/zoom-bild";
+import { CHRONIK, ZEITEN } from "@/lib/chronik";
 import { db } from "@/lib/supabase";
 
 const ORDNER = "gruppenbilder";
 const bucket = () => db.storage.from("galerie");
-type Gt = { schluessel: string; jahr: number; ort: string };
+type Gt = { schluessel: string; jahr: number; ort: string; zeit?: string };
 
 /** Ein Gruppenbild pro GT, aus der Chronik abgeleitet. Hochladen und Ersetzen nur für Admins. */
 export function Gruppenbilder({ admin }: { admin: boolean }) {
   const jahrJetzt = new Date().getFullYear();
-  const gts: Gt[] = CHRONIK.filter((c) => c.jahr <= jahrJetzt).flatMap((c) => c.orte.map((ort, i) => ({ schluessel: `${c.jahr}-${i + 1}`, jahr: c.jahr, ort }))).reverse().sort((a, b) => b.jahr - a.jahr || b.schluessel.localeCompare(a.schluessel));
+  const gts: Gt[] = CHRONIK.filter((c) => c.jahr <= jahrJetzt).flatMap((c) => c.orte.map((ort, i) => ({ schluessel: `${c.jahr}-${i + 1}`, jahr: c.jahr, ort, zeit: ZEITEN[c.jahr]?.[i] }))).reverse().sort((a, b) => b.jahr - a.jahr || b.schluessel.localeCompare(a.schluessel));
   const [bilder, setBilder] = useState<Record<string, { pfad: string; url: string }> | null>(null);
   const [laedt, setLaedt] = useState("");
   const [gross, setGross] = useState<(Gt & { url: string }) | null>(null);
@@ -50,7 +51,7 @@ export function Gruppenbilder({ admin }: { admin: boolean }) {
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {sichtbar.map((g) => {
             const b = bilder[g.schluessel];
-            const unterschrift = <span className="block text-sm leading-tight"><b className="breit text-primary tabular-nums">{g.jahr}</b> {g.ort}</span>;
+            const unterschrift = <span className="block text-sm leading-tight"><b className="breit block text-primary">{g.zeit ? `${g.zeit} ` : ""}{g.jahr}</b>{g.ort}</span>;
             return (
               <li key={g.schluessel} className="grid gap-1.5">
                 {b ? (
@@ -74,7 +75,7 @@ export function Gruppenbilder({ admin }: { admin: boolean }) {
                       <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" className="sr-only" onChange={(e) => { hochladen(g, e.target.files?.[0]); e.target.value = ""; }} />
                       {laedt === g.schluessel ? "Lädt …" : "Ersetzen"}
                     </label>
-                    <Bestaetigen titel="Gruppenbild löschen" frage={`Das Gruppenbild von ${g.ort} ${g.jahr} wird entfernt.`} aktion="Löschen" onBestaetigt={async () => { await bucket().remove([b.pfad]); laden(); }}
+                    <Bestaetigen titel="Gruppenbild löschen" frage={`Das Gruppenbild von ${g.ort} (${g.zeit ? `${g.zeit} ` : ""}${g.jahr}) wird entfernt.`} aktion="Löschen" onBestaetigt={async () => { await bucket().remove([b.pfad]); laden(); }}
                       ausloeser={(auf) => <button type="button" onClick={auf} className="text-muted underline underline-offset-4">Löschen</button>} />
                   </span>
                 )}
@@ -85,15 +86,8 @@ export function Gruppenbilder({ admin }: { admin: boolean }) {
       )}
       {!admin && mitBild < gts.length && mitBild > 0 && <Button size="sm" variant="outline" className="mt-4" onClick={() => setAlle(!alle)}>{alle ? "Nur GTs mit Bild" : "Alle GTs zeigen"}</Button>}
       {gross && (
-        <div role="dialog" aria-modal="true" aria-label={`Gruppenbild ${gross.ort} ${gross.jahr}`} className="fixed inset-0 z-50 grid place-items-center bg-black/90 p-4" onClick={() => setGross(null)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={gross.url} alt="" className="max-h-[78vh] max-w-full object-contain" />
-          <p className="breit mt-3 text-xl text-white">{gross.ort} {gross.jahr}</p>
-          <div className="mt-3 flex gap-2" onClick={(e) => e.stopPropagation()}>
-            <Button asChild variant="outline" size="sm" className="bg-white/15 text-white"><a href={gross.url} download={`Gruppenbild ${gross.ort} ${gross.jahr}`}>Herunterladen</a></Button>
-            <Button size="sm" onClick={() => setGross(null)}>Schließen</Button>
-          </div>
-        </div>
+        <ZoomBild url={gross.url} titel={`${gross.zeit ? `${gross.zeit} ` : ""}${gross.jahr} · ${gross.ort}`} schliessen={() => setGross(null)}
+          aktionen={<Button asChild variant="outline" size="sm" className="bg-white/15 text-white"><a href={gross.url} download={`Gruppenbild ${gross.ort} ${gross.jahr}`}>Herunterladen</a></Button>} />
       )}
     </Card>
   );
