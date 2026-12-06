@@ -7,6 +7,7 @@ import { OrteKarte } from "@/components/orte-karte";
 import { SeitenNav } from "@/components/seiten-nav";
 import { Fassanstich } from "@/components/spiele/fassanstich";
 import { Merch } from "@/components/merch";
+import { ZumTurnierKnopf } from "@/components/zum-turnier-knopf";
 import { SpieleRegeln } from "@/components/spiele-regeln";
 import { SilvesterPlan } from "@/components/silvester-plan";
 import { Sieger } from "@/components/sieger";
@@ -39,7 +40,7 @@ export default function Home() {
             <h1 className="breit text-[clamp(44px,8vw,96px)]"><span className="whitespace-nowrap">Exclusive<span className="text-[#e30009]">.</span></span><br />e.V.</h1>
             <p className="mt-6 max-w-md text-lg text-white/75">Seit {ersteJahr} unterwegs, rund 30 Leute, drei Treffen im Jahr: im Mai zum Camping, im Herbst und an Silvester.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/beerpong" className={buttonVariants()}>Zum Beerpong-Turnier</Link>
+              <ZumTurnierKnopf />
             </div>
           </div>
           <NaechstesGt />
