@@ -30,7 +30,7 @@ export function Bierwanderung() {
     weg += ` Q${mx} ${my} ${b.x} ${b.y}`;
   }
   return (
-    <div className="kante overflow-hidden bg-black text-white">
+    <div className="kante overflow-hidden border border-white/15 bg-black text-white">
       <div className="grid gap-6 p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
         <div>
           <h3 className="breit text-3xl">Bierwanderung Herbstein</h3>
