@@ -101,9 +101,9 @@ export default function Home() {
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 id="merch-titel" className="breit text-3xl">Merch</h2>
-            <p className="mt-2 max-w-prose text-muted">Shirt, Pullover, Beanie und Krug mit unserem Logo. Bestellt wird gesammelt über den Vorstand.</p>
+            <p className="mt-2 max-w-prose text-muted">Shirt, Pullover, Beanie, Socken und Krug mit unserem Logo. Was nachbestellbar ist, sammelt der Vorstand und bestellt gemeinsam.</p>
           </div>
-          <a href="mailto:exclusive.verein@gmail.com?subject=Merch%20bestellen" className={buttonVariants()}>Merch anfragen</a>
+          <a href="mailto:exclusive.verein@gmail.com?subject=Merch%20bestellen" className={buttonVariants()}>Nachbestellen anfragen</a>
         </div>
         <Merch />
       </Band>
