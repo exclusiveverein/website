@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ErgebnisDialog } from "@/components/ergebnis-dialog";
 import { Rangliste } from "@/components/rangliste";
 import { Turnierbaum } from "@/components/turnierbaum";
@@ -11,6 +11,7 @@ import { format, gruppenName, teamsAusToepfen, vorschauBaum } from "@/lib/format
 import type { Spiel, Team, Turnier } from "@/lib/supabase";
 import { gruppenTabelle, SPIELNAME, spielFuerGt, type Spielart } from "@/lib/turnier";
 import { gtListe, naechstesGt } from "@/lib/termine";
+import { db } from "@/lib/supabase";
 import { useTurniere } from "@/lib/use-turniere";
 import { cn } from "@/lib/utils";
 
@@ -80,6 +81,39 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
   const [art, setArt] = useState<Spielart>(spielFuerGt(naechstesGt() ?? gts[0]?.gt ?? "2026-3"));
   const [topf1, setTopf1] = useState("");
   const [topf2, setTopf2] = useState("");
+  const [entwurf, setEntwurf] = useState<"laedt" | "bereit" | "speichert" | "gespeichert">("laedt");
+  const geladenFuer = useRef("");
+  const gespeichert = useRef("");
+
+  // Vorab gefüllte Töpfe je Treffen und Spiel laden …
+  useEffect(() => {
+    let aus = false;
+    const schluessel = `${gt}|${art}`;
+    const t = setTimeout(async () => {
+      setEntwurf("laedt");
+      const { data } = await db.from("topf_entwurf").select("topf1, topf2").eq("gt", gt).eq("spiel", art).maybeSingle();
+      if (aus) return;
+      setTopf1((data?.topf1 ?? []).join("\n")); setTopf2((data?.topf2 ?? []).join("\n"));
+      gespeichert.current = JSON.stringify([data?.topf1 ?? [], data?.topf2 ?? []]);
+      geladenFuer.current = schluessel; setEntwurf("bereit");
+    }, 0);
+    return () => { aus = true; clearTimeout(t); };
+  }, [gt, art]);
+
+  // … und Änderungen kurz danach für alle speichern
+  useEffect(() => {
+    if (geladenFuer.current !== `${gt}|${art}` || entwurf === "laedt") return;
+    const stand = JSON.stringify([zerlege(topf1), zerlege(topf2)]);
+    if (stand === gespeichert.current) return;
+    const t = setTimeout(async () => {
+      setEntwurf("speichert");
+      await db.rpc("topf_entwurf_speichern", { gt, spiel: art, topf1: zerlege(topf1), topf2: zerlege(topf2) });
+      gespeichert.current = stand;
+      setEntwurf("gespeichert");
+    }, 900);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topf1, topf2]);
   const [tische, setTische] = useState(2);
   const [laeuft, setLaeuft] = useState(false);
   const [sicher, setSicher] = useState(false);
@@ -98,7 +132,10 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
     setSicher(false); setLaeuft(true);
     const a = await offen("losen_toepfe", { name: titel, tische, topf1: t1, topf2: t2, spiel: art, gt });
     setLaeuft(false);
-    if (a?.id) { setTopf1(""); setTopf2(""); neu(a.id); }
+    if (a?.id) {
+      await db.rpc("topf_entwurf_speichern", { gt, spiel: art, topf1: [], topf2: [] });
+      geladenFuer.current = ""; setTopf1(""); setTopf2(""); neu(a.id);
+    }
   }
 
   return (
@@ -117,7 +154,8 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
           </select>
         </label>
       </div>
-      <p className="mb-3 text-sm">Turnier: <b>{titel}</b></p>
+      <p className="mb-3 flex flex-wrap justify-between gap-2 text-sm"><span>Turnier: <b>{titel}</b></span>
+        <span className="text-muted" aria-live="polite">{entwurf === "laedt" ? "Lädt Töpfe …" : entwurf === "speichert" ? "Speichert …" : entwurf === "gespeichert" ? "Töpfe gespeichert, alle sehen sie" : "Töpfe werden für alle gespeichert"}</span></p>
       <div className="grid gap-3 sm:grid-cols-2">
         {([["Topf 1", topf1, setTopf1, t1.length], ["Topf 2", topf2, setTopf2, t2.length]] as const).map(([k, wert, setzen, n]) => (
           <label key={k} className="grid gap-1 font-semibold">
