@@ -26,6 +26,7 @@ Next.js 16 (App Router, statischer Export), TypeScript strict, Tailwind 4, shadc
 - Gruppenbilder: alle freigeschalteten Mitglieder dürfen hochladen, ersetzen, löschen (Storage-Policies auf Ordner `gruppenbilder`). Angezeigt werden alle vergangenen GTs plus das nächste (Feld `gt` in `TERMINE`), nach Ende eines Treffens rückt das folgende automatisch nach.
 - Admins heißen in der Oberfläche „Vorstand“. Optionaler Titel pro Mitglied (`privat.mitglieder.titel`, RPC `mitglied_titel`), angezeigt in Menü und Verwaltung (nicht im Chat). „Ansicht als Mitglied“ im Profilmenü (`src/lib/ansicht.ts`, nur im Tab, Rechte bleiben).
 - Ewige Sieger: Admin wählt Treffen aus der Chronik, Spiel und Turnierform (`modus` gruppe/solo).
+- Pausen: `privat.verteile` setzt keine Teams an einen Tisch, die in den zuletzt beendeten Spielen (so viele wie Tische, nach `spiele.fertig_um`) gespielt haben. Nur wenn sonst gar nichts läuft, wird davon abgewichen, damit das Turnier nicht stehen bleibt.
 - Jede Änderung am Turnier schreibt `offen()` in `public.verlauf` (öffentlich lesbar).
 
 ## Design
