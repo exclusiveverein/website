@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const ABSCHNITTE = [
-  ["termine", "Termine"], ["silvester", "Silvester"], ["beerpong", "Beerpong"], ["wanderung", "Wanderung"],
+  ["termine", "Termine"], ["silvester", "Silvester"],
   ["sieger", "Sieger"], ["chronik", "Chronik"], ["ueber", "Über uns"], ["kontakt", "Kontakt"],
 ] as const;
 
