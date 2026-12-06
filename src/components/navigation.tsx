@@ -25,6 +25,18 @@ export function Navigation() {
     return () => { document.removeEventListener("mousedown", zu); document.removeEventListener("keydown", zu); };
   }, [offen]);
 
+  // Wartende Konten für den Vorstand: beim Seitenwechsel und alle zwei Minuten neu
+  const istVorstand = konto?.status === "aktiv" && konto?.rolle === "admin";
+  const [wartend, setWartend] = useState(0);
+  useEffect(() => {
+    if (!istVorstand) return;
+    let aus = false;
+    const holen = async () => { const { data } = await db.rpc("wartende_anzahl"); if (!aus) setWartend(Number(data) || 0); };
+    const t = setTimeout(holen, 0);
+    const i = setInterval(holen, 120000);
+    return () => { aus = true; clearTimeout(t); clearInterval(i); };
+  }, [istVorstand, pfad]);
+
   const intern = pfad.startsWith("/intern");
   const tab = <Link href="/intern" aria-current={intern ? "page" : undefined} className={cn("kante kante-s whitespace-nowrap px-4 py-2 text-sm font-semibold", intern ? "brand text-white" : "bg-white/10 text-white hover:bg-white/20")}>Mitgliederbereich</Link>;
   if (!session) return <nav aria-label="Hauptmenü">{tab}</nav>;
@@ -36,15 +48,23 @@ export function Navigation() {
   return (
     <nav aria-label="Hauptmenü" ref={box} className="relative flex items-center gap-2">
       {tab}
-      <button type="button" aria-haspopup="menu" aria-expanded={offen} aria-label={`Menü für ${name}`} onClick={() => setOffen((o) => !o)}
-        className={cn("kante kante-s grid size-10 place-items-center text-sm font-bold", alsMitglied ? "bg-white text-black" : "brand text-white")}>
-        {kuerzel(name)}
-      </button>
+      <span className="relative">
+        <button type="button" aria-haspopup="menu" aria-expanded={offen} aria-label={`Menü für ${name}${admin && wartend ? `, ${wartend} ${wartend === 1 ? "Konto wartet" : "Konten warten"} auf Freischaltung` : ""}`} onClick={() => setOffen((o) => !o)}
+          className={cn("kante kante-s grid size-10 place-items-center text-sm font-bold", alsMitglied ? "bg-white text-black" : "brand text-white")}>
+          {kuerzel(name)}
+        </button>
+        {admin && wartend > 0 && <span aria-hidden className="pointer-events-none absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center bg-white px-1 text-[11px] font-bold text-black tabular-nums shadow">{wartend}</span>}
+      </span>
       {offen && (
         <div role="menu" className="kante absolute right-0 top-full z-40 mt-2 w-60 bg-card py-2 text-foreground shadow-lg">
           <p className="px-4 pb-2 pt-1 text-sm"><b className="block">{name}</b><span className="text-muted">{konto?.status !== "aktiv" ? "wartet auf Freischaltung" : konto.titel || (admin ? "Vorstand" : "Mitglied")}{alsMitglied && " · Ansicht als Mitglied"}</span></p>
           <div className="border-t border-border pt-1">
-            {admin && <Link role="menuitem" href="/verwaltung" className={eintrag} onClick={() => setOffen(false)}>Verwaltung</Link>}
+            {admin && (
+              <Link role="menuitem" href="/verwaltung" className={cn(eintrag, "flex items-center justify-between gap-3")} onClick={() => setOffen(false)}>
+                Verwaltung
+                {wartend > 0 && <span className="brand px-2 py-0.5 text-xs text-white">{wartend} {wartend === 1 ? "wartet" : "warten"}</span>}
+              </Link>
+            )}
             {echtAdmin && (
               <button role="menuitemcheckbox" aria-checked={alsMitglied} type="button" className={cn(eintrag, "flex items-center justify-between gap-3")}
                 onClick={() => { setOffen(false); setzeAnsichtAlsMitglied(!alsMitglied); if (!alsMitglied && pfad.startsWith("/verwaltung")) router.push("/intern"); }}>
