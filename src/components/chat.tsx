@@ -132,7 +132,7 @@ function Chat({ token, offen, zu, neu }: { token: string; offen: boolean; zu: ()
                   <li key={n.id} className="grid">
                     {neuerTag && <span className="my-2 justify-self-center text-xs font-semibold text-muted">{tag(n.zeit)}</span>}
                     <div className={`group max-w-[85%] ${eigen ? "justify-self-end" : "justify-self-start"} ${gleicher ? "" : "mt-1.5"}`}>
-                      {!eigen && !gleicher && <span className="mb-0.5 block text-sm font-bold text-primary">{n.name}{n.titel && <span className="ml-1.5 bg-primary px-1.5 py-px align-middle text-[11px] font-semibold text-white">{n.titel}</span>}</span>}
+                      {!eigen && !gleicher && <span className="mb-0.5 block text-sm font-bold text-primary">{n.name}</span>}
                       <div className={`kante-s px-3 py-2 ${eigen ? "brand text-white" : "bg-card"}`}>
                         <p className="whitespace-pre-wrap break-words">{n.text}</p>
                         <span className={`mt-0.5 flex items-center justify-end gap-2 text-[11px] tabular-nums ${eigen ? "text-white/70" : "text-muted"}`}>
