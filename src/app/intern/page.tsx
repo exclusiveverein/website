@@ -6,9 +6,10 @@ import { Gruppenbilder } from "@/components/gruppenbilder";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useAnsichtAlsMitglied } from "@/lib/ansicht";
 import { db } from "@/lib/supabase";
 
-type Konto = { ok: boolean; fehler?: string; name?: string; status?: "wartend" | "aktiv" | "gesperrt"; rolle?: "mitglied" | "admin" };
+type Konto = { ok: boolean; fehler?: string; name?: string; status?: "wartend" | "aktiv" | "gesperrt"; rolle?: "mitglied" | "admin"; titel?: string | null };
 type Inhalt = { ok: boolean; fehler?: string; text?: string; schluessel?: string; liste?: { datei: string; titel: string; gruppe?: string }[]; teamspeak?: { adresse?: string; passwort?: string } | null };
 type Mitglied = { id: string; name: string; email: string; status: string; rolle: string; seit: string };
 type Antwort = { ok: boolean; fehler?: string; liste?: Mitglied[] };
@@ -27,6 +28,7 @@ export default function Intern() {
   const [konto, setKonto] = useState<Konto | null>(null);
   const [inhalt, setInhalt] = useState<Inhalt | null>(null);
   const [meldung, setMeldung] = useState("");
+  const alsMitglied = useAnsichtAlsMitglied();
 
   const laden = useCallback(async () => {
     const k = (await db.rpc("mein_konto")).data as Konto | null;
@@ -56,15 +58,15 @@ export default function Intern() {
         <>
           <Card title={`Hallo${konto?.name ? ` ${konto.name}` : ""}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-muted">{session.user.email} · {konto?.status === "aktiv" ? (konto.rolle === "admin" ? "Admin" : "Mitglied") : konto?.status === "gesperrt" ? "gesperrt" : "wartet auf Freischaltung"}</span>
+              <span className="text-muted">{session.user.email} · {konto?.status === "aktiv" ? (konto.titel || (konto.rolle === "admin" && !alsMitglied ? "Vorstand" : "Mitglied")) : konto?.status === "gesperrt" ? "gesperrt" : "wartet auf Freischaltung"}</span>
               <Button variant="outline" size="sm" onClick={() => { db.auth.signOut(); setKonto(null); setInhalt(null); setMeldung(""); }}>Abmelden</Button>
             </div>
           </Card>
           {konto?.status === "wartend" && <Wartend neuLaden={laden} setMeldung={setMeldung} />}
           {konto?.status === "gesperrt" && <Card title="Kein Zugang">Dieses Konto ist gesperrt. Bitte wende dich an den Vorstand.</Card>}
           {inhalt?.ok && <Bereich inhalt={inhalt} setMeldung={setMeldung} />}
-          {inhalt?.ok && <Gruppenbilder admin={konto?.rolle === "admin"} />}
-          {inhalt?.ok && <Galerie admin={konto?.rolle === "admin"} />}
+          {inhalt?.ok && <Gruppenbilder admin={konto?.rolle === "admin" && !alsMitglied} />}
+          {inhalt?.ok && <Galerie admin={konto?.rolle === "admin" && !alsMitglied} />}
         </>
       )}
     </div>

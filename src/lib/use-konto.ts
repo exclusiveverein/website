@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { db } from "./supabase";
 
-export type Konto = { ok: boolean; name?: string; status?: "wartend" | "aktiv" | "gesperrt"; rolle?: "mitglied" | "admin" };
+export type Konto = { ok: boolean; name?: string; status?: "wartend" | "aktiv" | "gesperrt"; rolle?: "mitglied" | "admin"; titel?: string | null };
 
 /** Aktuelle Anmeldung und Freischaltungsstatus. */
 export function useKonto() {
