@@ -51,16 +51,11 @@ export default function Home() {
       <section id="silvester" className="relative scroll-mt-16 overflow-hidden bg-black text-white" aria-labelledby="silvester-titel">
         <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -left-24 top-1/2 w-[520px] max-w-none -translate-y-1/2 opacity-[.09] [filter:brightness(0)_invert(1)]" />
         <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -left-24 top-1/2 w-[520px] max-w-none -translate-y-1/2 opacity-20" />
-        <div className={`${huelle} relative grid gap-6 py-14 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-end`}>
+        <div className={`${huelle} relative py-14`}>
           <div>
             <h2 id="silvester-titel" className="breit text-[clamp(36px,6vw,64px)]">Silvester 2026</h2>
             <p className="mt-4 max-w-lg text-lg text-white/75">31.12.2026 bis 03.01.2027 im CVJM-Feriendorf Herbstein. Auslosung am Silvesterabend, Beerpong-Turnier am Neujahrstag, Bierwanderung am Samstag.</p>
           </div>
-          <dl className="grid grid-cols-2 gap-3 text-sm">
-            {[["Anreise", "31.12., 11 Uhr"], ["Abreise", "03.01., 11 Uhr"], ["Unterkunft", "Familienhäuser und Tavernenhaus"], ["Jahreshauptversammlung", "01.01.2027, 16 Uhr"]].map(([a, b]) => (
-              <div key={a} className="kante kante-s bg-white/10 p-3"><dt className="text-white/60">{a}</dt><dd className="font-semibold">{b}</dd></div>
-            ))}
-          </dl>
         </div>
         <div id="plan" className={`${huelle} relative scroll-mt-20 pb-14`}>
           <SilvesterPlan />
@@ -98,7 +93,7 @@ export default function Home() {
           <div id="mitglied-werden" className="scroll-mt-20 border-l-4 border-primary pl-5">
             <h3 className="breit text-2xl">Mitglied werden</h3>
             <p className="mt-3 max-w-prose">Beitrittserklärung herunterladen, ausfüllen, unterschreiben und an <a className="font-semibold text-primary underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a> schicken. Der Vorstand entscheidet innerhalb von vier Wochen. Der Beitrag liegt bei 5 € im Monat.</p>
-            <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/downloads/${encodeURIComponent("Beitrittserklaerung Exclusive eV.pdf")}`} download className={buttonVariants() + " mt-5"}>Beitrittserklärung herunterladen (PDF)</a>
+            <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/downloads/${encodeURIComponent("Beitrittserklaerung Exclusive eV.pdf")}`} download className={buttonVariants() + " mt-5 h-auto min-h-11 whitespace-normal py-2.5 text-left"}>Beitrittserklärung herunterladen (PDF)</a>
           </div>
         </div>
       </section>

@@ -36,8 +36,8 @@ export function Bierwanderung() {
           <h3 className="breit text-3xl">Bierwanderung Herbstein</h3>
           <p className="mt-2 max-w-xl text-white/75">Rund 7 km, etwa 2 Stunden reine Gehzeit, kaum Steigung. Felsen, Kapelle, Kurpark und Altstadt, mit sechs Stopps zum Anstoßen.</p>
         </div>
-        <dl className="flex gap-6 text-sm">
-          {[["Strecke", "ca. 7 km"], ["Gehzeit", "ca. 2 h"], ["Anstieg", "ca. 80 m"]].map(([a, b]) => <div key={a}><dt className="text-white/60">{a}</dt><dd className="breit text-xl whitespace-nowrap">{b}</dd></div>)}
+        <dl className="grid grid-cols-3 gap-4 text-sm">
+          {[["Strecke", "ca. 7 km"], ["Gehzeit", "ca. 2 h"], ["Anstieg", "ca. 80 m"]].map(([a, b]) => <div key={a}><dt className="text-white/60">{a}</dt><dd className="breit whitespace-nowrap text-base sm:text-xl">{b}</dd></div>)}
         </dl>
       </div>
       <svg viewBox="0 0 1000 330" role="img" aria-label="Kunstkarte der Rundwanderung mit sieben Stationen" className="hidden w-full sm:block">
