@@ -10,7 +10,7 @@ const MERKEN = "chat-offen";
 const lesen = () => { try { return localStorage.getItem(MERKEN) === "1"; } catch { return false; } };
 const merken = (v: boolean) => { try { localStorage.setItem(MERKEN, v ? "1" : "0"); } catch { /* egal */ } };
 
-type Nachricht = { id: number; text: string; zeit: string; von: string; name: string; titel?: string | null };
+type Nachricht = { id: number; text: string; zeit: string; von: string | null; name: string; titel?: string | null; bot?: boolean };
 type Antwort = { ok: boolean; fehler?: string; ich?: string; admin?: boolean; liste?: Nachricht[] };
 
 const uhr = (z: string) => new Date(z).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -128,6 +128,22 @@ function Chat({ token, offen, zu, neu }: { token: string; offen: boolean; zu: ()
                 const eigen = n.von === ich;
                 const neuerTag = i === 0 || tag(liste[i - 1].zeit) !== tag(n.zeit);
                 const gleicher = !neuerTag && liste[i - 1].von === n.von;
+                if (n.bot) return (
+                  <li key={n.id} className="grid">
+                    {neuerTag && <span className="my-2 justify-self-center text-xs font-semibold text-muted">{tag(n.zeit)}</span>}
+                    <div className="kante kante-s my-1.5 justify-self-center border-l-4 border-primary bg-black px-4 py-2.5 text-center text-white">
+                      <p className="breit text-sm">{n.text}</p>
+                      <span className="mt-0.5 flex items-center justify-center gap-2 text-[11px] text-white/60 tabular-nums">
+                        {uhr(n.zeit)}
+                        {admin && !alsMitglied && (
+                          <Bestaetigen titel="Nachricht löschen" frage="Die Nachricht wird für alle entfernt." aktion="Löschen"
+                            onBestaetigt={async () => { await db.rpc("chat_loeschen", { id: n.id }); setListe((l) => l?.filter((x) => x.id !== n.id) ?? l); }}
+                            ausloeser={(auf) => <button type="button" onClick={auf} className="underline underline-offset-2">Löschen</button>} />
+                        )}
+                      </span>
+                    </div>
+                  </li>
+                );
                 return (
                   <li key={n.id} className="grid">
                     {neuerTag && <span className="my-2 justify-self-center text-xs font-semibold text-muted">{tag(n.zeit)}</span>}
