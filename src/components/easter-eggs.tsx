@@ -2,9 +2,9 @@
 import { useEffect, useState } from "react";
 
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
-const WOERTER: Record<string, string> = { prost: "Prost!", flunky: "Strafbier!" };
+const WOERTER: Record<string, string> = { prost: "Prost!", flunky: "Strafbier!", mortal: "Kennst du eigentlich Mortal Kombat? Exen!", mortadella: "Kennst du eigentlich Mortadella? Glück gehabt.", modern: "Kennst du eigentlich Mo… dern Family? Glück gehabt." };
 
-/** Versteckte Überraschungen: Konami-Code, Zauberwörter tippen, fünfmal aufs Logo klicken. */
+/** Versteckte Überraschungen: Konami-Code, Zauberwörter tippen (prost, flunky, mortal, mortadella, modern), fünfmal aufs Logo klicken. */
 export function EasterEggs() {
   const [regen, setRegen] = useState<{ id: number; text: string } | null>(null);
   const [schaum, setSchaum] = useState(false);
