@@ -4,6 +4,7 @@ import { BeerpongTeaser } from "@/components/beerpong-teaser";
 import { Bierwanderung } from "@/components/bierwanderung";
 import { NaechstesGt } from "@/components/naechstes-gt";
 import { OrteKarte } from "@/components/orte-karte";
+import { SeitenNav } from "@/components/seiten-nav";
 import { Fassanstich } from "@/components/spiele/fassanstich";
 import { SilvesterPlan } from "@/components/silvester-plan";
 import { Sieger } from "@/components/sieger";
@@ -11,15 +12,24 @@ import { buttonVariants } from "@/components/ui/button";
 import { CHRONIK } from "@/lib/chronik";
 import logo from "@/lib/logo.png";
 import { TERMINE } from "@/lib/termine";
+import { cn } from "@/lib/utils";
 
 const huelle = "mx-auto max-w-6xl px-4 md:px-8";
-const abschnitt = `${huelle} scroll-mt-20 py-14`;
+
+function Band({ id, ton = "", titelId, label, ohneLinie, className = "", children }: { id: string; ton?: string; titelId?: string; label?: string; ohneLinie?: boolean; className?: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={titelId} aria-label={label} className={cn("scroll-mt-28 lg:scroll-mt-20", !ohneLinie && "border-t border-border", ton)}>
+      <div className={cn(huelle, "py-14", className)}>{children}</div>
+    </section>
+  );
+}
 
 export default function Home() {
   const ersteJahr = CHRONIK.at(-1)!.jahr;
   return (
     <>
-      <section className="relative overflow-hidden bg-black text-white">
+      <SeitenNav />
+      <section id="start" className="relative overflow-hidden bg-black text-white">
         <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -right-32 top-1/2 w-[min(760px,140vw)] md:-right-16 max-w-none -translate-y-1/2 opacity-[.09] [filter:brightness(0)_invert(1)]" />
         <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -right-32 top-1/2 w-[min(760px,140vw)] md:-right-16 max-w-none -translate-y-1/2 opacity-30" />
         <div className={`${huelle} relative grid gap-10 py-14 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-end md:py-24`}>
@@ -35,7 +45,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="termine" className={abschnitt} aria-labelledby="termine-titel">
+      <Band id="termine" titelId="termine-titel">
         <h2 id="termine-titel" className="breit text-3xl">Termine</h2>
         <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {TERMINE.map((t) => (
@@ -46,9 +56,9 @@ export default function Home() {
             </li>
           ))}
         </ol>
-      </section>
+      </Band>
 
-      <section id="silvester" className="relative scroll-mt-16 overflow-hidden bg-black text-white" aria-labelledby="silvester-titel">
+      <section id="silvester" className="relative scroll-mt-28 overflow-hidden bg-black text-white lg:scroll-mt-20" aria-labelledby="silvester-titel">
         <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -left-24 top-1/2 w-[520px] max-w-none -translate-y-1/2 opacity-[.09] [filter:brightness(0)_invert(1)]" />
         <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -left-24 top-1/2 w-[520px] max-w-none -translate-y-1/2 opacity-20" />
         <div className={`${huelle} relative py-14`}>
@@ -61,30 +71,27 @@ export default function Home() {
           <SilvesterPlan />
         </div>
       </section>
-      <section id="beerpong" className={`${abschnitt} pt-8`} aria-label="Beerpong-Turnier">
+      <Band id="beerpong" ton="bg-foreground/[.04]" label="Beerpong-Turnier" ohneLinie>
         <BeerpongTeaser />
-      </section>
+      </Band>
 
-      <section id="wanderung" className={`${abschnitt} pt-0`} aria-label="Bierwanderung">
+      <Band id="wanderung" label="Bierwanderung">
         <Bierwanderung />
-      </section>
+      </Band>
 
-      <section id="sieger" className="scroll-mt-16 bg-foreground/[.04]" aria-labelledby="sieger-titel">
-        <div className={`${huelle} py-14`}>
-          <h2 id="sieger-titel" className="breit text-3xl">Ewige Sieger</h2>
-          <p className="mb-8 mt-2 max-w-prose text-muted">Wer bei unseren Turnieren am Ende vorne lag. Beerpong-Sieger kommen nach jedem Turnier automatisch dazu.</p>
-          <Sieger />
-        </div>
-      </section>
+      <Band id="sieger" ton="bg-foreground/[.04]" titelId="sieger-titel">
+        <h2 id="sieger-titel" className="breit text-3xl">Ewige Sieger</h2>
+        <p className="mb-8 mt-2 max-w-prose text-muted">Wer bei unseren Turnieren am Ende vorne lag. Beerpong-Sieger kommen nach jedem Turnier automatisch dazu.</p>
+        <Sieger />
+      </Band>
 
 
-      <section id="chronik" className={abschnitt} aria-labelledby="chronik-titel">
+      <Band id="chronik" titelId="chronik-titel">
         <h2 id="chronik-titel" className="breit mb-8 text-3xl">Wo wir waren</h2>
         <OrteKarte />
-      </section>
+      </Band>
 
-      <section id="ueber" className="scroll-mt-16 bg-card" aria-labelledby="ueber-titel">
-        <div className={`${huelle} grid gap-10 py-14 md:grid-cols-2`}>
+      <Band id="ueber" ton="bg-card" titelId="ueber-titel" className="grid gap-10 md:grid-cols-2">
           <div>
             <h2 id="ueber-titel" className="breit text-3xl">Über uns</h2>
             <p className="mt-4 max-w-prose">Exclusive. ist ein eingetragener Verein mit Sitz in Köln. Laut Satzung fördern wir die gemeinsame Freizeitgestaltung von Erwachsenen, vor allem durch Campingausflüge. In der Praxis heißt das: Hütten, Zelte, Fassbier und Leute, die sich seit Jahren kennen.</p>
@@ -95,10 +102,9 @@ export default function Home() {
             <p className="mt-3 max-w-prose">Beitrittserklärung herunterladen, ausfüllen, unterschreiben und an <a className="font-semibold text-primary underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a> schicken. Der Vorstand entscheidet innerhalb von vier Wochen. Der Beitrag liegt bei 5 € im Monat.</p>
             <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/downloads/${encodeURIComponent("Beitrittserklaerung Exclusive eV.pdf")}`} download className={buttonVariants() + " mt-5 h-auto min-h-11 whitespace-normal py-2.5 text-left"}>Beitrittserklärung herunterladen (PDF)</a>
           </div>
-        </div>
-      </section>
+      </Band>
 
-      <section id="kontakt" className={`${abschnitt} grid gap-10 md:grid-cols-2 md:items-start`} aria-label="Kontakt">
+      <Band id="kontakt" ton="bg-foreground/[.04]" label="Kontakt" className="grid gap-10 md:grid-cols-2 md:items-start">
         <div>
           <h2 className="breit text-3xl">Kontakt</h2>
           <p className="mt-4">Fragen, Mitgliedschaft oder Anträge zur Versammlung:</p>
@@ -109,7 +115,7 @@ export default function Home() {
           <p className="mb-4 mt-1 text-sm text-muted">Im grünen Bereich zuschlagen. Jeder Treffer macht es schneller und enger.</p>
           <Fassanstich />
         </div>
-      </section>
+      </Band>
     </>
   );
 }
