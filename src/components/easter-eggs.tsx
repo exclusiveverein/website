@@ -1,13 +1,23 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { DreierTrichter } from "@/components/traditionen";
 
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
-const WOERTER: Record<string, string> = { prost: "Prost!", flunky: "Strafbier!", mortal: "Kennst du eigentlich Mortal Kombat? Exen!", mortadella: "Kennst du eigentlich Mortadella? Glück gehabt.", modern: "Kennst du eigentlich Mo… dern Family? Glück gehabt." };
+const WOERTER: Record<string, string> = { prost: "Prost!", flunky: "Strafbier!" };
+const FRAGEN = [
+  { rest: "rtal Kombat", exen: true },
+  { rest: "dern Family", exen: false },
+  { rest: "rtadella", exen: false },
+  { rest: "rtal Kombat", exen: true },
+  { rest: "nopoly", exen: false },
+];
+type Fenster = "mortal" | "trichter" | null;
 
-/** Versteckte Überraschungen: Konami-Code, Zauberwörter tippen (prost, flunky, mortal, mortadella, modern), fünfmal aufs Logo klicken. */
+/** Versteckte Überraschungen: Konami-Code, Zauberwörter tippen (prost, flunky, mortal, trichter), fünfmal aufs Logo klicken. */
 export function EasterEggs() {
   const [regen, setRegen] = useState<{ id: number; text: string } | null>(null);
   const [schaum, setSchaum] = useState(false);
+  const [fenster, setFenster] = useState<Fenster>(null);
 
   useEffect(() => {
     console.log("%cExclusive. e.V.%c\nDu liest den Quellcode? Dann komm zum nächsten GT: exclusive.verein@gmail.com", "font:800 24px sans-serif;color:#e30009", "font:14px sans-serif");
@@ -24,6 +34,8 @@ export function EasterEggs() {
       if (e.key.length === 1) {
         text = (text + e.key.toLowerCase()).slice(-12);
         for (const [w, t] of Object.entries(WOERTER)) if (text.endsWith(w)) { regnen(t); text = ""; }
+        if (text.endsWith("mortal")) { setFenster("mortal"); text = ""; }
+        if (text.endsWith("trichter")) { setFenster("trichter"); text = ""; }
       }
     };
     const klick = (e: MouseEvent) => {
@@ -42,6 +54,7 @@ export function EasterEggs() {
 
   return (
     <>
+      {fenster && <Geheim art={fenster} zu={() => setFenster(null)} exen={() => setRegen({ id: Date.now(), text: "Exen!" })} />}
       {regen && (
         <div key={regen.id} aria-live="polite" className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
           {Array.from({ length: 28 }, (_, i) => (
@@ -58,5 +71,54 @@ export function EasterEggs() {
         </div>
       )}
     </>
+  );
+}
+
+/** Versteckte Fenster: Mortal Kombat als Fragespiel, Dreier-Trichter mit Lied. */
+function Geheim({ art, zu, exen }: { art: "mortal" | "trichter"; zu: () => void; exen: () => void }) {
+  const [frage, setFrage] = useState<(typeof FRAGEN)[number] | null>(null);
+  const [aufgeloest, setAufgeloest] = useState(false);
+  const knopf = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    knopf.current?.focus();
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") zu(); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [zu]);
+
+  function fragen() {
+    const f = FRAGEN[Math.floor(Math.random() * FRAGEN.length)];
+    setFrage(f); setAufgeloest(false);
+    setTimeout(() => { setAufgeloest(true); if (f.exen) exen(); }, 1100);
+  }
+
+  return (
+    <div className="fixed inset-0 z-[70] grid place-items-center bg-black/75 p-4" onClick={zu}>
+      <div role="dialog" aria-modal="true" aria-label={art === "mortal" ? "Kennst du eigentlich …?" : "Dreier-Trichter"} onClick={(e) => e.stopPropagation()}
+        className="kante w-full max-w-md border-t-4 border-[#e30009] bg-[#141414] p-6 text-center text-white shadow-2xl">
+        {art === "mortal" ? (
+          <>
+            <p className="text-sm font-semibold text-white/60">Kennst du eigentlich …</p>
+            <p className="breit mt-3 min-h-[4.5rem] text-3xl leading-tight" aria-live="polite">
+              {!frage ? "…?" : <>Mo{aufgeloest ? frage.rest : <span className="animate-pulse">…</span>}{aufgeloest && "?"}</>}
+            </p>
+            <p className={`breit mt-2 min-h-8 text-2xl ${frage?.exen ? "text-[#ff3b3f]" : "text-white/80"}`} aria-live="polite">
+              {aufgeloest && frage && (frage.exen ? "Exen!" : "Glück gehabt.")}
+            </p>
+            <div className="mt-5 flex justify-center gap-2">
+              <button ref={knopf} type="button" onClick={fragen} className="kante kante-s brand px-5 py-3 font-semibold">{frage ? "Nochmal fragen" : "Frag mich was"}</button>
+              <button type="button" onClick={zu} className="kante kante-s bg-white/10 px-5 py-3 font-semibold hover:bg-white/20">Schließen</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <DreierTrichter />
+            <p className="breit mt-3 text-2xl">Dreier-Trichter</p>
+            <p className="mt-2 text-white/75">Drei an den Schläuchen, einer füllt nach. Dazu läuft immer „Bier aus dem Schlauch trinken“.</p>
+            <button ref={knopf} type="button" onClick={zu} className="kante kante-s mt-5 bg-white/10 px-5 py-3 font-semibold hover:bg-white/20">Schließen</button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
