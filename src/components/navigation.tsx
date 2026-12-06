@@ -3,21 +3,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-const LINKS = [["/", "Start"], ["/turnier", "Beerpong"], ["/intern", "Mitglieder"]] as const;
+const ANKER = [["/#termine", "Termine"], ["/#silvester", "Silvester"], ["/#beerpong", "Beerpong"], ["/#sieger", "Sieger"], ["/#chronik", "Chronik"], ["/#ueber", "Über uns"]] as const;
 
 export function Navigation() {
-  const pfad = usePathname().replace(/\/$/, "") || "/";
+  const intern = (usePathname() ?? "").startsWith("/intern");
+  const klasse = "whitespace-nowrap px-2.5 py-2 text-sm font-semibold sm:px-3";
   return (
-    <nav aria-label="Hauptmenü" className="flex gap-1 overflow-x-auto">
-      {LINKS.map(([href, label]) => {
-        const aktiv = href === "/" ? pfad === "/" : pfad.startsWith(href);
-        return (
-          <Link key={href} href={href} aria-current={aktiv ? "page" : undefined}
-            className={cn("kante kante-s whitespace-nowrap px-3 py-2 text-sm font-semibold sm:px-4", aktiv ? "brand text-white" : "text-white/80 hover:bg-white/10 hover:text-white")}>
-            {label}
-          </Link>
-        );
-      })}
+    <nav aria-label="Hauptmenü" className="flex min-w-0 items-center gap-1">
+      <div className="flex min-w-0 gap-0.5 overflow-x-auto [scrollbar-width:none]">
+        {ANKER.map(([href, label]) => <Link key={href} href={href} className={cn(klasse, "text-white/80 hover:text-white")}>{label}</Link>)}
+      </div>
+      <Link href="/intern" aria-current={intern ? "page" : undefined} className={cn(klasse, "kante kante-s shrink-0", intern ? "brand text-white" : "bg-white/10 text-white hover:bg-white/20")}>Mitglieder</Link>
     </nav>
   );
 }
