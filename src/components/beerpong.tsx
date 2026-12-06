@@ -38,7 +38,7 @@ export function Beerpong() {
 
   function waehle(k: Tab) {
     setTab(k);
-    history.replaceState(null, "", k === "beamer" || k === "regeln" ? `#${k}` : "#beerpong");
+    history.replaceState(null, "", k === "beamer" || k === "regeln" ? `#${k}` : location.pathname);
   }
 
   const partie = (g: Spiel) => {
