@@ -7,7 +7,7 @@ export function ZumTurnier({ spiel }: { spiel: "beerpong" | "flunkyball" }) {
   const { geladen, turniere } = useTurniere();
   useEffect(() => {
     if (!geladen) return;
-    const t = turniere.find((x) => x.spiel === spiel && !x.name.startsWith("TEST"));
+    const t = turniere.find((x) => x.spiel === spiel);
     const basis = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
     location.replace(t ? `${basis}/turnier/?id=${t.id}${location.hash}` : `${basis}/turniere/`);
   }, [geladen, turniere, spiel]);
