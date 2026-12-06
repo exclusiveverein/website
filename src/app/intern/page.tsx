@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { Chat } from "@/components/chat";
 import { Galerie } from "@/components/galerie";
 import { Gruppenbilder } from "@/components/gruppenbilder";
 import { Button } from "@/components/ui/button";
@@ -64,7 +63,6 @@ export default function Intern() {
           {konto?.status === "wartend" && <Wartend neuLaden={laden} setMeldung={setMeldung} />}
           {konto?.status === "gesperrt" && <Card title="Kein Zugang">Dieses Konto ist gesperrt. Bitte wende dich an den Vorstand.</Card>}
           {inhalt?.ok && <Bereich inhalt={inhalt} setMeldung={setMeldung} />}
-          {inhalt?.ok && <Chat session={session} />}
           {inhalt?.ok && <Gruppenbilder admin={konto?.rolle === "admin"} />}
           {inhalt?.ok && <Galerie admin={konto?.rolle === "admin"} />}
         </>
