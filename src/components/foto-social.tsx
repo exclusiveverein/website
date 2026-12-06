@@ -4,7 +4,8 @@ import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { db } from "@/lib/supabase";
 
 export const EMOJIS = ["❤️", "😂", "🔥", "🍺", "👍"] as const;
-type Reaktion = { emoji: string; anzahl: number; ich: boolean; namen: string[] };
+type Reaktion = { emoji: string; anzahl: number; ich: boolean; namen: string[] | string | null };
+const namenVon = (n: Reaktion["namen"]) => (Array.isArray(n) ? n : String(n ?? "").split(", ")).filter(Boolean);
 type Kommentar = { id: number; text: string; zeit: string; name: string; eigen: boolean };
 type Details = { ok: boolean; fehler?: string; titel?: string | null; reaktionen?: Reaktion[]; kommentare?: Kommentar[] };
 export type Kurz = { titel?: string | null; reaktionen?: number; kommentare?: number };
@@ -91,7 +92,7 @@ export function FotoSocial({ pfad, admin, geaendert }: { pfad: string; admin: bo
         {EMOJIS.map((e) => {
           const r = reaktionen.get(e);
           return (
-            <button key={e} type="button" disabled={!d?.ok} aria-pressed={!!r?.ich} title={r?.namen?.join(", ")} onClick={() => aktion("reagieren", { pfad, emoji: e })}
+            <button key={e} type="button" disabled={!d?.ok} aria-pressed={!!r?.ich} title={r ? namenVon(r.namen).join(", ") : undefined} onClick={() => aktion("reagieren", { pfad, emoji: e })}
               className={`kante-s flex items-center gap-1.5 px-2.5 py-1.5 text-base transition-colors ${r?.ich ? "brand" : "bg-white/10 hover:bg-white/20"}`}>
               <span aria-hidden>{e}</span>{!!r?.anzahl && <span className="text-sm font-semibold tabular-nums">{r.anzahl}</span>}
             </button>
@@ -99,7 +100,7 @@ export function FotoSocial({ pfad, admin, geaendert }: { pfad: string; admin: bo
         })}
       </div>
       {(d?.reaktionen ?? []).some((r) => r.anzahl) && (
-        <p className="-mt-2 text-xs text-white/55">{[...new Set((d?.reaktionen ?? []).flatMap((r) => r.namen))].join(", ")}</p>
+        <p className="-mt-2 text-xs text-white/55">{[...new Set((d?.reaktionen ?? []).flatMap((r) => namenVon(r.namen)))].join(", ")}</p>
       )}
 
       <div className="border-t border-white/15 pt-3">
@@ -108,7 +109,7 @@ export function FotoSocial({ pfad, admin, geaendert }: { pfad: string; admin: bo
           <ul className="grid gap-3">
             {d.kommentare.map((k) => (
               <li key={k.id}>
-                <p><b>{k.name}</b> <span className="whitespace-pre-wrap break-words">{k.text}</span></p>
+                <p><b className="text-[#ff3b3f]">{k.name}</b> <span className="whitespace-pre-wrap break-words">{k.text}</span></p>
                 <p className="mt-0.5 flex gap-3 text-xs text-white/50">
                   <span>{zeitText(k.zeit)}</span>
                   {(k.eigen || admin) && (

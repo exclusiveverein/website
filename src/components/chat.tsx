@@ -1,10 +1,13 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
 import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { db } from "@/lib/supabase";
+import { useKonto } from "@/lib/use-konto";
+
+const MERKEN = "chat-offen";
+const lesen = () => { try { return localStorage.getItem(MERKEN) === "1"; } catch { return false; } };
+const merken = (v: boolean) => { try { localStorage.setItem(MERKEN, v ? "1" : "0"); } catch { /* egal */ } };
 
 type Nachricht = { id: number; text: string; zeit: string; von: string; name: string };
 type Antwort = { ok: boolean; fehler?: string; ich?: string; admin?: boolean; liste?: Nachricht[] };
@@ -18,8 +21,32 @@ const tag = (z: string) => {
   return d.toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
 };
 
-/** Interner Chat: nur freigeschaltete Mitglieder lesen und schreiben, neue Nachrichten kommen live über einen privaten Kanal. */
-export function Chat({ session }: { session: Session }) {
+/** Chatfenster unten rechts auf jeder Seite, nur für freigeschaltete Mitglieder. Einklappbar, merkt sich den Zustand. */
+export function ChatFenster() {
+  const { session, aktiv } = useKonto();
+  const [offen, setOffen] = useState(false);
+  const [ungelesen, setUngelesen] = useState(0);
+  useEffect(() => { const t = setTimeout(() => setOffen(lesen()), 0); return () => clearTimeout(t); }, []);
+  const neu = useCallback(() => setUngelesen((n) => n + 1), []);
+  if (!aktiv || !session) return null;
+  const umschalten = (v: boolean) => { setOffen(v); merken(v); if (v) setUngelesen(0); };
+  return (
+    <div className="fixed bottom-3 right-3 z-50 flex flex-col items-end gap-2 print:hidden max-sm:left-3">
+      <Chat token={session.access_token} offen={offen} zu={() => umschalten(false)} neu={neu} />
+      {!offen && (
+        <button type="button" onClick={() => umschalten(true)} aria-label={`Chat öffnen${ungelesen ? `, ${ungelesen} neue Nachrichten` : ""}`}
+          className="kante kante-s brand relative flex items-center gap-2 px-4 py-3 font-semibold text-white shadow-lg">
+          <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-current"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" /></svg>
+          Chat
+          {ungelesen > 0 && <span className="grid min-w-6 place-items-center bg-white px-1.5 text-sm font-bold text-black tabular-nums">{ungelesen > 99 ? "99+" : ungelesen}</span>}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Chat({ token, offen, zu, neu }: { token: string; offen: boolean; zu: () => void; neu: () => void }) {
+  const offenRef = useRef(offen);
   const [liste, setListe] = useState<Nachricht[] | null>(null);
   const [ich, setIch] = useState("");
   const [admin, setAdmin] = useState(false);
@@ -29,13 +56,15 @@ export function Chat({ session }: { session: Session }) {
   const [sendet, setSendet] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const unten = useRef(true);
+  const ichRef = useRef("");
+  useEffect(() => { offenRef.current = offen; if (offen) { unten.current = true; requestAnimationFrame(() => { const b = box.current; if (b) b.scrollTop = b.scrollHeight; }); } }, [offen]);
 
   const nachUnten = () => requestAnimationFrame(() => { const b = box.current; if (b) b.scrollTop = b.scrollHeight; });
 
   const laden = useCallback(async () => {
     const r = (await db.rpc("chat_laden", {})).data as Antwort | null;
     if (!r?.ok) { setFehler(r?.fehler ?? "Chat konnte nicht geladen werden"); setListe([]); return; }
-    setListe(r.liste ?? []); setIch(r.ich ?? ""); setAdmin(!!r.admin); setMehr((r.liste ?? []).length === 50);
+    setListe(r.liste ?? []); setIch(r.ich ?? ""); ichRef.current = r.ich ?? ""; setAdmin(!!r.admin); setMehr((r.liste ?? []).length === 50);
     nachUnten();
   }, []);
 
@@ -43,12 +72,13 @@ export function Chat({ session }: { session: Session }) {
     let kanal: ReturnType<typeof db.channel> | null = null;
     let aus = false;
     (async () => {
-      await db.realtime.setAuth(session.access_token);
+      await db.realtime.setAuth(token);
       if (aus) return;
       kanal = db.channel("mitglieder-chat", { config: { private: true } })
         .on("broadcast", { event: "neu" }, ({ payload }) => {
           const n = payload as Nachricht;
           setListe((l) => (l && !l.some((x) => x.id === n.id) ? [...l, n] : l));
+          if (!offenRef.current && n.von !== ichRef.current) neu();
           if (unten.current) nachUnten();
         })
         .on("broadcast", { event: "weg" }, ({ payload }) => setListe((l) => l?.filter((x) => x.id !== (payload as { id: number }).id) ?? l))
@@ -56,7 +86,7 @@ export function Chat({ session }: { session: Session }) {
     })();
     const t = setTimeout(laden, 0);
     return () => { aus = true; clearTimeout(t); if (kanal) db.removeChannel(kanal); };
-  }, [session.access_token, laden]);
+  }, [token, laden, neu]);
 
   async function aeltere() {
     if (!liste?.length) return;
@@ -78,9 +108,15 @@ export function Chat({ session }: { session: Session }) {
   }
 
   return (
-    <Card title="Chat">
+    <section aria-label="Chat" className={`kante ${offen ? "flex" : "hidden"} `+"h-[min(560px,calc(100dvh-90px))] w-full flex-col bg-card text-foreground shadow-2xl sm:w-[380px]"}>
+      <div className="flex items-center justify-between gap-2 bg-black px-4 py-2.5 text-white">
+        <span className="breit">Chat</span>
+        <button type="button" onClick={zu} aria-label="Chat einklappen" className="grid size-8 place-items-center hover:bg-white/15">
+          <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+      </div>
       <div ref={box} onScroll={(e) => { const b = e.currentTarget; unten.current = b.scrollHeight - b.scrollTop - b.clientHeight < 60; }}
-        className="kante kante-s h-[60vh] max-h-[520px] min-h-[300px] overflow-y-auto bg-foreground/[.04] p-3" aria-live="polite" aria-label="Nachrichten">
+        className="min-h-0 flex-1 overflow-y-auto bg-foreground/[.04] p-3" aria-live="polite" aria-label="Nachrichten">
         {mehr && <div className="mb-3 text-center"><Button size="sm" variant="outline" onClick={aeltere}>Ältere Nachrichten laden</Button></div>}
         {liste === null ? <p className="text-muted">Lädt …</p>
           : !liste.length ? <p className="grid h-full place-items-center text-center text-muted">Noch keine Nachrichten. Schreib die erste.</p>
@@ -94,7 +130,7 @@ export function Chat({ session }: { session: Session }) {
                   <li key={n.id} className="grid">
                     {neuerTag && <span className="my-2 justify-self-center text-xs font-semibold text-muted">{tag(n.zeit)}</span>}
                     <div className={`group max-w-[85%] ${eigen ? "justify-self-end" : "justify-self-start"} ${gleicher ? "" : "mt-1.5"}`}>
-                      {!eigen && !gleicher && <span className="mb-0.5 block text-xs font-semibold text-primary">{n.name}</span>}
+                      {!eigen && !gleicher && <span className="mb-0.5 block text-sm font-bold text-primary">{n.name}</span>}
                       <div className={`kante-s px-3 py-2 ${eigen ? "brand text-white" : "bg-card"}`}>
                         <p className="whitespace-pre-wrap break-words">{n.text}</p>
                         <span className={`mt-0.5 flex items-center justify-end gap-2 text-[11px] tabular-nums ${eigen ? "text-white/70" : "text-muted"}`}>
@@ -113,14 +149,13 @@ export function Chat({ session }: { session: Session }) {
             </ol>
           )}
       </div>
-      <form className="mt-3 flex gap-2" onSubmit={senden}>
+      <form className="flex gap-2 border-t border-border p-2" onSubmit={senden}>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={2000} aria-label="Nachricht schreiben" placeholder="Nachricht schreiben …"
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
           className="min-h-11 min-w-0 flex-1 resize-none border-b-2 border-border bg-foreground/[.04] px-3 py-2.5 text-base outline-none focus:border-primary" />
         <Button disabled={!text.trim() || sendet} className="h-11">Senden</Button>
       </form>
-      {fehler && <p role="alert" className="mt-2 text-sm font-semibold text-primary">{fehler}</p>}
-      <p className="mt-2 text-xs text-muted">Nur für freigeschaltete Mitglieder sichtbar. Eigene Nachrichten kannst du löschen.</p>
-    </Card>
+      {fehler && <p role="alert" className="px-3 pb-2 text-sm font-semibold text-primary">{fehler}</p>}
+    </section>
   );
 }

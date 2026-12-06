@@ -20,7 +20,7 @@ Next.js 16 (App Router, statischer Export), TypeScript strict, Tailwind 4, shadc
 - Datenschutzerklärung in `src/components/datenschutz.tsx` (auf `/impressum`). Neue Dienste oder Datenflüsse dort ergänzen. Seitennavigation `src/components/seiten-nav.tsx` (Handy: Leiste unter der Kopfzeile, Desktop: Rauten rechts); Abschnitte als `Band` mit Trennlinie und abwechselndem Hintergrund.
 - Spotify lädt direkt mit Hinweis auf Datenübertragung und Cookies (bewusste Entscheidung des Vereins, keine Einwilligungsabfrage).
 - Fotos (Galerie und Gruppenbilder) haben Titel (Admins), Reaktionen und Kommentare: Tabellen `privat.foto_*`, RPCs `fotos_uebersicht`, `foto_details`, `foto_aktion` (beim Verschieben `umziehen`, beim Löschen `aufraeumen` aufrufen). Seitenleiste über Prop `seite` von `ZoomBild`.
-- Interner Chat (`src/components/chat.tsx`): Tabelle `privat.chat`, RPCs `chat_laden`, `chat_senden`, `chat_loeschen`; live per Trigger `realtime.send` auf privaten Kanal `mitglieder-chat` (nur lesen für Mitglieder).
+- Interner Chat (`src/components/chat.tsx`, `ChatFenster` im Layout: einklappbares Fenster unten rechts auf jeder Seite, nur für freigeschaltete Mitglieder, Zähler für ungelesene Nachrichten): Tabelle `privat.chat`, RPCs `chat_laden`, `chat_senden`, `chat_loeschen`; live per Trigger `realtime.send` auf privaten Kanal `mitglieder-chat` (nur lesen für Mitglieder).
 - TeamSpeak-Zugang nur in `privat.config.teamspeak`, kommt über `mitglieder_inhalt`. Nie ins Repo schreiben.
 - Ewige Sieger: Admin wählt Treffen aus der Chronik, Spiel und Turnierform (`modus` gruppe/solo).
 - Jede Änderung am Turnier schreibt `offen()` in `public.verlauf` (öffentlich lesbar).
