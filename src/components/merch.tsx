@@ -22,6 +22,7 @@ const TEILE: Teil[] = [
     name: "Pullover",
     text: "Für Herbst-GT und Silvesternächte am Feuer.",
     details: ["Schwarz", "Logo auf der Brust"],
+    status: "nach",
     form: (
       <g stroke={NAHT} strokeWidth="2" strokeLinejoin="round">
         <path d="M62 38 L84 28 Q100 40 116 28 L138 38 Q160 48 168 80 L182 160 L164 166 L148 98 L144 180 L56 180 L52 98 L36 166 L18 160 L32 80 Q40 48 62 38 Z" fill={STOFF} />
@@ -50,6 +51,7 @@ const TEILE: Teil[] = [
     name: "Socken",
     text: "Ebenfalls ein Geschenk an die Mitglieder.",
     details: ["Mit Logo"],
+    status: "nach",
     form: (
       <g stroke={NAHT} strokeWidth="2" strokeLinejoin="round">
         {[[44, "#1b1b1b"], [86, STOFF]].map(([x, f]) => (
@@ -67,6 +69,7 @@ const TEILE: Teil[] = [
     name: "Bierkrug",
     text: "Der Vereinskrug für das Fass am Abend, auf Wunsch mit eigenem Namen.",
     details: ["0,5 l, Porzellan in Feingrau", "Logo aufgedruckt", "Mit Namen möglich"],
+    status: "nach",
     form: (
       <g>
         <path d="M134 72 Q176 70 176 106 Q176 142 134 140" fill="none" stroke="#b9b9b4" strokeWidth="16" strokeLinecap="round" />
