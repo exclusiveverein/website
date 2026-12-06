@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ZoomBild } from "@/components/ui/zoom-bild";
 import logo from "@/lib/logo.png";
 
-type Teil = { name: string; text: string; details: string[]; form: React.ReactNode; logo: { x: number; y: number; b: number }; unter?: string; status?: "nach" | "nicht"; ruecken?: boolean };
+type Teil = { name: string; text: string; details: string[]; form: React.ReactNode; logo: { x: number; y: number; b: number }; unter?: string; status?: "nach" | "nicht"; ruecken?: boolean; bild?: { datei: string; alt: string; rand?: boolean } };
 
 const STOFF = "#141414";
 const NAHT = "#3a3a3a";
@@ -13,10 +13,10 @@ const TEILE: Teil[] = [
   {
     name: "T-Shirt",
     text: "Das exklusive Shirt zum Vereinsstart. Vorne das Logo, hinten Trichter, Bierflasche und alle Orte bis 2023.",
-    details: ["Schwarz, Damen- und Herrenschnitt", "Vorne Logo mit „est. 2014“", "Rücken mit Chronik"],
+    details: ["Schwarz, Damen- und Herrenschnitt", "Brust: Logo, Exclusive, est. 2014", "Rücken mit Chronik"],
     status: "nicht", ruecken: true,
     form: <path d="M60 30 L85 20 Q100 34 115 20 L140 30 L176 60 L156 84 L142 74 L142 182 L58 182 L58 74 L44 84 L24 60 Z" fill={STOFF} stroke={NAHT} strokeWidth="2" strokeLinejoin="round" />,
-    logo: { x: 50, y: 42, b: 24 }, unter: "est. 2014",
+    logo: { x: 63, y: 36, b: 17 }, bild: { datei: "shirt-vorne.webp", alt: "Vorderseite: Logo mit Schriftzug Exclusive und est. 2014 auf der Brust" },
   },
   {
     name: "Pullover",
@@ -35,7 +35,7 @@ const TEILE: Teil[] = [
   {
     name: "Beanie",
     text: "Geschenk an alle Mitglieder zu 10 Jahren Exclusive.",
-    details: ["Schwarz", "Logo vorne am Umschlag"],
+    details: ["Schwarz", "Logo mit Weihnachtsmütze am Umschlag"],
     status: "nach",
     form: (
       <g stroke={NAHT} strokeWidth="2">
@@ -45,7 +45,7 @@ const TEILE: Teil[] = [
         {[56, 72, 88, 112, 128, 144].map((x) => <line key={x} x1={x} y1="126" x2={x} y2="158" strokeOpacity=".6" />)}
       </g>
     ),
-    logo: { x: 50, y: 71, b: 17 },
+    logo: { x: 50, y: 66, b: 30 }, bild: { datei: "beanie-logo.webp", alt: "Logo mit Weihnachtsmütze", rand: true },
   },
   {
     name: "Socken",
@@ -98,7 +98,10 @@ function Karte({ t }: { t: Teil }) {
           </button>
         ) : (
           <div className="absolute grid -translate-x-1/2 -translate-y-1/2 justify-items-center" style={{ left: `${t.logo.x}%`, top: `${t.logo.y}%`, width: `${t.logo.b}%` }}>
-            <Image src={logo} alt="" className="h-auto w-full [filter:drop-shadow(0_0_1px_#fff)_drop-shadow(0_0_1px_#fff)]" />
+            {t.bild
+              // eslint-disable-next-line @next/next/no-img-element
+              ? <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/${t.bild.datei}`} alt={t.bild.alt} className={`h-auto w-full ${t.bild.rand ? "[filter:drop-shadow(0_0_1px_#fff)_drop-shadow(0_0_1px_#fff)]" : ""}`} />
+              : <Image src={logo} alt="" className="h-auto w-full [filter:drop-shadow(0_0_1px_#fff)_drop-shadow(0_0_1px_#fff)]" />}
             {t.unter && <span className="mt-0.5 whitespace-nowrap text-[clamp(8px,1.6vw,12px)] font-semibold tracking-wide text-white/85">{t.unter}</span>}
           </div>
         )}
