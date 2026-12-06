@@ -77,7 +77,7 @@ export default function Home() {
       <section id="sieger" className="scroll-mt-16 bg-foreground/[.04]" aria-labelledby="sieger-titel">
         <div className={`${huelle} py-14`}>
           <h2 id="sieger-titel" className="breit text-3xl">Ewige Sieger</h2>
-          <p className="mb-8 mt-2 max-w-prose text-muted">Wer bei unseren Turnieren am Ende vorne lag. Beerpong-Sieger kommen automatisch aus beendeten Turnieren dazu.</p>
+          <p className="mb-8 mt-2 max-w-prose text-muted">Wer bei unseren Turnieren am Ende vorne lag. Beerpong-Sieger kommen nach jedem Turnier automatisch dazu.</p>
           <Sieger />
         </div>
       </section>

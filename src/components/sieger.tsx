@@ -1,9 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Rangliste } from "@/components/rangliste";
 import { db } from "@/lib/supabase";
 import type { Tables } from "@/lib/database.types";
-import { bestenliste } from "@/lib/turnier";
 import { useTurniere } from "@/lib/use-turniere";
 
 type Eintrag = { key: string; datum: string; treffen: string; sieger: string };
@@ -45,18 +43,11 @@ export function Sieger() {
   });
   const art = (w: string) => liste.filter((s) => s.wettbewerb.toLowerCase() === w).map((s) => ({ key: s.id, datum: s.datum, treffen: s.treffen, sieger: s.sieger }));
   const beerpong = [...ausTurnieren, ...art("beerpong")].sort((a, b) => b.datum.localeCompare(a.datum));
-  const ids = new Set(echt.map((t) => t.id));
-  const rang = bestenliste(teams, spiele.filter((s) => ids.has(s.turnier_id)));
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-2">
       <Liste titel="Flunkyball" eintraege={art("flunkyball")} leer="Noch keine Sieger eingetragen." />
-      <Liste titel="Beerpong" eintraege={beerpong} leer="Der erste Titel wird am 01.01.2027 vergeben." />
-      <div className="kante bg-card p-5">
-        <h3 className="breit text-2xl">Beerpong-Bestenliste</h3>
-        <p className="mb-3 mt-1 text-sm text-muted">Pro Person über alle Turniere: Siege, dann Becherdifferenz.</p>
-        <Rangliste zeilen={rang.slice(0, 10)} />
-      </div>
+      <Liste titel="Beerpong" eintraege={beerpong} leer="Silvester 2026 ist unser erstes Beerpong-Turnier überhaupt. Am 01.01.2027 wird hier der erste Titel eingetragen." />
     </div>
   );
 }
