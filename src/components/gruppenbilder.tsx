@@ -6,20 +6,26 @@ import { Card } from "@/components/ui/card";
 import { FotoSocial, FotoZeile, useFotoUebersicht } from "@/components/foto-social";
 import { ZoomBild } from "@/components/ui/zoom-bild";
 import { CHRONIK, ZEITEN } from "@/lib/chronik";
+import { TERMINE } from "@/lib/termine";
 import { db } from "@/lib/supabase";
 
 const ORDNER = "gruppenbilder";
+const zahl = (k: string) => { const [j, n] = k.split("-").map(Number); return j * 10 + n; };
+/** Alle vergangenen GTs plus das nächste: Nach dem Ende eines Treffens rückt das folgende automatisch nach. */
+const bis = (k: string) => {
+  const heute = new Date(); heute.setHours(0, 0, 0, 0);
+  const naechstes = TERMINE.find((t) => t.ende >= heute)?.gt;
+  return naechstes ? zahl(k) <= zahl(naechstes) : Number(k.split("-")[0]) <= heute.getFullYear();
+};
 const bucket = () => db.storage.from("galerie");
 type Gt = { schluessel: string; jahr: number; ort: string; zeit?: string };
 
 /** Ein Gruppenbild pro GT, aus der Chronik abgeleitet. Hochladen und Ersetzen nur für Admins. */
 export function Gruppenbilder({ admin }: { admin: boolean }) {
-  const jahrJetzt = new Date().getFullYear();
-  const gts: Gt[] = CHRONIK.filter((c) => c.jahr <= jahrJetzt).flatMap((c) => c.orte.map((ort, i) => ({ schluessel: `${c.jahr}-${i + 1}`, jahr: c.jahr, ort, zeit: ZEITEN[c.jahr]?.[i] }))).reverse().sort((a, b) => b.jahr - a.jahr || b.schluessel.localeCompare(a.schluessel));
+  const gts: Gt[] = CHRONIK.flatMap((c) => c.orte.map((ort, i) => ({ schluessel: `${c.jahr}-${i + 1}`, jahr: c.jahr, ort, zeit: ZEITEN[c.jahr]?.[i] }))).filter((g) => bis(g.schluessel)).sort((a, b) => b.jahr - a.jahr || b.schluessel.localeCompare(a.schluessel));
   const [bilder, setBilder] = useState<Record<string, { pfad: string; url: string }> | null>(null);
   const [laedt, setLaedt] = useState("");
   const [gross, setGross] = useState<(Gt & { url: string; pfad: string }) | null>(null);
-  const [alle, setAlle] = useState(false);
   const { daten: social, neuLaden: socialLaden } = useFotoUebersicht(Object.values(bilder ?? {}).map((b) => b.pfad).sort());
 
   const laden = useCallback(async () => {
@@ -47,10 +53,10 @@ export function Gruppenbilder({ admin }: { admin: boolean }) {
   }
 
   const mitBild = gts.filter((g) => bilder?.[g.schluessel]).length;
-  const sichtbar = admin || alle ? gts : gts.filter((g) => bilder?.[g.schluessel]);
+  const sichtbar = gts;
   return (
     <Card title="Gruppenbilder">
-      <p className="mb-4 text-sm text-muted">Ein Foto pro GT, {mitBild} von {gts.length} sind da.{admin && " Tippe auf ein Feld, um ein Bild hochzuladen oder zu ersetzen."}</p>
+      <p className="mb-4 text-sm text-muted">Ein Foto pro GT, {mitBild} von {gts.length} sind da. Jedes Mitglied kann Bilder hochladen, ersetzen und löschen. Das nächste GT kommt automatisch dazu.</p>
       {bilder === null ? <p className="text-muted">Lädt …</p> : !sichtbar.length ? <p className="text-muted">Noch keine Gruppenbilder.</p> : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {sichtbar.map((g) => {
@@ -64,17 +70,17 @@ export function Gruppenbilder({ admin }: { admin: boolean }) {
                     <img src={b.url} alt={`Gruppenbild ${g.ort} ${g.jahr}`} loading="lazy" className="h-full w-full object-cover" />
                   </button>
                 ) : (
-                  <label className={`kante kante-s relative grid aspect-[4/3] place-items-center border-2 border-dashed border-border bg-foreground/[.03] ${admin ? "cursor-pointer hover:border-primary" : ""}`}>
-                    {admin && <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" className="sr-only" onChange={(e) => { hochladen(g, e.target.files?.[0]); e.target.value = ""; }} />}
+                  <label className={`kante kante-s relative grid aspect-[4/3] place-items-center border-2 border-dashed border-border bg-foreground/[.03] cursor-pointer hover:border-primary`}>
+                    {<input type="file" accept="image/jpeg,image/png,image/webp,image/heic" className="sr-only" onChange={(e) => { hochladen(g, e.target.files?.[0]); e.target.value = ""; }} />}
                     <span className="grid place-items-center gap-1 text-sm text-muted">
-                      {admin && laedt !== g.schluessel && <span aria-hidden className="text-3xl leading-none">+</span>}
-                      {laedt === g.schluessel ? "Lädt hoch …" : admin ? "Bild hochladen" : "Noch kein Bild"}
+                      {laedt !== g.schluessel && <span aria-hidden className="text-3xl leading-none">+</span>}
+                      {laedt === g.schluessel ? "Lädt hoch …" : "Bild hochladen"}
                     </span>
                   </label>
                 )}
                 {unterschrift}
                 {b && <FotoZeile info={social[b.pfad]} />}
-                {admin && b && (
+                {b && (
                   <span className="flex gap-2 text-xs">
                     <label className="cursor-pointer font-semibold text-primary underline underline-offset-4">
                       <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" className="sr-only" onChange={(e) => { hochladen(g, e.target.files?.[0]); e.target.value = ""; }} />
@@ -89,7 +95,6 @@ export function Gruppenbilder({ admin }: { admin: boolean }) {
           })}
         </ul>
       )}
-      {!admin && mitBild < gts.length && mitBild > 0 && <Button size="sm" variant="outline" className="mt-4" onClick={() => setAlle(!alle)}>{alle ? "Nur GTs mit Bild" : "Alle GTs zeigen"}</Button>}
       {gross && (
         <ZoomBild url={gross.url} titel={`${gross.zeit ? `${gross.zeit} ` : ""}${gross.jahr} · ${gross.ort}`} schliessen={() => setGross(null)}
           seite={<FotoSocial pfad={gross.pfad} admin={admin} geaendert={socialLaden} />}

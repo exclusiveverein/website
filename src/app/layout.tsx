@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { AnsichtLeiste } from "@/components/ansicht-leiste";
 import { ChatFenster } from "@/components/chat";
 import { EasterEggs } from "@/components/easter-eggs";
 import { Navigation } from "@/components/navigation";
@@ -27,6 +28,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div className="brand h-[3px]" />
+          <AnsichtLeiste />
         </header>
         <main className="flex-1">{children}</main>
         <Playlist />
