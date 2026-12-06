@@ -8,7 +8,7 @@ export function Playlist() {
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:items-center md:px-8">
         <div>
           <h2 id="playlist-titel" className="breit text-3xl">Unsere Playlist</h2>
-          <p className="mt-3 max-w-sm text-white/70">Was auf unseren GTs läuft. Neue Wünsche gern in die Gruppe.</p>
+          <p className="mt-3 max-w-sm text-white/70">Was auf unseren GTs läuft.</p>
           <a className="mt-4 inline-block font-semibold text-[#ff3b3f] underline underline-offset-4" href={`https://open.spotify.com/playlist/${ID}`} target="_blank" rel="noopener noreferrer">In Spotify öffnen</a>
         </div>
         <div>
