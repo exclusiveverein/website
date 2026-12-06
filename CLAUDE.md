@@ -27,7 +27,7 @@ Next.js 16 (App Router, statischer Export), TypeScript strict, Tailwind 4, shadc
 - Admins heißen in der Oberfläche „Vorstand“. Optionaler Titel pro Mitglied (`privat.mitglieder.titel`, RPC `mitglied_titel`), angezeigt in Menü und Verwaltung (nicht im Chat). „Ansicht als Mitglied“ im Profilmenü (`src/lib/ansicht.ts`, nur im Tab, Rechte bleiben).
 - Ewige Sieger: Admin wählt Treffen aus der Chronik, Spiel und Turnierform (`modus` gruppe/solo).
 - Pausen: `privat.verteile` setzt keine Teams an einen Tisch, die in den zuletzt beendeten Spielen (so viele wie Tische, nach `spiele.fertig_um`) gespielt haben. Nur wenn sonst gar nichts läuft, wird davon abgewichen, damit das Turnier nicht stehen bleibt.
-- Jede Änderung am Turnier schreibt `offen()` in `public.verlauf` (öffentlich lesbar). Der Vorstand kann Einträge bearbeiten oder löschen (RPC `verlauf_aktion`).
+- Jede Änderung am Turnier schreibt `offen()` in `public.verlauf` (öffentlich lesbar). Der Vorstand kann Einträge bearbeiten oder löschen (RPC `verlauf_aktion`). Einträge haben `art`, `spiel_id`/`team_id` und `vorher`; Löschen eines Ergebnis- oder Namenseintrags nimmt die Änderung zurück (`privat.ergebnis_zuruecknehmen`: Folgespiele, K.-o.-Start und Status werden mit zurückgesetzt, nur der neueste Eintrag je Spiel/Team). Auslosung ist nicht löschbar.
 
 ## Design
 - Schwarz, Weiß, Rot `#d40000`, Verlauf `#7a0006` → `#e30009`; Hell- und Dunkelmodus gleichwertig prüfen.
