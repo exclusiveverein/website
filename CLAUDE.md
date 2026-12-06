@@ -24,7 +24,7 @@ Next.js 16 (App Router, statischer Export), TypeScript strict, Tailwind 4, shadc
 - Beste Sprüche im Mitgliederbereich (`src/components/sprueche.tsx`): Tabellen `privat.sprueche`, `privat.spruch_stimmen`, RPCs `sprueche_laden`, `spruch_aktion` (neu, stimme ±1 als Umschalter, loeschen). Wer wie gewählt hat, steht im Tooltip.
 - TeamSpeak-Zugang nur in `privat.config.teamspeak`, kommt über `mitglieder_inhalt`. Nie ins Repo schreiben.
 - Gruppenbilder: alle freigeschalteten Mitglieder dürfen hochladen, ersetzen, löschen (Storage-Policies auf Ordner `gruppenbilder`). Angezeigt werden alle vergangenen GTs plus das nächste (Feld `gt` in `TERMINE`), nach Ende eines Treffens rückt das folgende automatisch nach.
-- Admins heißen in der Oberfläche „Vorstand“. Optionaler Titel pro Mitglied (`privat.mitglieder.titel`, RPC `mitglied_titel`), angezeigt in Menü, Verwaltung und Chat. „Ansicht als Mitglied“ im Profilmenü (`src/lib/ansicht.ts`, nur im Tab, Rechte bleiben).
+- Admins heißen in der Oberfläche „Vorstand“. Optionaler Titel pro Mitglied (`privat.mitglieder.titel`, RPC `mitglied_titel`), angezeigt in Menü und Verwaltung (nicht im Chat). „Ansicht als Mitglied“ im Profilmenü (`src/lib/ansicht.ts`, nur im Tab, Rechte bleiben).
 - Ewige Sieger: Admin wählt Treffen aus der Chronik, Spiel und Turnierform (`modus` gruppe/solo).
 - Jede Änderung am Turnier schreibt `offen()` in `public.verlauf` (öffentlich lesbar).
 
