@@ -22,6 +22,7 @@ export type Database = {
       sprueche_laden: { Args: Record<string, never>; Returns: Json };
       spruch_aktion: { Args: { was: string; d: Json }; Returns: Json };
       verlauf_aktion: { Args: { was: string; d: Json }; Returns: Json };
+      wartende_anzahl: { Args: Record<string, never>; Returns: number };
       sieger_setzen: { Args: { d: Json }; Returns: Json };
       turnier_loeschen: { Args: { id: string }; Returns: Json };
       aktion: { Args: { d?: Json; pin: string; was: string }; Returns: Json };
