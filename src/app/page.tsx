@@ -28,7 +28,7 @@ export default function Home() {
             <p className="mt-6 max-w-md text-lg text-white/75">Seit {ersteJahr} unterwegs, rund 30 Leute, drei Treffen im Jahr: im Mai zum Camping, im Herbst und an Silvester.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/beerpong" className={buttonVariants()}>Zum Beerpong-Turnier</Link>
-              <a href="#plan" className={buttonVariants({ variant: "outline" }) + " bg-white/10 text-white hover:bg-white/20"}>Silvester-Plan</a>
+              <a href="#silvester" className={buttonVariants({ variant: "outline" }) + " bg-white/10 text-white hover:bg-white/20"}>Silvester-Plan</a>
             </div>
           </div>
           <NaechstesGt />
@@ -62,9 +62,9 @@ export default function Home() {
             ))}
           </dl>
         </div>
-      </section>
-      <section id="plan" className={`${abschnitt} pb-0`} aria-label="Ablauf Silvester">
-        <SilvesterPlan />
+        <div id="plan" className={`${huelle} relative scroll-mt-20 pb-14`}>
+          <SilvesterPlan />
+        </div>
       </section>
       <section id="beerpong" className={`${abschnitt} pt-8`} aria-label="Beerpong-Turnier">
         <BeerpongTeaser />
