@@ -15,7 +15,7 @@ Next.js 16 (App Router, statischer Export), TypeScript strict, Tailwind 4, shadc
 - Vereinsprojekt strikt privat halten, nichts aus beruflichen Projekten übernehmen.
 
 ## Aufbau
-- One-Pager (`src/app/page.tsx`): Termine, Silvester 2026 mit Beerpong, Ewige Sieger, Chronik (`src/lib/chronik.ts`), Über uns, Kontakt. Dazu `/intern` (Mitglieder) und `/impressum`. `/turnier` leitet nur noch um.
+- One-Pager (`src/app/page.tsx`): Termine, Silvester 2026 mit Ablaufplan (Poster im Metal-Stil, Schrift Metal Mania nur dort), Beerpong und Bierwanderung (Kunstkarte, nicht maßstabsgetreu), Ewige Sieger, Chronik (`src/lib/chronik.ts`), Über uns, Kontakt. Dazu `/intern` (Mitglieder) und `/impressum`. Kopfleiste: Logo führt zur Startseite, rechts nur „Mitglieder“. `/turnier` leitet nur noch um.
 - Jede Änderung am Turnier schreibt `offen()` in `public.verlauf` (öffentlich lesbar).
 
 ## Design

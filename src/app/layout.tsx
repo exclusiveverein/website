@@ -15,7 +15,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body className="flex min-h-screen flex-col">
         <header className="sticky top-0 z-30 bg-black text-white print:hidden">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 md:px-8">
-            <Link href="/" className="flex shrink-0 items-center gap-3">
+            <Link href="/" aria-label="Zur Startseite" className="flex shrink-0 items-center gap-3">
               <Image src={logo} alt="" priority className="h-10 w-auto bg-white p-1 kante kante-s" />
               <span className="breit hidden text-lg sm:inline">Exclusive<span className="text-[#e30009]">.</span></span>
             </Link>
