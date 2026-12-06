@@ -9,15 +9,8 @@ import { SilvesterPlan } from "@/components/silvester-plan";
 import { Sieger } from "@/components/sieger";
 import { buttonVariants } from "@/components/ui/button";
 import { CHRONIK } from "@/lib/chronik";
-import flyer from "@/lib/flyer.webp";
 import logo from "@/lib/logo.png";
 import { TERMINE } from "@/lib/termine";
-
-const STIMMEN = [
-  { text: "Ich will Bier aus dem Schlauch trinken.", wer: "Jeder. Immer." },
-  { text: "Hacke ist die beste Jacke.", wer: "Tobias, 24, seit 3 Jahren Mitglied" },
-  { text: "Seitdem ich Mitglied bei Exclusive bin, hab ich endlich Freunde, die mich so mögen, wie ich bin.", wer: "Steffi, 25, seit einem Jahr Mitglied" },
-];
 
 const huelle = "mx-auto max-w-6xl px-4 md:px-8";
 const abschnitt = `${huelle} scroll-mt-20 py-14`;
@@ -114,26 +107,12 @@ export default function Home() {
           <div>
             <h2 id="ueber-titel" className="breit text-3xl">Über uns</h2>
             <p className="mt-4 max-w-prose">Exclusive. ist ein eingetragener Verein mit Sitz in Köln. Laut Satzung fördern wir die gemeinsame Freizeitgestaltung von Erwachsenen, vor allem durch Campingausflüge. In der Praxis heißt das: Hütten, Zelte, Fassbier und Leute, die sich seit Jahren kennen.</p>
-            <ul className="mt-8 grid gap-4">
-              {STIMMEN.map((s) => (
-                <li key={s.wer} className="border-l-4 border-primary pl-4">
-                  <blockquote className="breit text-lg">„{s.text}“</blockquote>
-                  <p className="mt-1 text-sm text-muted">{s.wer}</p>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-8 max-w-prose text-muted">Die Galerie mit Fotos aller Treffen liegt im Mitgliederbereich, öffentliche Bilder gibt es auf <a className="font-semibold text-primary underline underline-offset-4" href="https://www.instagram.com/exclusivepunkt" target="_blank" rel="noopener noreferrer">Instagram</a>.</p>
+            <p className="mt-4 max-w-prose text-muted">Die Galerie mit Fotos aller Treffen liegt im Mitgliederbereich, öffentliche Bilder gibt es auf <a className="font-semibold text-primary underline underline-offset-4" href="https://www.instagram.com/exclusivepunkt" target="_blank" rel="noopener noreferrer">Instagram</a>.</p>
           </div>
           <div id="mitglied-werden" className="scroll-mt-20 border-l-4 border-primary pl-5">
             <h3 className="breit text-2xl">Mitglied werden</h3>
             <p className="mt-3 max-w-prose">Beitrittserklärung herunterladen, ausfüllen, unterschreiben und an <a className="font-semibold text-primary underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a> schicken. Der Vorstand entscheidet innerhalb von vier Wochen. Der Beitrag liegt bei 5 € im Monat.</p>
             <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/downloads/${encodeURIComponent("Beitrittserklaerung Exclusive eV.pdf")}`} download className={buttonVariants() + " mt-5"}>Beitrittserklärung herunterladen (PDF)</a>
-            <figure className="mt-8 max-w-xs">
-              <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/downloads/${encodeURIComponent("Flyer Exclusive eV.pdf")}`} target="_blank" rel="noopener noreferrer">
-                <Image src={flyer} alt="Unser Flyer: Werde Mitglied! Mit Zitaten von Mitgliedern, Instagram exclusivepunkt und QR-Codes" className="kante w-full" sizes="320px" />
-              </a>
-              <figcaption className="mt-2 text-sm text-muted">Unser Flyer zum Weitergeben. <a className="font-semibold text-primary underline underline-offset-4" href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/downloads/${encodeURIComponent("Flyer Exclusive eV.pdf")}`} download>Als PDF zum Drucken</a></figcaption>
-            </figure>
           </div>
         </div>
       </section>
