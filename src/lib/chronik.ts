@@ -14,3 +14,27 @@ export const CHRONIK: { jahr: number; orte: string[] }[] = [
   { jahr: 2016, orte: ["Edersee"] },
   { jahr: 2015, orte: ["Dutenhofener See"] },
 ];
+
+// Ungefähre Lage für die Karte. null = Lage noch unklar, erscheint nur in der Liste.
+export const LAGE: Record<string, [number, number] | null> = {
+  Herbstein: [50.56, 9.35],
+  Dörpen: [52.96, 7.33],
+  "Festival ohne Bands": [48.12, 9.54], // Dürmentingen
+  Affalter: [50.63, 12.73],
+  Weißensee: [51.2, 11.07],
+  Kaiserbachtal: [49.17, 7.99], // Waldhambach, Pfalz
+  Höxter: [51.77, 9.38],
+  Soltau: [52.99, 9.84],
+  Lindlar: [51.02, 7.38],
+  Pulvermaar: [50.13, 6.93],
+  Lüdenscheid: [51.22, 7.63],
+  "Flugschule Dolmar": [50.62, 10.47],
+  "Sand am Main": [49.98, 10.59],
+  Hemer: [51.39, 7.77],
+  Edersee: [51.18, 9.06],
+  "Dutenhofener See": [50.56, 8.6],
+  "Campingplatz Seepark": null,
+  "Bergwiese Thüringen": null,
+  Bernsdorf: null,
+  Weserschleife: null,
+};
