@@ -63,10 +63,10 @@ export default function Intern() {
           </Card>
           {konto?.status === "wartend" && <Wartend neuLaden={laden} setMeldung={setMeldung} />}
           {konto?.status === "gesperrt" && <Card title="Kein Zugang">Dieses Konto ist gesperrt. Bitte wende dich an den Vorstand.</Card>}
-          {inhalt?.ok && <Bereich inhalt={inhalt} admin={konto?.rolle === "admin"} neuLaden={laden} setMeldung={setMeldung} />}
+          {inhalt?.ok && <Bereich inhalt={inhalt} setMeldung={setMeldung} />}
           {inhalt?.ok && <Gruppenbilder admin={konto?.rolle === "admin"} />}
           {inhalt?.ok && <Galerie admin={konto?.rolle === "admin"} />}
-          {konto?.rolle === "admin" && konto.status === "aktiv" && <Card title="Verwaltung"><p className="text-muted">Mitglieder freischalten, Turniere löschen und Sieger pflegen findest du unter <Link className="font-semibold text-primary underline underline-offset-4" href="/verwaltung">Verwaltung</Link> im Menü oben rechts.</p></Card>}
+          {konto?.rolle === "admin" && konto.status === "aktiv" && <Card title="Verwaltung"><p className="text-muted">Mitglieder freischalten, „Aktuelles“ schreiben, Turniere löschen und Sieger pflegen findest du unter <Link className="font-semibold text-primary underline underline-offset-4" href="/verwaltung">Verwaltung</Link> im Menü oben rechts.</p></Card>}
         </>
       )}
     </div>
@@ -136,8 +136,7 @@ function Wartend({ neuLaden, setMeldung }: { neuLaden: () => void; setMeldung: (
   );
 }
 
-function Bereich({ inhalt, admin, neuLaden, setMeldung }: { inhalt: Inhalt; admin: boolean; neuLaden: () => void; setMeldung: (m: string) => void }) {
-  const [text, setText] = useState(inhalt.text ?? "");
+function Bereich({ inhalt, setMeldung }: { inhalt: Inhalt; setMeldung: (m: string) => void }) {
   const [laedt, setLaedt] = useState("");
 
   async function oeffnen(datei: string, titel: string) {
@@ -161,6 +160,11 @@ function Bereich({ inhalt, admin, neuLaden, setMeldung }: { inhalt: Inhalt; admi
 
   return (
     <>
+      {inhalt.text?.trim() && (
+        <Card title="Aktuelles">
+          <p className="whitespace-pre-wrap">{inhalt.text}</p>
+        </Card>
+      )}
       {[...new Set((inhalt.liste ?? []).map((d) => d.gruppe ?? "Dokumente"))].map((g) => (
         <Card key={g} title={g}>
           <ul>
@@ -176,19 +180,6 @@ function Bereich({ inhalt, admin, neuLaden, setMeldung }: { inhalt: Inhalt; admi
           </ul>
         </Card>
       ))}
-      <Card title="Infos für Mitglieder">
-        <p className="whitespace-pre-wrap">{inhalt.text || "Noch keine Infos."}</p>
-        {admin && (
-          <details className="mt-3">
-            <summary className="cursor-pointer font-semibold">Text bearbeiten</summary>
-            <textarea aria-label="Text bearbeiten" className="my-3 min-h-56 w-full border-b-2 border-border bg-foreground/[.04] p-3 outline-none focus:border-primary" value={text} onChange={(e) => setText(e.target.value)} />
-            <Button onClick={async () => {
-              const r = (await db.rpc("mitglieder_text_speichern", { neu: text })).data as Antwort | null;
-              if (r?.ok) { setMeldung(""); neuLaden(); } else setMeldung(r?.fehler ?? "Verbindungsfehler");
-            }}>Speichern</Button>
-          </details>
-        )}
-      </Card>
     </>
   );
 }
