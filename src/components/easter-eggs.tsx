@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
-const WOERTER: Record<string, string> = { prost: "Prost!", schlauch: "Bier aus dem Schlauch. Jeder. Immer.", hacke: "Hacke ist die beste Jacke.", flunky: "Strafbier!" };
+const WOERTER: Record<string, string> = { prost: "Prost!", flunky: "Strafbier!" };
 
 /** Versteckte Überraschungen: Konami-Code, Zauberwörter tippen, fünfmal aufs Logo klicken. */
 export function EasterEggs() {
