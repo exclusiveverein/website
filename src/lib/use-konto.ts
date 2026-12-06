@@ -9,8 +9,9 @@ export type Konto = { ok: boolean; name?: string; status?: "wartend" | "aktiv" |
 export function useKonto() {
   const [session, setSession] = useState<Session | null>(null);
   const [konto, setKonto] = useState<Konto | null>(null);
+  const [bereit, setBereit] = useState(false);
   useEffect(() => {
-    db.auth.getSession().then(({ data }) => setSession(data.session));
+    db.auth.getSession().then(({ data }) => { setSession(data.session); setBereit(true); });
     const { data } = db.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
@@ -20,5 +21,5 @@ export function useKonto() {
     db.rpc("mein_konto").then(({ data }) => { if (!aus) setKonto(data as Konto | null); });
     return () => { aus = true; };
   }, [session]);
-  return { session, konto, aktiv: konto?.status === "aktiv" };
+  return { session, konto, bereit, aktiv: konto?.status === "aktiv" };
 }
