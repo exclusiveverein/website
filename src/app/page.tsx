@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { Beerpong } from "@/components/beerpong";
+import Link from "next/link";
+import { BeerpongTeaser } from "@/components/beerpong-teaser";
 import { Bierwanderung } from "@/components/bierwanderung";
 import { NaechstesGt } from "@/components/naechstes-gt";
 import { OrteKarte } from "@/components/orte-karte";
@@ -20,13 +21,14 @@ export default function Home() {
   return (
     <>
       <section className="relative overflow-hidden bg-black text-white">
-        <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -right-24 top-1/2 w-[640px] max-w-none -translate-y-1/2 opacity-[.16]" />
+        <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -right-32 top-1/2 w-[min(760px,140vw)] md:-right-16 max-w-none -translate-y-1/2 opacity-[.09] [filter:brightness(0)_invert(1)]" />
+        <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -right-32 top-1/2 w-[min(760px,140vw)] md:-right-16 max-w-none -translate-y-1/2 opacity-30" />
         <div className={`${huelle} relative grid gap-10 py-14 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-end md:py-24`}>
           <div>
             <h1 className="breit text-[clamp(44px,8vw,96px)]"><span className="whitespace-nowrap">Exclusive<span className="text-[#e30009]">.</span></span><br />e.V.</h1>
             <p className="mt-6 max-w-md text-lg text-white/75">Seit {ersteJahr} unterwegs, rund 30 Leute, drei Treffen im Jahr: im Mai zum Camping, im Herbst und an Silvester.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#beerpong" className={buttonVariants()}>Zum Beerpong-Turnier</a>
+              <Link href="/beerpong" className={buttonVariants()}>Zum Beerpong-Turnier</Link>
               <a href="#plan" className={buttonVariants({ variant: "outline" }) + " bg-white/10 text-white hover:bg-white/20"}>Silvester-Plan</a>
             </div>
           </div>
@@ -47,8 +49,10 @@ export default function Home() {
         </ol>
       </section>
 
-      <section id="silvester" className="scroll-mt-16 bg-black text-white" aria-labelledby="silvester-titel">
-        <div className={`${huelle} grid gap-6 py-14 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-end`}>
+      <section id="silvester" className="relative scroll-mt-16 overflow-hidden bg-black text-white" aria-labelledby="silvester-titel">
+        <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -left-24 top-1/2 w-[520px] max-w-none -translate-y-1/2 opacity-[.09] [filter:brightness(0)_invert(1)]" />
+        <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -left-24 top-1/2 w-[520px] max-w-none -translate-y-1/2 opacity-20" />
+        <div className={`${huelle} relative grid gap-6 py-14 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-end`}>
           <div>
             <h2 id="silvester-titel" className="breit text-[clamp(36px,6vw,64px)]">Silvester 2026</h2>
             <p className="mt-4 max-w-lg text-lg text-white/75">31.12.2026 bis 03.01.2027 im CVJM-Feriendorf Herbstein. Auslosung am Silvesterabend, Beerpong-Turnier am Neujahrstag, Bierwanderung am Samstag.</p>
@@ -64,8 +68,7 @@ export default function Home() {
         <SilvesterPlan />
       </section>
       <section id="beerpong" className={`${abschnitt} pt-8`} aria-label="Beerpong-Turnier">
-        <h2 className="breit mb-4 text-3xl">Beerpong</h2>
-        <Beerpong />
+        <BeerpongTeaser />
       </section>
 
       <section id="wanderung" className={`${abschnitt} pt-0`} aria-label="Bierwanderung">
