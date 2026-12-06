@@ -1,3 +1,4 @@
+import { BeerpongBombe, BeerpongBounce, BeerpongTisch } from "@/components/illustrationen";
 import { Card } from "@/components/ui/card";
 
 const ABLAUF = [
@@ -28,6 +29,7 @@ export function Regeln() {
     <div className="grid gap-x-4 lg:grid-cols-2">
       <div>
         <Card title="So läuft ein Spiel">
+          <div className="mb-4"><BeerpongTisch /></div>
           <ol className="grid gap-3">
             {ABLAUF.map(([t, b], i) => (
               <li key={t} className="grid grid-cols-[2rem_1fr] gap-2">
@@ -59,6 +61,8 @@ export function Regeln() {
             <div key={t} className="border-l-4 border-primary pl-3">
               <dt className="font-semibold">{t}</dt>
               <dd className="text-muted">{b}</dd>
+              {t === "Bounce" && <div className="mt-2 max-w-xs"><BeerpongBounce /></div>}
+              {t === "Bombe" && <div className="mt-2 max-w-xs"><BeerpongBombe /></div>}
             </div>
           ))}
         </dl>

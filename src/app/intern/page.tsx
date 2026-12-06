@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { Chat } from "@/components/chat";
 import { Galerie } from "@/components/galerie";
 import { Gruppenbilder } from "@/components/gruppenbilder";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { db } from "@/lib/supabase";
 
 type Konto = { ok: boolean; fehler?: string; name?: string; status?: "wartend" | "aktiv" | "gesperrt"; rolle?: "mitglied" | "admin" };
-type Inhalt = { ok: boolean; fehler?: string; text?: string; schluessel?: string; liste?: { datei: string; titel: string; gruppe?: string }[] };
+type Inhalt = { ok: boolean; fehler?: string; text?: string; schluessel?: string; liste?: { datei: string; titel: string; gruppe?: string }[]; teamspeak?: { adresse?: string; passwort?: string } | null };
 type Mitglied = { id: string; name: string; email: string; status: string; rolle: string; seit: string };
 type Antwort = { ok: boolean; fehler?: string; liste?: Mitglied[] };
 
@@ -63,6 +64,7 @@ export default function Intern() {
           {konto?.status === "wartend" && <Wartend neuLaden={laden} setMeldung={setMeldung} />}
           {konto?.status === "gesperrt" && <Card title="Kein Zugang">Dieses Konto ist gesperrt. Bitte wende dich an den Vorstand.</Card>}
           {inhalt?.ok && <Bereich inhalt={inhalt} setMeldung={setMeldung} />}
+          {inhalt?.ok && <Chat session={session} />}
           {inhalt?.ok && <Gruppenbilder admin={konto?.rolle === "admin"} />}
           {inhalt?.ok && <Galerie admin={konto?.rolle === "admin"} />}
         </>
@@ -163,6 +165,7 @@ function Bereich({ inhalt, setMeldung }: { inhalt: Inhalt; setMeldung: (m: strin
           <p className="whitespace-pre-wrap">{inhalt.text}</p>
         </Card>
       )}
+      {inhalt.teamspeak?.adresse && <Teamspeak adresse={inhalt.teamspeak.adresse} passwort={inhalt.teamspeak.passwort} />}
       {[...new Set((inhalt.liste ?? []).map((d) => d.gruppe ?? "Dokumente"))].map((g) => (
         <Card key={g} title={g}>
           <ul>
@@ -179,5 +182,30 @@ function Bereich({ inhalt, setMeldung }: { inhalt: Inhalt; setMeldung: (m: strin
         </Card>
       ))}
     </>
+  );
+}
+
+function Teamspeak({ adresse, passwort }: { adresse: string; passwort?: string }) {
+  const [kopiert, setKopiert] = useState("");
+  const kopieren = async (was: string, wert: string) => { try { await navigator.clipboard.writeText(wert); setKopiert(was); setTimeout(() => setKopiert(""), 2000); } catch { /* Zwischenablage nicht verfügbar */ } };
+  const zeile = "flex flex-wrap items-center justify-between gap-2 border-b border-border py-2";
+  return (
+    <Card title="TeamSpeak 3">
+      <p className="mb-2 text-muted">Unser Sprachserver für Abende ohne Treffen.</p>
+      <div className={zeile}>
+        <span><small className="block text-muted">Adresse</small><b className="break-all">{adresse}</b></span>
+        <span className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => kopieren("adresse", adresse)}>{kopiert === "adresse" ? "Kopiert" : "Kopieren"}</Button>
+          <Button asChild size="sm"><a href={`ts3server://${adresse}${passwort ? `?password=${encodeURIComponent(passwort)}` : ""}`}>Verbinden</a></Button>
+        </span>
+      </div>
+      {passwort && (
+        <div className={zeile}>
+          <span><small className="block text-muted">Passwort</small><b>{passwort}</b></span>
+          <Button size="sm" variant="outline" onClick={() => kopieren("passwort", passwort)}>{kopiert === "passwort" ? "Kopiert" : "Kopieren"}</Button>
+        </div>
+      )}
+      <p className="mt-2 text-xs text-muted">„Verbinden“ öffnet TeamSpeak 3, wenn es installiert ist.</p>
+    </Card>
   );
 }
