@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
  * Vollbild-Ansicht mit Zoom: Tippen/Klicken zoomt an die Stelle, ziehen verschiebt,
  * Mausrad und +/- zoomen stufenlos, Escape schließt.
  */
-export function ZoomBild({ url, titel, schliessen, aktionen }: { url: string; titel?: string; schliessen: () => void; aktionen?: React.ReactNode }) {
+export function ZoomBild({ url, titel, schliessen, aktionen, seite }: { url: string; titel?: string; schliessen: () => void; aktionen?: React.ReactNode; seite?: React.ReactNode }) {
   const [z, setZ] = useState(1);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const ziehen = useRef<{ x: number; y: number; px: number; py: number; bewegt: boolean } | null>(null);
@@ -15,7 +15,11 @@ export function ZoomBild({ url, titel, schliessen, aktionen }: { url: string; ti
   const pinch = useRef<{ d: number; z: number } | null>(null);
 
   useEffect(() => {
-    const t = (e: KeyboardEvent) => { if (e.key === "Escape") schliessen(); if (e.key === "+") zoom(z * 1.5); if (e.key === "-") zoom(z / 1.5); };
+    const t = (e: KeyboardEvent) => {
+      if (e.key === "Escape") schliessen();
+      if ((e.target as HTMLElement)?.closest?.("input, textarea")) return;
+      if (e.key === "+") zoom(z * 1.5); if (e.key === "-") zoom(z / 1.5);
+    };
     window.addEventListener("keydown", t);
     document.body.style.overflow = "hidden";
     return () => { window.removeEventListener("keydown", t); document.body.style.overflow = ""; };
@@ -43,8 +47,9 @@ export function ZoomBild({ url, titel, schliessen, aktionen }: { url: string; ti
           <Button size="sm" onClick={schliessen}>Schließen</Button>
         </div>
       </div>
+      <div className={seite ? "flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden" : "flex min-h-0 flex-1 flex-col"}>
       <div
-        className="relative flex-1 touch-none select-none overflow-hidden"
+        className={`relative touch-none select-none overflow-hidden ${seite ? "min-h-[55vh] flex-1 lg:min-h-0" : "flex-1"}`}
         style={{ cursor: z > 1 ? "grab" : "zoom-in" }}
         onWheel={(e) => zoom(z * (e.deltaY < 0 ? 1.2 : 1 / 1.2), mitte(e, e.currentTarget))}
         onPointerDown={(e) => {
@@ -79,6 +84,8 @@ export function ZoomBild({ url, titel, schliessen, aktionen }: { url: string; ti
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={url} alt={titel ?? ""} draggable={false} className="absolute inset-0 m-auto max-h-full max-w-full object-contain transition-transform duration-150 ease-out"
           style={{ transform: `translate(${pos.x}px, ${pos.y}px) scale(${z})` }} />
+      </div>
+      {seite && <aside className="shrink-0 border-t border-white/15 bg-[#151515] lg:w-[380px] lg:overflow-y-auto lg:border-l lg:border-t-0">{seite}</aside>}
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2 p-3">
         <span className="mr-2 text-xs text-white/55">Tippen zum Zoomen, ziehen zum Verschieben</span>

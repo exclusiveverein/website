@@ -4,6 +4,7 @@ import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { FotoSocial, FotoZeile, useFotoUebersicht } from "@/components/foto-social";
 import { ZoomBild } from "@/components/ui/zoom-bild";
 import { db } from "@/lib/supabase";
 
@@ -21,6 +22,8 @@ export function Galerie({ admin }: { admin: boolean }) {
   const [status, setStatus] = useState("");
   const [neu, setNeu] = useState<string | null>(null);
   const [ziele, setZiele] = useState<string[] | null>(null);
+  const { daten: social, neuLaden: socialLaden } = useFotoUebersicht((bilder ?? []).map((b) => pfad(ordner, b.name)));
+  const aufraeumen = (p: string) => db.rpc("foto_aktion", { was: "aufraeumen", d: { pfad: p } });
 
   const laden = useCallback(async () => {
     setBilder(null);
@@ -91,6 +94,7 @@ export function Galerie({ admin }: { admin: boolean }) {
     const dateien = await dateienUnter(quelle);
     let fehler = 0;
     for (const d of dateien) { const { error } = await bucket().move(d, neuerPfad + d.slice(quelle.length)); if (error) fehler++; }
+    await db.rpc("foto_aktion", { was: "umziehen", d: { alt: quelle, neu: neuerPfad } });
     setStatus(fehler ? `${fehler} Dateien konnten nicht verschoben werden.` : `„${name}“ liegt jetzt in ${ziel ? `„${ziel.split("/").join(" / ")}“` : "der obersten Ebene"}.`);
     setOrdner(neuerPfad.split("/"));
   }
@@ -98,6 +102,7 @@ export function Galerie({ admin }: { admin: boolean }) {
   async function ordnerLoeschen() {
     const alle = await dateienUnter(pfad(ordner));
     for (let i = 0; i < alle.length; i += 100) await bucket().remove(alle.slice(i, i + 100));
+    await aufraeumen(pfad(ordner));
     setOrdner(ordner.slice(0, -1));
   }
 
@@ -169,17 +174,19 @@ export function Galerie({ admin }: { admin: boolean }) {
               <li key={b.name}>
                 <button type="button" onClick={() => setGross(b)} className="block w-full">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={b.url} alt="" loading="lazy" className="kante kante-s aspect-[4/3] w-full object-cover" />
+                  <img src={b.url} alt={social[pfad(ordner, b.name)]?.titel ?? ""} loading="lazy" className="kante kante-s aspect-[4/3] w-full object-cover" />
                 </button>
+                <FotoZeile info={social[pfad(ordner, b.name)]} />
               </li>
             ))}
           </ul>
         )}
 
       {gross && (
-        <ZoomBild url={gross.url} titel={ordner.at(-1) ?? "Galerie"} schliessen={() => setGross(null)} aktionen={<>
+        <ZoomBild url={gross.url} titel={ordner.at(-1) ?? "Galerie"} schliessen={() => setGross(null)}
+          seite={<FotoSocial pfad={pfad(ordner, gross.name)} admin={admin} geaendert={socialLaden} />} aktionen={<>
           <Button asChild variant="outline" size="sm" className="bg-white/15 text-white"><a href={gross.url} download={gross.name}>Herunterladen</a></Button>
-          {admin && <Bestaetigen titel="Foto löschen" frage="Das Foto wird für alle Mitglieder entfernt." aktion="Löschen" onBestaetigt={async () => { await bucket().remove([pfad(ordner, gross.name)]); setGross(null); laden(); }} ausloeser={(auf) => <Button variant="outline" size="sm" className="bg-white/15 text-white" onClick={auf}>Löschen</Button>} />}
+          {admin && <Bestaetigen titel="Foto löschen" frage="Das Foto wird für alle Mitglieder entfernt." aktion="Löschen" onBestaetigt={async () => { await bucket().remove([pfad(ordner, gross.name)]); await aufraeumen(pfad(ordner, gross.name)); setGross(null); laden(); }} ausloeser={(auf) => <Button variant="outline" size="sm" className="bg-white/15 text-white" onClick={auf}>Löschen</Button>} />}
         </>} />
       )}
     </Card>
