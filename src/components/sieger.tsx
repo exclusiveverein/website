@@ -4,7 +4,7 @@ import { db } from "@/lib/supabase";
 import type { Tables } from "@/lib/database.types";
 import { useTurniere } from "@/lib/use-turniere";
 
-type Eintrag = { key: string; datum: string; treffen: string; sieger: string; modus?: string | null };
+type Eintrag = { key: string; datum: string; treffen: string; sieger: string; modus?: string | null; spiel?: string };
 const MODUS: Record<string, string> = { gruppe: "Gruppenturnier", solo: "Soloturnier" };
 const jahr = (d: string) => new Date(d).getFullYear();
 
@@ -26,7 +26,7 @@ function Liste({ titel, eintraege, leer }: { titel: string; eintraege: Eintrag[]
   );
 }
 
-/** Ewige Sieger: Flunkyball aus der Siegerliste, Beerpong zusaetzlich automatisch aus beendeten Turnieren. */
+/** Ewige Sieger aus der Siegerliste, dazu automatisch die Sieger beendeter Turniere je Spiel. */
 export function Sieger() {
   const { turniere, teams, spiele } = useTurniere();
   const [liste, setListe] = useState<Tables<"sieger">[]>([]);
@@ -40,14 +40,15 @@ export function Sieger() {
     if (!f || f.becher_a === null || f.becher_b === null) return [];
     const team = teams.find((x) => x.id === ((f.becher_a ?? 0) > (f.becher_b ?? 0) ? f.team_a : f.team_b));
     const leute = [team?.spieler1, team?.spieler2].filter(Boolean).join(" & ");
-    return [{ key: t.id, datum: t.created_at, treffen: t.name, sieger: team && team.name !== leute ? `${team.name} (${leute})` : name(team?.id ?? null) }];
+    return [{ key: t.id, datum: t.created_at, treffen: t.name, sieger: team && team.name !== leute ? `${team.name} (${leute})` : name(team?.id ?? null), spiel: t.spiel }];
   });
   const art = (w: string) => liste.filter((s) => s.wettbewerb.toLowerCase() === w).map((s) => ({ key: s.id, datum: s.datum, treffen: s.treffen, sieger: s.sieger, modus: s.modus }));
-  const beerpong = [...ausTurnieren, ...art("beerpong")].sort((a, b) => b.datum.localeCompare(a.datum));
+  const beerpong = [...ausTurnieren.filter((e) => e.spiel === "beerpong"), ...art("beerpong")].sort((a, b) => b.datum.localeCompare(a.datum));
+  const flunkyball = [...ausTurnieren.filter((e) => e.spiel === "flunkyball").map((e) => ({ ...e, modus: "gruppe" })), ...art("flunkyball")].sort((a, b) => b.datum.localeCompare(a.datum));
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <Liste titel="Flunkyball" eintraege={art("flunkyball")} leer="Noch keine Sieger eingetragen." />
+      <Liste titel="Flunkyball" eintraege={flunkyball} leer="Noch keine Sieger eingetragen." />
       <Liste titel="Beerpong" eintraege={beerpong} leer="Silvester 2026 ist unser erstes Beerpong-Turnier überhaupt. Am 01.01.2027 wird hier der erste Titel eingetragen." />
     </div>
   );
