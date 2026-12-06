@@ -1,6 +1,6 @@
 const PLAN: { tag: string; datum: string; punkte: [string, string][] }[] = [
   { tag: "Donnerstag", datum: "31.12.", punkte: [["11:00", "Anreise"], ["20:00", "Auslosung & Rückblick"], ["00:00", "Silvester"]] },
-  { tag: "Freitag", datum: "01.01.", punkte: [["11:00", "Beerpong-Turnier"], ["16:00", "Jahreshauptversammlung"]] },
+  { tag: "Freitag", datum: "01.01.", punkte: [["11:00", "Beerpong-Turnier"], ["15:45", "Gruppenfoto"], ["16:00", "Jahreshauptversammlung"]] },
   { tag: "Samstag", datum: "02.01.", punkte: [["14:00", "Bierwanderung"]] },
   { tag: "Sonntag", datum: "03.01.", punkte: [["11:00", "Abreise"]] },
 ];
