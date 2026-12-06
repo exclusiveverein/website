@@ -17,7 +17,7 @@ const REGELN = [
   ["Bombe", "Treffen beide Spieler im selben Zug denselben Becher, ist das eine Bombe: Der Becher und alle Becher, die ihn direkt berühren, kommen vom Tisch."],
   ["Umstellen", "Jedes Team darf zweimal pro Spiel seine Becher neu formieren lassen, nur zu Beginn des eigenen Zugs. Bei 6, 3 und 1 übrigen Bechern wird die Form automatisch nachgerückt."],
   ["Umgefallene Becher", "Wer einen eigenen Becher umstößt, verliert ihn. Er gilt als getroffen."],
-  ["Nachwurf", "Verliert ein Team den letzten Becher, darf es sofort mit beiden Spielern nachwerfen. Treffen beide den Rest, geht es in die Verlängerung mit je drei Bechern."],
+  ["Nachwurf", "Verliert ein Team den letzten Becher, darf es sofort mit beiden Spielern nachwerfen. Trifft es dabei ebenfalls alle restlichen Becher der anderen Seite, zählen Wurf und Nachwurf nicht: Die Becher kommen auf beiden Seiten zurück, und der entscheidende Wurf wird wiederholt."],
   ["Eigenes Getränk", "In den Bechern ist nur Wasser. Getrunken wird aus dem eigenen Getränk, egal ob Bier, Mische oder Limo. Ein Schluck heißt ein angemessener Schluck, nicht nippen. Am Ende des Spiels muss das Getränk leer sein."],
   ["Aufholen", "Der Verlierer holt für jeden Becher, der auf der Gewinnerseite noch steht, einen Schluck nach, und zwar aus einem neuen Getränk."],
   ["Ohne Alkohol", "Wer nichts Alkoholisches trinkt, spielt ganz normal mit. Ab seinem 4. Schluck im Spiel wirft er dafür mit der schwachen Hand."],
