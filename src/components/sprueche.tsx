@@ -17,7 +17,6 @@ const namen = (l: string[]) => (l.length ? l.join(", ") : "noch niemand");
 export function Sprueche({ admin: istAdmin }: { admin: boolean }) {
   const [liste, setListe] = useState<Spruch[] | null>(null);
   const [admin, setAdmin] = useState(false);
-  const [sort, setSort] = useState<"beste" | "neueste">("beste");
   const [text, setText] = useState("");
   const [urheber, setUrheber] = useState("");
   const [fehler, setFehler] = useState("");
@@ -39,17 +38,14 @@ export function Sprueche({ admin: istAdmin }: { admin: boolean }) {
     return true;
   }
 
-  const sortiert = [...(liste ?? [])].sort((a, b) => sort === "beste" ? b.punkte - a.punkte || b.zeit.localeCompare(a.zeit) : b.zeit.localeCompare(a.zeit));
+  // Immer nach Stimmen: meiste Punkte oben, bei Gleichstand der neuere zuerst
+  const sortiert = [...(liste ?? [])].sort((a, b) => b.punkte - a.punkte || b.zeit.localeCompare(a.zeit));
   const sichtbar = alle ? sortiert : sortiert.slice(0, 10);
 
   return (
     <Card title="Beste Sprüche">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1" role="group" aria-label="Sortierung">
-          {(["beste", "neueste"] as const).map((k) => (
-            <Button key={k} size="sm" variant={sort === k ? "default" : "outline"} aria-pressed={sort === k} onClick={() => setSort(k)}>{k === "beste" ? "Beste" : "Neueste"}</Button>
-          ))}
-        </div>
+        <p className="text-sm text-muted">Sortiert nach Stimmen, die meisten Punkte oben.</p>
         {!offen && <Button size="sm" variant="outline" onClick={() => setOffen(true)}>Spruch eintragen</Button>}
       </div>
 
@@ -57,7 +53,7 @@ export function Sprueche({ admin: istAdmin }: { admin: boolean }) {
         <form className="kante kante-s mb-4 grid gap-2 bg-foreground/[.04] p-4" onSubmit={async (e) => {
           e.preventDefault();
           if (!text.trim()) return;
-          if (await aktion("neu", { text: text.trim(), urheber: urheber.trim() })) { setText(""); setUrheber(""); setOffen(false); setSort("neueste"); }
+          if (await aktion("neu", { text: text.trim(), urheber: urheber.trim() })) { setText(""); setUrheber(""); setOffen(false); }
         }}>
           <label className="grid gap-1 text-sm font-semibold">Spruch
             <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={3} required className="border-b-2 border-border bg-background p-3 text-base font-normal outline-none focus:border-primary" />
@@ -86,7 +82,7 @@ export function Sprueche({ admin: istAdmin }: { admin: boolean }) {
                 </button>
               </div>
               <div className="min-w-0">
-                <blockquote className={cn("whitespace-pre-wrap break-words", sort === "beste" && i === 0 && s.punkte > 0 ? "breit text-xl" : "text-lg font-semibold")}>„{s.text}“</blockquote>
+                <blockquote className={cn("whitespace-pre-wrap break-words", i === 0 && s.punkte > 0 ? "breit text-xl" : "text-lg font-semibold")}>„{s.text}“</blockquote>
                 {s.urheber && <p className="mt-1 font-semibold text-primary">– {s.urheber}</p>}
                 <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
                   <span>Eingetragen von <b className="text-primary">{s.von}</b> am {datum(s.zeit)}</span>
