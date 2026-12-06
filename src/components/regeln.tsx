@@ -1,9 +1,9 @@
 import { Card } from "@/components/ui/card";
 
 const ABLAUF = [
-  ["Aufbau", "Jedes Team stellt 10 Becher als Dreieck (4-3-2-1) an seine Tischkante, Spitze zur Mitte. Dazu ein Wasserbecher pro Seite zum Abspülen der Bälle."],
+  ["Aufbau", "Jedes Team stellt 10 Becher als Dreieck (4-3-2-1) an seine Tischkante, Spitze zur Mitte. Alle Becher sind mit Wasser gefüllt. Dazu ein Extrabecher Wasser pro Seite zum Abspülen der Bälle."],
   ["Wer beginnt", "Ein Spieler pro Team wirft gleichzeitig mit Blickkontakt. Wer trifft, beginnt. Trifft keiner oder beide, wird wiederholt."],
-  ["Werfen", "Pro Zug wirft jeder Spieler des Teams einmal. Ein Treffer heißt: Becher austrinken und vom Tisch nehmen."],
+  ["Werfen", "Pro Zug wirft jeder Spieler des Teams einmal. Bei einem Treffer kommt der Becher vom Tisch, und jeder im getroffenen Team trinkt einen Schluck aus seinem eigenen Getränk."],
   ["Gewinnen", "Wer zuerst alle 10 Becher des Gegners trifft, gewinnt. Ein Unentschieden gibt es nicht."],
 ];
 
@@ -16,7 +16,8 @@ const REGELN = [
   ["Umgefallene Becher", "Wer einen eigenen Becher umstößt, verliert ihn. Er gilt als getroffen."],
   ["Nachwurf", "Verliert ein Team den letzten Becher, darf es sofort mit beiden Spielern nachwerfen. Treffen beide den Rest, geht es in die Verlängerung mit je drei Bechern."],
   ["Zeitlimit", "Nach 20 Minuten Spielzeit gewinnt, wer mehr Becher getroffen hat. Bei Gleichstand: ein Becher je Seite, wer zuerst trifft."],
-  ["Wasser statt Bier", "Jeder darf seine Becher mit Wasser spielen. Niemand wird zum Trinken gedrängt."],
+  ["Eigenes Getränk", "In den Bechern ist nur Wasser. Getrunken wird aus dem eigenen Getränk, egal ob Bier, Mische oder Limo. Ein Schluck heißt ein angemessener Schluck, nicht nippen."],
+  ["Ohne Alkohol", "Wer nichts Alkoholisches trinkt, spielt ganz normal mit. Ab seinem 6. Schluck im Spiel wirft er dafür mit der schwachen Hand."],
   ["Streitfall", "Die Turnierleitung entscheidet sofort. Danach wird weitergespielt."],
 ];
 
