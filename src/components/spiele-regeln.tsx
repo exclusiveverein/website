@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Flunkyball } from "@/components/flunkyball";
 import { RageCage } from "@/components/rage-cage";
-import { MortalKombat, Trichtern } from "@/components/traditionen";
 import { Regeln } from "@/components/regeln";
 import { cn } from "@/lib/utils";
 
@@ -11,8 +10,6 @@ const SPIELE = {
   flunkyball: { name: "Flunkyball", text: <>Unser Klassiker beim Camping und im Herbst. Turniere mit Auslosung und Ergebnissen gibt es bei den <Link href="/turniere" className="font-semibold text-primary underline underline-offset-4">Turnieren</Link>, die Sieger <a href="#sieger" className="font-semibold text-primary underline underline-offset-4">bei den ewigen Siegern</a>.</> },
   beerpong: { name: "Beerpong", text: <>So spielen wir an Silvester. Auslosung, Spielplan und Ergebnisse gibt es bei den <Link href="/turniere" className="font-semibold text-primary underline underline-offset-4">Turnieren</Link>.</> },
   ragecage: { name: "Rage Cage", text: <>Schnell, laut und für alle gleichzeitig. Kein Turnier, sondern eine Runde für zwischendurch.</> },
-  trichter: { name: "Trichtern", text: <>Mit dem Dreier-Trichter und immer mit demselben Lied.</> },
-  mortal: { name: "Mortal Kombat", text: <>Unser Insider. Wer gefragt wird, hat verloren.</> },
 } as const;
 type Spiel = keyof typeof SPIELE;
 
@@ -49,7 +46,7 @@ export function SpieleRegeln() {
       </div>
       <p className="mb-8 mt-4 max-w-prose text-muted">{SPIELE[spiel].text}</p>
       <div id="spiel-regeln" role="tabpanel" aria-labelledby={`tab-${spiel}`}>
-        {spiel === "flunkyball" ? <Flunkyball /> : spiel === "beerpong" ? <Regeln /> : spiel === "ragecage" ? <RageCage /> : spiel === "trichter" ? <Trichtern /> : <MortalKombat />}
+        {spiel === "flunkyball" ? <Flunkyball /> : spiel === "beerpong" ? <Regeln /> : <RageCage />}
       </div>
     </div>
   );
