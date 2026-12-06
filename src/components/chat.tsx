@@ -3,13 +3,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/supabase";
+import { useAnsichtAlsMitglied } from "@/lib/ansicht";
 import { useKonto } from "@/lib/use-konto";
 
 const MERKEN = "chat-offen";
 const lesen = () => { try { return localStorage.getItem(MERKEN) === "1"; } catch { return false; } };
 const merken = (v: boolean) => { try { localStorage.setItem(MERKEN, v ? "1" : "0"); } catch { /* egal */ } };
 
-type Nachricht = { id: number; text: string; zeit: string; von: string; name: string };
+type Nachricht = { id: number; text: string; zeit: string; von: string; name: string; titel?: string | null };
 type Antwort = { ok: boolean; fehler?: string; ich?: string; admin?: boolean; liste?: Nachricht[] };
 
 const uhr = (z: string) => new Date(z).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -50,6 +51,7 @@ function Chat({ token, offen, zu, neu }: { token: string; offen: boolean; zu: ()
   const [liste, setListe] = useState<Nachricht[] | null>(null);
   const [ich, setIch] = useState("");
   const [admin, setAdmin] = useState(false);
+  const alsMitglied = useAnsichtAlsMitglied();
   const [mehr, setMehr] = useState(false);
   const [text, setText] = useState("");
   const [fehler, setFehler] = useState("");
@@ -130,11 +132,11 @@ function Chat({ token, offen, zu, neu }: { token: string; offen: boolean; zu: ()
                   <li key={n.id} className="grid">
                     {neuerTag && <span className="my-2 justify-self-center text-xs font-semibold text-muted">{tag(n.zeit)}</span>}
                     <div className={`group max-w-[85%] ${eigen ? "justify-self-end" : "justify-self-start"} ${gleicher ? "" : "mt-1.5"}`}>
-                      {!eigen && !gleicher && <span className="mb-0.5 block text-sm font-bold text-primary">{n.name}</span>}
+                      {!eigen && !gleicher && <span className="mb-0.5 block text-sm font-bold text-primary">{n.name}{n.titel && <span className="ml-1.5 bg-primary px-1.5 py-px align-middle text-[11px] font-semibold text-white">{n.titel}</span>}</span>}
                       <div className={`kante-s px-3 py-2 ${eigen ? "brand text-white" : "bg-card"}`}>
                         <p className="whitespace-pre-wrap break-words">{n.text}</p>
                         <span className={`mt-0.5 flex items-center justify-end gap-2 text-[11px] tabular-nums ${eigen ? "text-white/70" : "text-muted"}`}>
-                          {(eigen || admin) && (
+                          {(eigen || (admin && !alsMitglied)) && (
                             <Bestaetigen titel="Nachricht löschen" frage="Die Nachricht wird für alle entfernt." aktion="Löschen"
                               onBestaetigt={async () => { await db.rpc("chat_loeschen", { id: n.id }); setListe((l) => l?.filter((x) => x.id !== n.id) ?? l); }}
                               ausloeser={(auf) => <button type="button" onClick={auf} className="underline underline-offset-2 opacity-0 focus:opacity-100 group-hover:opacity-100 max-lg:opacity-100">Löschen</button>} />

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { setzeAnsichtAlsMitglied, useAnsichtAlsMitglied } from "@/lib/ansicht";
 import { db } from "@/lib/supabase";
 import { useKonto } from "@/lib/use-konto";
 import { cn } from "@/lib/utils";
@@ -14,6 +15,7 @@ export function Navigation() {
   const router = useRouter();
   const { session, konto } = useKonto();
   const [offen, setOffen] = useState(false);
+  const alsMitglied = useAnsichtAlsMitglied();
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -28,20 +30,30 @@ export function Navigation() {
   if (!session) return <nav aria-label="Hauptmenü">{tab}</nav>;
 
   const name = konto?.name || session.user.email?.split("@")[0] || "Mitglied";
-  const admin = konto?.status === "aktiv" && konto.rolle === "admin";
+  const echtAdmin = konto?.status === "aktiv" && konto.rolle === "admin";
+  const admin = echtAdmin && !alsMitglied;
   const eintrag = "block w-full px-4 py-2.5 text-left font-semibold hover:bg-foreground/[.06]";
   return (
     <nav aria-label="Hauptmenü" ref={box} className="relative flex items-center gap-2">
       {tab}
       <button type="button" aria-haspopup="menu" aria-expanded={offen} aria-label={`Menü für ${name}`} onClick={() => setOffen((o) => !o)}
-        className="brand grid size-10 place-items-center rounded-full border-2 border-white/80 text-sm font-bold text-white">
+        className={cn("brand grid size-10 place-items-center rounded-full border-2 text-sm font-bold text-white", alsMitglied ? "border-dashed border-white" : "border-white/80")}>
         {kuerzel(name)}
       </button>
       {offen && (
         <div role="menu" className="kante absolute right-0 top-full z-40 mt-2 w-60 bg-card py-2 text-foreground shadow-lg">
-          <p className="px-4 pb-2 pt-1 text-sm"><b className="block">{name}</b><span className="text-muted">{admin ? "Admin" : konto?.status === "aktiv" ? "Mitglied" : "wartet auf Freischaltung"}</span></p>
+          <p className="px-4 pb-2 pt-1 text-sm"><b className="block">{name}</b><span className="text-muted">{konto?.status !== "aktiv" ? "wartet auf Freischaltung" : konto.titel || (admin ? "Vorstand" : "Mitglied")}{alsMitglied && " · Ansicht als Mitglied"}</span></p>
           <div className="border-t border-border pt-1">
             {admin && <Link role="menuitem" href="/verwaltung" className={eintrag} onClick={() => setOffen(false)}>Verwaltung</Link>}
+            {echtAdmin && (
+              <button role="menuitemcheckbox" aria-checked={alsMitglied} type="button" className={cn(eintrag, "flex items-center justify-between gap-3")}
+                onClick={() => { setOffen(false); setzeAnsichtAlsMitglied(!alsMitglied); if (!alsMitglied && pfad.startsWith("/verwaltung")) router.push("/intern"); }}>
+                <span>Ansicht als Mitglied<small className="block font-normal text-muted">So sehen normale Mitglieder die Seite</small></span>
+                <span aria-hidden className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", alsMitglied ? "bg-primary" : "bg-foreground/20")}>
+                  <span className={cn("absolute top-0.5 size-4 rounded-full bg-white transition-all", alsMitglied ? "left-[18px]" : "left-0.5")} />
+                </span>
+              </button>
+            )}
             <button role="menuitem" type="button" className={cn(eintrag, "text-primary")} onClick={async () => { setOffen(false); await db.auth.signOut(); router.push("/"); }}>Abmelden</button>
           </div>
         </div>
