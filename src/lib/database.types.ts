@@ -6,7 +6,7 @@ export type Database = {
     Tables: {
       turniere: Table<{ created_at: string; datum: string; id: string; name: string; status: string; tische: number; weiter: number | null; spiel: "beerpong" | "flunkyball"; gt: string | null }, "name">;
       teams: Table<{ gruppe: number | null; id: string; los: number; name: string; spieler1: string; spieler2: string; turnier_id: string }, "name" | "spieler1" | "spieler2" | "turnier_id">;
-      verlauf: Table<{ id: number; zeit: string; turnier_id: string; text: string }, "turnier_id" | "text">;
+      verlauf: Table<{ id: number; zeit: string; turnier_id: string; text: string; art: "auslosung" | "ergebnis" | "name" | "status" | null; spiel_id: string | null; team_id: string | null; vorher: Json | null }, "turnier_id" | "text">;
       sieger: Table<{ id: string; wettbewerb: string; datum: string; treffen: string; sieger: string; modus: "gruppe" | "solo" | null; created_at: string }, "wettbewerb" | "datum" | "sieger">;
       spiele: Table<{ becher_a: number | null; becher_b: number | null; gruppe: number | null; id: string; phase: string; position: number; reihenfolge: number; runde: number; straf_a: number | null; straf_b: number | null; fertig_um: string | null; team_a: string | null; team_b: string | null; tisch: number | null; turnier_id: string }, "phase" | "position" | "reihenfolge" | "runde" | "turnier_id">;
     };
