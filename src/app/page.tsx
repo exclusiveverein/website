@@ -8,6 +8,7 @@ import { SeitenNav } from "@/components/seiten-nav";
 import { Fassanstich } from "@/components/spiele/fassanstich";
 import { Flunkyball } from "@/components/flunkyball";
 import { Merch } from "@/components/merch";
+import { Regeln } from "@/components/regeln";
 import { SilvesterPlan } from "@/components/silvester-plan";
 import { Sieger } from "@/components/sieger";
 import { buttonVariants } from "@/components/ui/button";
@@ -76,6 +77,12 @@ export default function Home() {
         </div>
       </section>
 
+
+      <Band id="beerpong-regeln" ton="bg-foreground/[.04]" titelId="beerpong-regeln-titel">
+        <h2 id="beerpong-regeln-titel" className="breit text-3xl">Beerpong-Regeln</h2>
+        <p className="mb-8 mt-2 max-w-prose text-muted">So spielen wir an Silvester. Auslosung, Spielplan und Ergebnisse gibt es auf der <Link href="/beerpong" className="font-semibold text-primary underline underline-offset-4">Beerpong-Seite</Link>.</p>
+        <Regeln />
+      </Band>
 
       <Band id="flunkyball" titelId="flunkyball-titel">
         <h2 id="flunkyball-titel" className="breit text-3xl">Flunkyball</h2>
