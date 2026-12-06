@@ -24,7 +24,7 @@ export function BeerpongTeaser() {
         <p className="mt-4 font-semibold">{stand}</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/beerpong" className="kante kante-s bg-white px-5 py-3 font-semibold text-black">Zum Turnier</Link>
-          <Link href="/#beerpong-regeln" className={buttonVariants({ variant: "outline" }) + " bg-white/15 text-white hover:bg-white/25"}>Regeln</Link>
+          <Link href="/#regeln-beerpong" className={buttonVariants({ variant: "outline" }) + " bg-white/15 text-white hover:bg-white/25"}>Regeln</Link>
         </div>
       </div>
       {live.length > 0 && (
