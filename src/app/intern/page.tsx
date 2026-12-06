@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import Link from "next/link";
 import { Galerie } from "@/components/galerie";
+import { Gruppenbilder } from "@/components/gruppenbilder";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -63,6 +64,7 @@ export default function Intern() {
           {konto?.status === "wartend" && <Wartend neuLaden={laden} setMeldung={setMeldung} />}
           {konto?.status === "gesperrt" && <Card title="Kein Zugang">Dieses Konto ist gesperrt. Bitte wende dich an den Vorstand.</Card>}
           {inhalt?.ok && <Bereich inhalt={inhalt} admin={konto?.rolle === "admin"} neuLaden={laden} setMeldung={setMeldung} />}
+          {inhalt?.ok && <Gruppenbilder admin={konto?.rolle === "admin"} />}
           {inhalt?.ok && <Galerie admin={konto?.rolle === "admin"} />}
           {konto?.rolle === "admin" && konto.status === "aktiv" && <Card title="Verwaltung"><p className="text-muted">Mitglieder freischalten, Turniere löschen und Sieger pflegen findest du unter <Link className="font-semibold text-primary underline underline-offset-4" href="/verwaltung">Verwaltung</Link> im Menü oben rechts.</p></Card>}
         </>
