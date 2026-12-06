@@ -51,7 +51,7 @@ export function Sieger() {
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <Liste titel="Flunkyball" eintraege={art("flunkyball")} leer="Noch keine Sieger eingetragen." />
-      <Liste titel="Beerpong" eintraege={beerpong} leer="Der erste Titel wird an Silvester 2026 vergeben." />
+      <Liste titel="Beerpong" eintraege={beerpong} leer="Der erste Titel wird am 01.01.2027 vergeben." />
       <div className="kante bg-card p-5">
         <h3 className="breit text-2xl">Beerpong-Bestenliste</h3>
         <p className="mb-3 mt-1 text-sm text-muted">Pro Person über alle Turniere: Siege, dann Becherdifferenz.</p>
