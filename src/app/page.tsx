@@ -64,20 +64,16 @@ export default function Home() {
         <div className={`${huelle} relative py-14`}>
           <div>
             <h2 id="silvester-titel" className="breit text-[clamp(36px,6vw,64px)]">Silvester 2026</h2>
-            <p className="mt-4 max-w-lg text-lg text-white/75">31.12.2026 bis 03.01.2027 im CVJM-Feriendorf Herbstein. Auslosung am Silvesterabend, Beerpong-Turnier am Neujahrstag, Bierwanderung am Samstag.</p>
+            <p className="mt-4 max-w-lg text-lg text-white/75">31.12.2026 bis 03.01.2027 im CVJM-Feriendorf Herbstein. Mit Auslosung und Rückblick am Silvesterabend, dem Beerpong-Turnier am Neujahrstag und der Bierwanderung am Samstag.</p>
           </div>
         </div>
-        <div id="plan" className={`${huelle} relative scroll-mt-20 pb-14`}>
+        <div id="plan" className={`${huelle} relative grid scroll-mt-28 gap-6 pb-14 lg:scroll-mt-20`}>
           <SilvesterPlan />
+          <div id="beerpong" className="scroll-mt-28 lg:scroll-mt-20"><BeerpongTeaser /></div>
+          <div id="wanderung" className="scroll-mt-28 lg:scroll-mt-20"><Bierwanderung /></div>
         </div>
       </section>
-      <Band id="beerpong" ton="bg-foreground/[.04]" label="Beerpong-Turnier" ohneLinie>
-        <BeerpongTeaser />
-      </Band>
 
-      <Band id="wanderung" label="Bierwanderung">
-        <Bierwanderung />
-      </Band>
 
       <Band id="sieger" ton="bg-foreground/[.04]" titelId="sieger-titel">
         <h2 id="sieger-titel" className="breit text-3xl">Ewige Sieger</h2>
