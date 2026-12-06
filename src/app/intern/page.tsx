@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import Link from "next/link";
 import { Galerie } from "@/components/galerie";
 import { Gruppenbilder } from "@/components/gruppenbilder";
 import { Button } from "@/components/ui/button";
