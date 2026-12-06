@@ -2,20 +2,18 @@
 import { useEffect, useState } from "react";
 import { Auslosung } from "@/components/auslosung";
 import { ErgebnisDialog } from "@/components/ergebnis-dialog";
-import { Rangliste } from "@/components/rangliste";
 import { Regeln } from "@/components/regeln";
-import { Turnierbaum } from "@/components/turnierbaum";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { Spiel } from "@/lib/supabase";
-import { gruppenTabelle, rundenName } from "@/lib/turnier";
+import { rundenName } from "@/lib/turnier";
 import { useTurniere } from "@/lib/use-turniere";
 
-const TABS = { turnier: "Turnier", plan: "Spielplan", regeln: "Regeln & Wertung", beamer: "Beamer" } as const;
+const TABS = { turnier: "Turnier", plan: "Spielplan", regeln: "Regeln" } as const;
 type Tab = keyof typeof TABS;
 const raster = "grid gap-x-3 [grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))]";
 
-/** Beerpong-Bereich auf der Startseite: Auslosung, Turnier, Spielplan, Regeln, Beamer. */
+/** Beerpong-Bereich auf der Startseite: Auslosung, Turnier, Spielplan, Regeln. */
 export function Beerpong() {
   const daten = useTurniere();
   const { geladen, turniere, teams, spiele, meldung, setMeldung, offen } = daten;
@@ -24,21 +22,19 @@ export function Beerpong() {
   const [spiel, setSpiel] = useState<Spiel | null>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => { if (location.hash === "#beamer") setTab("beamer"); if (location.hash === "#regeln") setTab("regeln"); }, 0);
+    const t = setTimeout(() => { if (location.hash === "#regeln") setTab("regeln"); }, 0);
     return () => clearTimeout(t);
   }, []);
 
   const t = turniere.find((x) => x.id === wahl) ?? turniere.find((x) => x.name.startsWith("Silvester 2026")) ?? turniere[0];
   const auswahl = t?.id ?? "";
-  const meine = teams.filter((x) => x.turnier_id === t?.id);
   const partien = spiele.filter((x) => x.turnier_id === t?.id);
   const ko = partien.filter((g) => g.phase === "ko");
   const name = (id: string | null) => teams.find((x) => x.id === id)?.name ?? "offen";
-  const beamer = tab === "beamer";
 
   function waehle(k: Tab) {
     setTab(k);
-    history.replaceState(null, "", k === "beamer" || k === "regeln" ? `#${k}` : location.pathname);
+    history.replaceState(null, "", k === "regeln" ? "#regeln" : location.pathname);
   }
 
   const partie = (g: Spiel) => {
@@ -53,7 +49,7 @@ export function Beerpong() {
         {seiten.map(([id, eigen, fremd], i) => (
           <div key={i} className="contents"><span className={fertig && eigen! > fremd! ? "font-bold" : ""}>{name(id)}</span><b className="tabular-nums">{eigen ?? "–"}</b></div>
         ))}
-        {spielbar && !beamer && <Button variant="outline" size="sm" className="col-span-2 mt-1 justify-self-start" onClick={() => { setMeldung(""); setSpiel(g); }}>{fertig ? "Korrigieren" : "Ergebnis eintragen"}</Button>}
+        {spielbar && <Button variant="outline" size="sm" className="col-span-2 mt-1 justify-self-start" onClick={() => { setMeldung(""); setSpiel(g); }}>{fertig ? "Korrigieren" : "Ergebnis eintragen"}</Button>}
       </div>
     );
   };
@@ -66,27 +62,16 @@ export function Beerpong() {
       <>
         <div className={raster}>
           {liste("Jetzt an den Tischen", offene.filter((g) => g.tisch).sort((a, b) => a.tisch! - b.tisch!))}
-          {liste("Als Nächstes", beamer ? offene.filter((g) => !g.tisch).slice(0, 4) : offene.filter((g) => !g.tisch))}
+          {liste("Als Nächstes", offene.filter((g) => !g.tisch))}
         </div>
-        {beamer && t.status === "gruppen" && (
-          <div className={raster}>
-            {[...new Set(meine.flatMap((m) => (m.gruppe ? [m.gruppe] : [])))].sort().map((n) => <Card key={n} title={`Gruppe ${"ABCD"[n - 1]}`}><Rangliste zeilen={gruppenTabelle(meine.filter((m) => m.gruppe === n), partien)} weiter={t.weiter ?? 0} /></Card>)}
-          </div>
-        )}
-        {beamer && ko.length > 0 && <Card title="Turnierbaum"><Turnierbaum spiele={ko} name={name} /></Card>}
       </>
     );
   }
 
   return (
-    <div className={beamer ? "fixed inset-0 z-40 overflow-auto bg-background p-4 text-2xl" : ""}>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        {beamer ? (
-          <>
-            <p className="breit mr-auto text-3xl">Beerpong{t ? ` · ${t.name}` : ""}</p>
-            <Button size="sm" onClick={() => waehle("plan")}>Beamer beenden</Button>
-          </>
-        ) : (Object.keys(TABS) as Tab[]).map((k) => <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => waehle(k)}>{TABS[k]}</Button>)}
+    <div>
+      <div role="tablist" className="sticky top-[63px] z-20 -mx-4 mb-4 grid grid-cols-3 gap-1 bg-background/95 px-4 py-2 backdrop-blur md:static md:mx-0 md:flex md:bg-transparent md:px-0 md:py-0">
+        {(Object.keys(TABS) as Tab[]).map((k) => <Button key={k} role="tab" aria-selected={tab === k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => waehle(k)}>{TABS[k]}</Button>)}
       </div>
       {meldung && !spiel && <p role="alert" className="kante kante-s brand mb-4 p-3 font-semibold text-white">{meldung}</p>}
       {!geladen && tab !== "regeln" ? <p className="py-10 text-center text-muted">Lädt Turnierdaten …</p>

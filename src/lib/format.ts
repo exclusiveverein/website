@@ -14,8 +14,8 @@ export function teamsAusToepfen(t1: number, t2: number) {
 }
 
 export function format(teams: number): Format {
-  const gruppen = teams <= 2 ? 0 : teams <= 5 ? 1 : teams <= 11 ? 2 : 4;
-  const weiter = teams <= 2 ? 0 : teams === 3 ? 2 : teams <= 5 ? 4 : 2;
+  const gruppen = teams <= 2 ? 0 : teams <= 8 ? 1 : teams <= 11 ? 2 : 4;
+  const weiter = teams <= 2 ? 0 : teams === 3 ? 2 : teams <= 8 ? 4 : 2;
   const groessen = Array.from({ length: gruppen }, (_, i) => Math.floor(teams / gruppen) + (i < teams % gruppen ? 1 : 0));
   const gruppenspiele = groessen.reduce((s, k) => s + (k * (k - 1)) / 2, 0);
   const paare = gruppen ? PAARE[`${gruppen}-${weiter}`].length : 1;
