@@ -7,6 +7,7 @@ import { OrteKarte } from "@/components/orte-karte";
 import { SeitenNav } from "@/components/seiten-nav";
 import { Fassanstich } from "@/components/spiele/fassanstich";
 import { Flunkyball } from "@/components/flunkyball";
+import { Merch } from "@/components/merch";
 import { SilvesterPlan } from "@/components/silvester-plan";
 import { Sieger } from "@/components/sieger";
 import { buttonVariants } from "@/components/ui/button";
@@ -88,6 +89,17 @@ export default function Home() {
         <Sieger />
       </Band>
 
+
+      <Band id="merch" ton="bg-card" titelId="merch-titel">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 id="merch-titel" className="breit text-3xl">Merch</h2>
+            <p className="mt-2 max-w-prose text-muted">Shirt, Pullover, Beanie und Krug mit unserem Logo. Bestellt wird gesammelt über den Vorstand.</p>
+          </div>
+          <a href="mailto:exclusive.verein@gmail.com?subject=Merch%20bestellen" className={buttonVariants()}>Merch anfragen</a>
+        </div>
+        <Merch />
+      </Band>
 
       <Band id="chronik" titelId="chronik-titel">
         <h2 id="chronik-titel" className="breit mb-8 text-3xl">Wo wir waren</h2>
