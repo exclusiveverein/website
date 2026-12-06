@@ -55,7 +55,7 @@ export function Becherwurf() {
         setPhase("fertig"); setMeldung(`Alle Becher in ${w} Würfen${neu ? ". Neuer Rekord!" : "."}`);
       } else {
         setPhase("zielen");
-        setMeldung(treffer >= 0 ? ["Treffer! Trink aus.", "Drin!", "Sauber versenkt."][Math.floor(Math.random() * 3)] : ziel.y < 20 ? "Zu weit." : ziel.y > 110 ? "Zu kurz." : "Daneben.");
+        setMeldung(treffer >= 0 ? ["Treffer! Schluck für die anderen.", "Drin!", "Sauber versenkt."][Math.floor(Math.random() * 3)] : ziel.y < 20 ? "Zu weit." : ziel.y > 110 ? "Zu kurz." : "Daneben.");
       }
     }, 450);
   }
