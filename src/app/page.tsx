@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { BeerpongTeaser } from "@/components/beerpong-teaser";
 import { Bierwanderung } from "@/components/bierwanderung";
 import { NaechstesGt } from "@/components/naechstes-gt";
