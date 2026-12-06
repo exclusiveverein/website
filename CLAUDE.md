@@ -16,6 +16,7 @@ Next.js 16 (App Router, statischer Export), TypeScript strict, Tailwind 4, shadc
 
 ## Aufbau
 - One-Pager (`src/app/page.tsx`): Termine, Silvester 2026 mit Ablaufplan (Poster im Metal-Stil, Schrift Metal Mania nur dort), Beerpong und Bierwanderung (Kunstkarte, nicht maßstabsgetreu), Ewige Sieger, Chronik (`src/lib/chronik.ts`), Über uns, Kontakt. Dazu `/intern` (Mitglieder) und `/impressum`. Kopfleiste: Logo führt zur Startseite, rechts nur „Mitglieder“. `/turnier` leitet nur noch um.
+- Chronik als Deutschlandkarte (`src/components/orte-karte.tsx`, Umriss in `src/lib/deutschland.ts`, Koordinaten in `LAGE` in `src/lib/chronik.ts`; `null` = Lage unbekannt). Minispiele in `src/components/spiele/`, Easter Eggs in `src/components/easter-eggs.tsx` (Konami-Code, Wörter prost/schlauch/hacke/flunky, 5× Logo).
 - Jede Änderung am Turnier schreibt `offen()` in `public.verlauf` (öffentlich lesbar).
 
 ## Design

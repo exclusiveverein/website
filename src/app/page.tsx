@@ -2,6 +2,9 @@ import Image from "next/image";
 import { Beerpong } from "@/components/beerpong";
 import { Bierwanderung } from "@/components/bierwanderung";
 import { NaechstesGt } from "@/components/naechstes-gt";
+import { OrteKarte } from "@/components/orte-karte";
+import { Becherwurf } from "@/components/spiele/becherwurf";
+import { Fassanstich } from "@/components/spiele/fassanstich";
 import { SilvesterPlan } from "@/components/silvester-plan";
 import { Sieger } from "@/components/sieger";
 import { buttonVariants } from "@/components/ui/button";
@@ -21,8 +24,6 @@ const abschnitt = `${huelle} scroll-mt-20 py-14`;
 
 export default function Home() {
   const ersteJahr = CHRONIK.at(-1)!.jahr;
-  const besuche = CHRONIK.flatMap((c) => c.orte);
-  const haeufig = Object.entries(besuche.reduce<Record<string, number>>((m, o) => ({ ...m, [o]: (m[o] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])[0];
   return (
     <>
       <section className="relative overflow-hidden bg-black text-white">
@@ -86,21 +87,26 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="chronik" className={abschnitt} aria-labelledby="chronik-titel">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 id="chronik-titel" className="breit text-3xl">Wo wir waren</h2>
-          <p className="text-muted"><b className="text-foreground tabular-nums">{besuche.length}</b> Treffen seit {ersteJahr}, am häufigsten {haeufig[0]} ({haeufig[1]}×)</p>
+      <section id="spiele" className={abschnitt} aria-labelledby="spiele-titel">
+        <h2 id="spiele-titel" className="breit text-3xl">Zum Aufwärmen</h2>
+        <p className="mt-2 max-w-prose text-muted">Zwei Minispiele für die Wartezeit zwischen den Partien. Der Rekord bleibt nur auf deinem Gerät.</p>
+        <div className="mt-8 grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:items-start">
+          <div className="kante bg-card p-5">
+            <h3 className="breit text-xl">Becherwurf</h3>
+            <p className="mb-4 mt-1 text-sm text-muted">Erst Richtung stoppen, dann Kraft. Alle zehn Becher mit möglichst wenigen Würfen.</p>
+            <Becherwurf />
+          </div>
+          <div className="kante bg-card p-5">
+            <h3 className="breit text-xl">Fass anstechen</h3>
+            <p className="mb-4 mt-1 text-sm text-muted">Im grünen Bereich zuschlagen. Jeder Treffer macht es schneller und enger.</p>
+            <Fassanstich />
+          </div>
         </div>
-        <ol className="mt-8">
-          {CHRONIK.map((c) => (
-            <li key={c.jahr} className="grid grid-cols-[4.5rem_1fr] items-baseline gap-4 border-t border-border py-3 sm:grid-cols-[6rem_1fr]">
-              <span className="breit text-2xl tabular-nums text-primary">{c.jahr}</span>
-              <span className="flex flex-wrap gap-2">
-                {c.orte.map((o, i) => <span key={i} className="kante kante-s bg-card px-3 py-1.5">{o}</span>)}
-              </span>
-            </li>
-          ))}
-        </ol>
+      </section>
+
+      <section id="chronik" className={abschnitt} aria-labelledby="chronik-titel">
+        <h2 id="chronik-titel" className="breit mb-8 text-3xl">Wo wir waren</h2>
+        <OrteKarte />
       </section>
 
       <section id="ueber" className="scroll-mt-16 bg-card" aria-labelledby="ueber-titel">
