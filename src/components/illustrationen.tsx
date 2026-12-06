@@ -116,7 +116,7 @@ export function FlunkyFeld() {
       <text x="50" y="18" fontSize="13" fontWeight="700" fill="currentColor" textAnchor="middle">Team A</text>
       <text x="430" y="18" fontSize="13" fontWeight="700" fill="currentColor" textAnchor="middle">Team B</text>
       <text x="120" y="120" fontSize="11" fontWeight="700" fill={ROT}>trinkt</text>
-      <text x="340" y="196" fontSize="11" fontWeight="700" fill="currentColor">läuft, ruft „Stopp“</text>
+      <text x="250" y="190" fontSize="11" fontWeight="700" fill="currentColor">läuft, ruft „Stopp“</text>
     </Bild>
   );
 }

@@ -33,7 +33,7 @@ function Liste({ titel, punkte }: { titel: string; punkte: [string, string][] })
 export function Flunkyball() {
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <div className="md:col-span-2"><FlunkyFeld /></div>
+      <div className="mx-auto w-full max-w-3xl md:col-span-2"><FlunkyFeld /></div>
       <Liste titel="So wird gespielt" punkte={ABLAUF} />
       <Liste titel="Strafen" punkte={STRAFEN} />
     </div>
