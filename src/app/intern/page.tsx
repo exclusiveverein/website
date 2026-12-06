@@ -1,14 +1,12 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { AdminExtras } from "@/components/admin-extras";
+import Link from "next/link";
 import { Galerie } from "@/components/galerie";
-import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { db } from "@/lib/supabase";
-import { cn } from "@/lib/utils";
 
 type Konto = { ok: boolean; fehler?: string; name?: string; status?: "wartend" | "aktiv" | "gesperrt"; rolle?: "mitglied" | "admin" };
 type Inhalt = { ok: boolean; fehler?: string; text?: string; schluessel?: string; liste?: { datei: string; titel: string; gruppe?: string }[] };
@@ -66,7 +64,7 @@ export default function Intern() {
           {konto?.status === "gesperrt" && <Card title="Kein Zugang">Dieses Konto ist gesperrt. Bitte wende dich an den Vorstand.</Card>}
           {inhalt?.ok && <Bereich inhalt={inhalt} admin={konto?.rolle === "admin"} neuLaden={laden} setMeldung={setMeldung} />}
           {inhalt?.ok && <Galerie admin={konto?.rolle === "admin"} />}
-          {konto?.rolle === "admin" && konto.status === "aktiv" && <><Verwaltung ich={session.user.id} setMeldung={setMeldung} /><AdminExtras setMeldung={setMeldung} /></>}
+          {konto?.rolle === "admin" && konto.status === "aktiv" && <Card title="Verwaltung"><p className="text-muted">Mitglieder freischalten, Turniere löschen und Sieger pflegen findest du unter <Link className="font-semibold text-primary underline underline-offset-4" href="/verwaltung">Verwaltung</Link> im Menü oben rechts.</p></Card>}
         </>
       )}
     </div>
@@ -190,38 +188,5 @@ function Bereich({ inhalt, admin, neuLaden, setMeldung }: { inhalt: Inhalt; admi
         )}
       </Card>
     </>
-  );
-}
-
-function Verwaltung({ ich, setMeldung }: { ich: string; setMeldung: (m: string) => void }) {
-  const [liste, setListe] = useState<Mitglied[]>([]);
-  const laden = useCallback(async () => {
-    const r = (await db.rpc("mitglieder_liste")).data as Antwort | null;
-    if (r?.ok) setListe(r.liste ?? []); else setMeldung(r?.fehler ?? "Verbindungsfehler");
-  }, [setMeldung]);
-  useEffect(() => { const t = setTimeout(laden, 0); return () => clearTimeout(t); }, [laden]);
-
-  async function setzen(ziel: string, d: { status?: string; rolle?: string }) {
-    const r = (await db.rpc("mitglied_setzen", { ziel, ...d })).data as Antwort | null;
-    if (r?.ok) { setMeldung(""); laden(); } else setMeldung(r?.fehler ?? "Verbindungsfehler");
-  }
-
-  const wartend = liste.filter((m) => m.status === "wartend").length;
-  return (
-    <Card title={`Mitglieder verwalten${wartend ? ` · ${wartend} warten` : ""}`}>
-      {!liste.length && <p className="text-muted">Noch keine Konten.</p>}
-      <ul>
-        {liste.map((m) => (
-          <li key={m.id} className={cn("flex flex-wrap items-center justify-between gap-2 border-b border-border py-2", m.status === "wartend" && "font-semibold")}>
-            <span>{m.name || "ohne Namen"} <small className="block font-normal text-muted">{m.email} · {m.status === "wartend" ? "wartet" : m.status}{m.rolle === "admin" ? " · Admin" : ""} · seit {new Date(m.seit).toLocaleDateString("de-DE")}</small></span>
-            {m.id === ich ? <small className="text-muted">Das bist du</small> : <span className="flex flex-wrap gap-2">
-              {m.status !== "aktiv" && <Button size="sm" onClick={() => setzen(m.id, { status: "aktiv" })}>Freischalten</Button>}
-              {m.status !== "gesperrt" && <Bestaetigen titel={m.status === "wartend" ? "Registrierung ablehnen" : "Konto sperren"} frage={`${m.name || m.email} sieht danach keine Mitgliederinhalte mehr. Du kannst das Konto später wieder freischalten.`} aktion={m.status === "wartend" ? "Ablehnen" : "Sperren"} onBestaetigt={() => setzen(m.id, { status: "gesperrt" })} ausloeser={(auf) => <Button size="sm" variant="outline" onClick={auf}>{m.status === "wartend" ? "Ablehnen" : "Sperren"}</Button>} />}
-              {m.status === "aktiv" && <Button size="sm" variant="outline" onClick={() => setzen(m.id, { rolle: m.rolle === "admin" ? "mitglied" : "admin" })}>{m.rolle === "admin" ? "Admin entziehen" : "Zum Admin machen"}</Button>}
-            </span>}
-          </li>
-        ))}
-      </ul>
-    </Card>
   );
 }
