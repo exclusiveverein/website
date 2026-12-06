@@ -7,11 +7,17 @@ export type Database = {
       turniere: Table<{ created_at: string; datum: string; id: string; name: string; status: string; tische: number; weiter: number | null }, "name">;
       teams: Table<{ gruppe: number | null; id: string; los: number; name: string; spieler1: string; spieler2: string; turnier_id: string }, "name" | "spieler1" | "spieler2" | "turnier_id">;
       verlauf: Table<{ id: number; zeit: string; turnier_id: string; text: string }, "turnier_id" | "text">;
-      sieger: Table<{ id: string; wettbewerb: string; datum: string; treffen: string; sieger: string; created_at: string }, "wettbewerb" | "datum" | "sieger">;
+      sieger: Table<{ id: string; wettbewerb: string; datum: string; treffen: string; sieger: string; modus: "gruppe" | "solo" | null; created_at: string }, "wettbewerb" | "datum" | "sieger">;
       spiele: Table<{ becher_a: number | null; becher_b: number | null; gruppe: number | null; id: string; phase: string; position: number; reihenfolge: number; runde: number; team_a: string | null; team_b: string | null; tisch: number | null; turnier_id: string }, "phase" | "position" | "reihenfolge" | "runde" | "turnier_id">;
     };
     Views: { [_ in never]: never };
     Functions: {
+      fotos_uebersicht: { Args: { pfade: string[] }; Returns: Json };
+      foto_details: { Args: { pfad: string }; Returns: Json };
+      foto_aktion: { Args: { was: string; d: Json }; Returns: Json };
+      chat_laden: { Args: { vor?: number }; Returns: Json };
+      chat_senden: { Args: { text: string }; Returns: Json };
+      chat_loeschen: { Args: { id: number }; Returns: Json };
       sieger_setzen: { Args: { d: Json }; Returns: Json };
       turnier_loeschen: { Args: { id: string }; Returns: Json };
       aktion: { Args: { d?: Json; pin: string; was: string }; Returns: Json };

@@ -6,6 +6,7 @@ import { NaechstesGt } from "@/components/naechstes-gt";
 import { OrteKarte } from "@/components/orte-karte";
 import { SeitenNav } from "@/components/seiten-nav";
 import { Fassanstich } from "@/components/spiele/fassanstich";
+import { Flunkyball } from "@/components/flunkyball";
 import { SilvesterPlan } from "@/components/silvester-plan";
 import { Sieger } from "@/components/sieger";
 import { buttonVariants } from "@/components/ui/button";
@@ -53,6 +54,7 @@ export default function Home() {
               <span className="block text-sm font-semibold text-primary">{t.start.getFullYear()}</span>
               <span className="breit mt-1 block text-xl">{t.name}</span>
               <span className="mt-2 block text-muted tabular-nums">{t.zeitraum}</span>
+              <a href={t.ort.link} target="_blank" rel="noopener noreferrer" className="mt-3 block text-sm font-semibold text-primary underline underline-offset-4">{t.ort.name}</a>
             </li>
           ))}
         </ol>
@@ -64,7 +66,6 @@ export default function Home() {
         <div className={`${huelle} relative py-14`}>
           <div>
             <h2 id="silvester-titel" className="breit text-[clamp(36px,6vw,64px)]">Silvester 2026</h2>
-            <p className="mt-4 max-w-lg text-lg text-white/75">31.12.2026 bis 03.01.2027 im CVJM-Feriendorf Herbstein. Mit Auslosung und Rückblick am Silvesterabend, dem Beerpong-Turnier am Neujahrstag und der Bierwanderung am Samstag.</p>
           </div>
         </div>
         <div id="plan" className={`${huelle} relative grid scroll-mt-28 gap-6 pb-14 lg:scroll-mt-20`}>
@@ -74,6 +75,12 @@ export default function Home() {
         </div>
       </section>
 
+
+      <Band id="flunkyball" titelId="flunkyball-titel">
+        <h2 id="flunkyball-titel" className="breit text-3xl">Flunkyball</h2>
+        <p className="mb-8 mt-2 max-w-prose text-muted">Unser Klassiker bei jedem Treffen, mal als Gruppen-, mal als Soloturnier. Die Sieger stehen <a href="#sieger" className="font-semibold text-primary underline underline-offset-4">bei den ewigen Siegern</a>.</p>
+        <Flunkyball />
+      </Band>
 
       <Band id="sieger" ton="bg-foreground/[.04]" titelId="sieger-titel">
         <h2 id="sieger-titel" className="breit text-3xl">Ewige Sieger</h2>
