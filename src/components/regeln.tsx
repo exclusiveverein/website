@@ -11,6 +11,7 @@ const REGELN = [
   ["Ellbogen", "Der Ellbogen bleibt beim Wurf hinter der Tischkante. Sonst zählt der Treffer nicht und der Wurf ist weg."],
   ["Beide treffen", "Treffen beide Spieler eines Teams im selben Zug, gibt es die Bälle zurück und das Team wirft noch einmal."],
   ["Bounce", "Ein aufgesetzter Ball zählt zwei Becher (der getroffene plus einer nach Wahl des Werfers). Das verteidigende Team darf aufgesetzte Bälle abwehren."],
+  ["Trickwurf", "Rollt der Ball zurück und das werfende Team sammelt ihn auf der eigenen Tischhälfte auf, darf es noch einmal werfen, aber nur mit einem Trickwurf, zum Beispiel hinter dem Rücken oder unter dem Bein. Mit der schwachen Hand zu werfen gilt nicht als Trick."],
   ["Bombe", "Treffen beide Spieler im selben Zug denselben Becher, ist das eine Bombe: Der Becher und alle Becher, die ihn direkt berühren, kommen vom Tisch."],
   ["Umstellen", "Jedes Team darf zweimal pro Spiel seine Becher neu formieren lassen, nur zu Beginn des eigenen Zugs. Bei 6, 3 und 1 übrigen Bechern wird die Form automatisch nachgerückt."],
   ["Umgefallene Becher", "Wer einen eigenen Becher umstößt, verliert ihn. Er gilt als getroffen."],
