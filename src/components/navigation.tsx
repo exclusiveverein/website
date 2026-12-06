@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 const kuerzel = (n: string) => n.split(/[\s.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 
-/** Rechts in der Kopfleiste: abgemeldet „Mitglieder“, angemeldet ein Profilkreis mit Menü. */
+/** Rechts in der Kopfleiste: immer der Reiter „Mitglieder“, angemeldet zusätzlich ein Profilkreis mit Menü. */
 export function Navigation() {
   const pfad = usePathname() ?? "";
   const router = useRouter();
@@ -23,20 +23,16 @@ export function Navigation() {
     return () => { document.removeEventListener("mousedown", zu); document.removeEventListener("keydown", zu); };
   }, [offen]);
 
-  if (!session) {
-    const intern = pfad.startsWith("/intern");
-    return (
-      <nav aria-label="Hauptmenü">
-        <Link href="/intern" aria-current={intern ? "page" : undefined} className={cn("kante kante-s whitespace-nowrap px-4 py-2 text-sm font-semibold", intern ? "brand text-white" : "bg-white/10 text-white hover:bg-white/20")}>Mitglieder</Link>
-      </nav>
-    );
-  }
+  const intern = pfad.startsWith("/intern");
+  const tab = <Link href="/intern" aria-current={intern ? "page" : undefined} className={cn("kante kante-s whitespace-nowrap px-4 py-2 text-sm font-semibold", intern ? "brand text-white" : "bg-white/10 text-white hover:bg-white/20")}>Mitglieder</Link>;
+  if (!session) return <nav aria-label="Hauptmenü">{tab}</nav>;
 
   const name = konto?.name || session.user.email?.split("@")[0] || "Mitglied";
   const admin = konto?.status === "aktiv" && konto.rolle === "admin";
   const eintrag = "block w-full px-4 py-2.5 text-left font-semibold hover:bg-foreground/[.06]";
   return (
-    <nav aria-label="Hauptmenü" ref={box} className="relative">
+    <nav aria-label="Hauptmenü" ref={box} className="relative flex items-center gap-2">
+      {tab}
       <button type="button" aria-haspopup="menu" aria-expanded={offen} aria-label={`Menü für ${name}`} onClick={() => setOffen((o) => !o)}
         className="brand grid size-10 place-items-center rounded-full border-2 border-white/80 text-sm font-bold text-white">
         {kuerzel(name)}

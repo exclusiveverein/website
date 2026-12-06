@@ -24,7 +24,7 @@ export function Galerie({ admin }: { admin: boolean }) {
     setBilder(null);
     const { data, error } = await bucket().list(pfad(ordner), { limit: 1000, sortBy: { column: "name", order: "asc" } });
     if (error) { setStatus("Galerie konnte nicht geladen werden"); setBilder([]); setUnter([]); return; }
-    setUnter((data ?? []).filter((d) => !d.id).map((d) => d.name));
+    setUnter((data ?? []).filter((d) => !d.id && !(ordner.length === 0 && d.name === "gruppenbilder")).map((d) => d.name));
     const namen = (data ?? []).filter((d) => d.id && !d.name.startsWith(".")).map((d) => d.name).reverse();
     if (!namen.length) { setBilder([]); return; }
     const { data: urls } = await bucket().createSignedUrls(namen.map((n) => pfad(ordner, n)), 3600);
