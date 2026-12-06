@@ -1,7 +1,8 @@
 import Image from "next/image";
-import Link from "next/link";
 import { Beerpong } from "@/components/beerpong";
+import { Bierwanderung } from "@/components/bierwanderung";
 import { NaechstesGt } from "@/components/naechstes-gt";
+import { SilvesterPlan } from "@/components/silvester-plan";
 import { Sieger } from "@/components/sieger";
 import { buttonVariants } from "@/components/ui/button";
 import { CHRONIK } from "@/lib/chronik";
@@ -31,8 +32,8 @@ export default function Home() {
             <h1 className="breit text-[clamp(44px,8vw,96px)]"><span className="whitespace-nowrap">Exclusive<span className="text-[#e30009]">.</span></span><br />e.V.</h1>
             <p className="mt-6 max-w-md text-lg text-white/75">Seit {ersteJahr} unterwegs, rund 30 Leute, drei Treffen im Jahr: im Mai zum Camping, im Herbst und an Silvester.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#silvester" className={buttonVariants()}>Zu Silvester 2026</a>
-              <Link href="/intern" className={buttonVariants({ variant: "outline" }) + " bg-white/10 text-white hover:bg-white/20"}>Mitgliederbereich</Link>
+              <a href="#beerpong" className={buttonVariants()}>Zum Beerpong-Turnier</a>
+              <a href="#plan" className={buttonVariants({ variant: "outline" }) + " bg-white/10 text-white hover:bg-white/20"}>Silvester-Plan</a>
             </div>
           </div>
           <NaechstesGt />
@@ -56,7 +57,7 @@ export default function Home() {
         <div className={`${huelle} grid gap-6 py-14 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-end`}>
           <div>
             <h2 id="silvester-titel" className="breit text-[clamp(36px,6vw,64px)]">Silvester 2026</h2>
-            <p className="mt-4 max-w-lg text-lg text-white/75">31.12.2026 bis 03.01.2027 im CVJM-Feriendorf Herbstein. Höhepunkt am 31.: das Beerpong-Turnier.</p>
+            <p className="mt-4 max-w-lg text-lg text-white/75">31.12.2026 bis 03.01.2027 im CVJM-Feriendorf Herbstein. Auslosung am Silvesterabend, Beerpong-Turnier am Neujahrstag, Bierwanderung am Samstag.</p>
           </div>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             {[["Anreise", "31.12., 11 Uhr"], ["Abreise", "03.01., 11 Uhr"], ["Unterkunft", "Familienhäuser und Tavernenhaus"], ["Jahreshauptversammlung", "01.01.2027, 16 Uhr"]].map(([a, b]) => (
@@ -65,9 +66,16 @@ export default function Home() {
           </dl>
         </div>
       </section>
+      <section id="plan" className={`${abschnitt} pb-0`} aria-label="Ablauf Silvester">
+        <SilvesterPlan />
+      </section>
       <section id="beerpong" className={`${abschnitt} pt-8`} aria-label="Beerpong-Turnier">
         <h2 className="breit mb-4 text-3xl">Beerpong</h2>
         <Beerpong />
+      </section>
+
+      <section id="wanderung" className={`${abschnitt} pt-0`} aria-label="Bierwanderung">
+        <Bierwanderung />
       </section>
 
       <section id="sieger" className="scroll-mt-16 bg-foreground/[.04]" aria-labelledby="sieger-titel">
