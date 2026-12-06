@@ -32,9 +32,8 @@ export function Sieger() {
   const [liste, setListe] = useState<Tables<"sieger">[]>([]);
   useEffect(() => { db.from("sieger").select("*").order("datum", { ascending: false }).then(({ data }) => setListe(data ?? [])); }, []);
 
-  const echt = turniere.filter((t) => !t.name.startsWith("TEST"));
   const name = (id: string | null) => teams.find((x) => x.id === id)?.name ?? "";
-  const ausTurnieren: Eintrag[] = echt.filter((t) => t.status === "fertig").flatMap((t) => {
+  const ausTurnieren: Eintrag[] = turniere.filter((t) => t.status === "fertig").flatMap((t) => {
     const ko = spiele.filter((s) => s.turnier_id === t.id && s.phase === "ko");
     const f = ko.sort((a, b) => b.runde - a.runde || b.position - a.position)[0];
     if (!f || f.becher_a === null || f.becher_b === null) return [];
