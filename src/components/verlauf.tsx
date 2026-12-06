@@ -61,9 +61,13 @@ export function Verlauf({ turnierId }: { turnierId: string }) {
                   <span className={e.text.includes("korrigiert") ? "font-semibold text-primary" : ""}>{e.text}</span>
                   {vorstand && (
                     <span className="flex gap-3 text-xs">
-                      <button type="button" className="text-muted underline underline-offset-2 hover:text-foreground" onClick={() => setBearbeiten({ id: e.id, text: e.text })}>Bearbeiten</button>
-                      <Bestaetigen titel="Eintrag löschen" frage="Der Eintrag verschwindet für alle aus dem Verlauf. Am Turnier selbst ändert sich nichts." aktion="Löschen" onBestaetigt={() => { aktion("loeschen", { id: e.id }); }}
-                        ausloeser={(auf) => <button type="button" onClick={auf} className="text-muted underline underline-offset-2 hover:text-foreground">Löschen</button>} />
+                      {!e.art || e.art === "status" ? <button type="button" className="text-muted underline underline-offset-2 hover:text-foreground" onClick={() => setBearbeiten({ id: e.id, text: e.text })}>Bearbeiten</button> : null}
+                      {e.art !== "auslosung" && (
+                        <Bestaetigen titel={e.art === "ergebnis" ? "Ergebnis zurücknehmen" : e.art === "name" ? "Namensänderung zurücknehmen" : "Eintrag löschen"}
+                          frage={e.art === "ergebnis" ? "Das Spiel bekommt wieder den Stand davor, Tabelle und Turnierbaum passen sich an. Ging es dadurch weiter, wird das rückgängig gemacht." : e.art === "name" ? "Das Team bekommt wieder seinen alten Namen." : "Der Eintrag verschwindet für alle aus dem Verlauf. Am Turnier ändert sich nichts."}
+                          aktion={e.art === "ergebnis" || e.art === "name" ? "Zurücknehmen" : "Löschen"} onBestaetigt={() => { aktion("loeschen", { id: e.id }); }}
+                          ausloeser={(auf) => <button type="button" onClick={auf} className="text-muted underline underline-offset-2 hover:text-foreground">{e.art === "ergebnis" || e.art === "name" ? "Zurücknehmen" : "Löschen"}</button>} />
+                      )}
                     </span>
                   )}
                 </span>
