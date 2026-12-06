@@ -66,7 +66,6 @@ export default function Intern() {
           {inhalt?.ok && <Bereich inhalt={inhalt} setMeldung={setMeldung} />}
           {inhalt?.ok && <Gruppenbilder admin={konto?.rolle === "admin"} />}
           {inhalt?.ok && <Galerie admin={konto?.rolle === "admin"} />}
-          {konto?.rolle === "admin" && konto.status === "aktiv" && <Card title="Verwaltung"><p className="text-muted">Mitglieder freischalten, „Aktuelles“ schreiben, Turniere löschen und Sieger pflegen findest du unter <Link className="font-semibold text-primary underline underline-offset-4" href="/verwaltung">Verwaltung</Link> im Menü oben rechts.</p></Card>}
         </>
       )}
     </div>
