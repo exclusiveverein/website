@@ -4,7 +4,6 @@ import { BeerpongTeaser } from "@/components/beerpong-teaser";
 import { Bierwanderung } from "@/components/bierwanderung";
 import { NaechstesGt } from "@/components/naechstes-gt";
 import { OrteKarte } from "@/components/orte-karte";
-import { Becherwurf } from "@/components/spiele/becherwurf";
 import { Fassanstich } from "@/components/spiele/fassanstich";
 import { SilvesterPlan } from "@/components/silvester-plan";
 import { Sieger } from "@/components/sieger";
@@ -83,22 +82,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="spiele" className={abschnitt} aria-labelledby="spiele-titel">
-        <h2 id="spiele-titel" className="breit text-3xl">Zum Aufwärmen</h2>
-        <p className="mt-2 max-w-prose text-muted">Zwei Minispiele für die Wartezeit zwischen den Partien. Der Rekord bleibt nur auf deinem Gerät.</p>
-        <div className="mt-8 grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:items-start">
-          <div className="kante bg-card p-5">
-            <h3 className="breit text-xl">Becherwurf</h3>
-            <p className="mb-4 mt-1 text-sm text-muted">Erst Richtung stoppen, dann Kraft. Alle zehn Becher mit möglichst wenigen Würfen.</p>
-            <Becherwurf />
-          </div>
-          <div className="kante bg-card p-5">
-            <h3 className="breit text-xl">Fass anstechen</h3>
-            <p className="mb-4 mt-1 text-sm text-muted">Im grünen Bereich zuschlagen. Jeder Treffer macht es schneller und enger.</p>
-            <Fassanstich />
-          </div>
-        </div>
-      </section>
 
       <section id="chronik" className={abschnitt} aria-labelledby="chronik-titel">
         <h2 id="chronik-titel" className="breit mb-8 text-3xl">Wo wir waren</h2>
@@ -120,10 +103,17 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="kontakt" className={abschnitt} aria-labelledby="kontakt-titel">
-        <h2 id="kontakt-titel" className="breit text-3xl">Kontakt</h2>
-        <p className="mt-4">Fragen, Mitgliedschaft oder Anträge zur Versammlung:</p>
-        <a className="mt-2 inline-block text-lg font-semibold text-primary underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a>
+      <section id="kontakt" className={`${abschnitt} grid gap-10 md:grid-cols-2 md:items-start`} aria-label="Kontakt">
+        <div>
+          <h2 className="breit text-3xl">Kontakt</h2>
+          <p className="mt-4">Fragen, Mitgliedschaft oder Anträge zur Versammlung:</p>
+          <a className="mt-2 inline-block text-lg font-semibold text-primary underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a>
+        </div>
+        <div className="kante bg-card p-5">
+          <h3 className="breit text-xl">Fass anstechen</h3>
+          <p className="mb-4 mt-1 text-sm text-muted">Im grünen Bereich zuschlagen. Jeder Treffer macht es schneller und enger.</p>
+          <Fassanstich />
+        </div>
       </section>
     </>
   );
