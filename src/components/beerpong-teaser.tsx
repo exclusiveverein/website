@@ -14,7 +14,7 @@ export function BeerpongTeaser() {
   const live = partien.filter((s) => s.becher_a === null && s.tisch).sort((a, b) => a.tisch! - b.tisch!);
   const finale = partien.filter((s) => s.phase === "ko").sort((a, b) => b.runde - a.runde || b.position - a.position)[0];
   const sieger = t?.status === "fertig" && finale ? name((finale.becher_a ?? 0) > (finale.becher_b ?? 0) ? finale.team_a : finale.team_b) : null;
-  const stand = !geladen ? "Lädt …" : !t ? "Ausgelost wird am 31.12. um 20 Uhr." : sieger ? `Sieger: ${sieger}` : `${meine.length} Teams · ${t.status === "gruppen" ? "Gruppenphase" : "K.-o.-Runde"} · ${gespielt} von ${partien.length} Spielen gespielt`;
+  const stand = !geladen ? "Lädt …" : !t ? "Noch nicht ausgelost." : sieger ? `Sieger: ${sieger}` : `${meine.length} Teams · ${t.status === "gruppen" ? "Gruppenphase" : "K.-o.-Runde"} · ${gespielt} von ${partien.length} Spielen gespielt`;
 
   return (
     <div className="kante brand grid gap-6 p-6 text-white md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-center md:p-8">
