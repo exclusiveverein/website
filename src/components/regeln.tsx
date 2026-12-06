@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 
 const ABLAUF = [
-  ["Aufbau", "Jedes Team stellt 10 Becher als Dreieck (4-3-2-1) an seine Tischkante, Spitze zur Mitte. Alle Becher sind mit Wasser gefüllt. Dazu ein Extrabecher Wasser pro Seite zum Abspülen der Bälle."],
+  ["Aufbau", "Jedes Team stellt 10 Becher als Dreieck (4-3-2-1) an seine Tischkante, Spitze zur Mitte. Alle Becher sind mit Wasser gefüllt."],
   ["Wer beginnt", "Ein Spieler pro Team wirft gleichzeitig mit Blickkontakt. Wer trifft, beginnt. Trifft keiner oder beide, wird wiederholt."],
   ["Werfen", "Pro Zug wirft jeder Spieler des Teams einmal. Bei einem Treffer kommt der Becher vom Tisch, und jeder im getroffenen Team trinkt einen Schluck aus seinem eigenen Getränk."],
   ["Gewinnen", "Wer zuerst alle 10 Becher des Gegners trifft, gewinnt. Ein Unentschieden gibt es nicht."],
@@ -11,7 +11,7 @@ const REGELN = [
   ["Ellbogen", "Der Ellbogen bleibt beim Wurf hinter der Tischkante. Sonst zählt der Treffer nicht und der Wurf ist weg."],
   ["Beide treffen", "Treffen beide Spieler eines Teams im selben Zug, gibt es die Bälle zurück und das Team wirft noch einmal."],
   ["Bounce", "Ein aufgesetzter Ball zählt zwei Becher (der getroffene plus einer nach Wahl des Werfers). Das verteidigende Team darf aufgesetzte Bälle abwehren."],
-  ["Gleicher Becher", "Treffen beide Spieler denselben Becher, zählt das drei Becher."],
+  ["Bombe", "Treffen beide Spieler im selben Zug denselben Becher, ist das eine Bombe: Der Becher und alle Becher, die ihn direkt berühren, kommen vom Tisch."],
   ["Umstellen", "Jedes Team darf zweimal pro Spiel seine Becher neu formieren lassen, nur zu Beginn des eigenen Zugs. Bei 6, 3 und 1 übrigen Bechern wird die Form automatisch nachgerückt."],
   ["Umgefallene Becher", "Wer einen eigenen Becher umstößt, verliert ihn. Er gilt als getroffen."],
   ["Nachwurf", "Verliert ein Team den letzten Becher, darf es sofort mit beiden Spielern nachwerfen. Treffen beide den Rest, geht es in die Verlängerung mit je drei Bechern."],
