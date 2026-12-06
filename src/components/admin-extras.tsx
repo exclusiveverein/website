@@ -25,6 +25,7 @@ export function AdminExtras({ setMeldung }: { setMeldung: (m: string) => void })
 
   return (
     <>
+      <Aktuelles setMeldung={setMeldung} />
       <Card title="Turniere verwalten">
         <p className="mb-2 text-sm text-muted">Auslosen und Ergebnisse geht ohne Anmeldung auf der Beerpong-Seite. Löschen nur hier. Turniere, deren Name mit „TEST“ beginnt, zählen nicht für die Sieger.</p>
         {!turniere.length ? <p className="text-muted">Noch keine Turniere.</p> : (
@@ -97,6 +98,28 @@ export function MitgliederVerwaltung({ ich, setMeldung }: { ich: string; setMeld
           </li>
         ))}
       </ul>
+    </Card>
+  );
+}
+
+/** Pinnwand-Text, den freigeschaltete Mitglieder oben im Mitgliederbereich als „Aktuelles“ sehen. */
+function Aktuelles({ setMeldung }: { setMeldung: (m: string) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const [gespeichert, setGespeichert] = useState(false);
+  useEffect(() => { db.rpc("mitglieder_inhalt").then(({ data }) => setText((data as { text?: string } | null)?.text ?? "")); }, []);
+  return (
+    <Card title="Aktuelles für Mitglieder">
+      <p className="mb-3 text-sm text-muted">Kurze Hinweise, die alle freigeschalteten Mitglieder im Mitgliederbereich sehen, zum Beispiel Fristen oder Packlisten. Leer lassen, dann erscheint nichts.</p>
+      {text === null ? <p className="text-muted">Lädt …</p> : (
+        <form onSubmit={async (e) => {
+          e.preventDefault();
+          const r = (await db.rpc("mitglieder_text_speichern", { neu: text })).data as Antwort | null;
+          if (r?.ok) { setMeldung(""); setGespeichert(true); setTimeout(() => setGespeichert(false), 2500); } else setMeldung(r?.fehler ?? "Verbindungsfehler");
+        }}>
+          <textarea aria-label="Aktuelles für Mitglieder" placeholder="z. B. Bettwäsche bis 24.12. beim CVJM melden" className="min-h-40 w-full border-b-2 border-border bg-foreground/[.04] p-3 outline-none focus:border-primary" value={text} onChange={(e) => setText(e.target.value)} />
+          <div className="mt-3 flex items-center gap-3"><Button>Speichern</Button>{gespeichert && <span role="status" className="text-sm font-semibold">Gespeichert</span>}</div>
+        </form>
+      )}
     </Card>
   );
 }
