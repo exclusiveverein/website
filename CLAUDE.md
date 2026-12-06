@@ -15,10 +15,14 @@ Next.js 16 (App Router, statischer Export), TypeScript strict, Tailwind 4, shadc
 - Vereinsprojekt strikt privat halten, nichts aus beruflichen Projekten übernehmen.
 
 ## Aufbau
-- One-Pager (`src/app/page.tsx`): Termine, Silvester 2026 als ein schwarzer Bereich mit Ablaufplan, Beerpong-Kurzstand (Link auf `/beerpong`, eigene Seite mit Turnier) und Bierwanderung (Kunstkarte, nicht maßstabsgetreu), Ewige Sieger, Chronik (`src/lib/chronik.ts`), Über uns, Kontakt. Dazu `/intern` (Mitglieder) und `/impressum`. Kopfleiste: Logo führt zur Startseite, rechts immer der Reiter „Mitglieder“, angemeldet zusätzlich Profilkreis mit Menü (Mitgliederbereich, Verwaltung für Admins, Abmelden). `/verwaltung`: Mitglieder, Turniere, Sieger, nur Admins. `/turnier` leitet auf `/beerpong` um.
+- One-Pager (`src/app/page.tsx`): Termine, Silvester 2026 als ein schwarzer Bereich mit Ablaufplan, Beerpong-Kurzstand (Link auf `/beerpong`, eigene Seite mit Turnier) und Bierwanderung (Kunstkarte, nicht maßstabsgetreu), Ewige Sieger, Chronik (`src/lib/chronik.ts`), Über uns, Kontakt. Dazu `/intern` (Mitglieder) und `/impressum`. Kopfleiste: Logo führt zur Startseite, rechts immer der Reiter „Mitgliederbereich“, angemeldet zusätzlich Profilkreis mit Menü (Verwaltung für Admins, Abmelden). `/verwaltung`: Mitglieder, Turniere, Sieger, nur Admins. `/turnier` leitet auf `/beerpong` um.
 - Chronik als Deutschlandkarte (`src/components/orte-karte.tsx`, Umriss in `src/lib/deutschland.ts`, Koordinaten in `LAGE` in `src/lib/chronik.ts`; `null` = Lage unbekannt). Minispiele in `src/components/spiele/` (Fass anstechen auf der Startseite bei Kontakt, Becherwurf auf `/beerpong` und auf der 404-Seite), Easter Eggs in `src/components/easter-eggs.tsx` (Konami-Code, Wörter prost/flunky, 5× Logo).
 - Datenschutzerklärung in `src/components/datenschutz.tsx` (auf `/impressum`). Neue Dienste oder Datenflüsse dort ergänzen. Seitennavigation `src/components/seiten-nav.tsx` (Handy: Leiste unter der Kopfzeile, Desktop: Rauten rechts); Abschnitte als `Band` mit Trennlinie und abwechselndem Hintergrund.
 - Spotify lädt direkt mit Hinweis auf Datenübertragung und Cookies (bewusste Entscheidung des Vereins, keine Einwilligungsabfrage).
+- Fotos (Galerie und Gruppenbilder) haben Titel (Admins), Reaktionen und Kommentare: Tabellen `privat.foto_*`, RPCs `fotos_uebersicht`, `foto_details`, `foto_aktion` (beim Verschieben `umziehen`, beim Löschen `aufraeumen` aufrufen). Seitenleiste über Prop `seite` von `ZoomBild`.
+- Interner Chat (`src/components/chat.tsx`): Tabelle `privat.chat`, RPCs `chat_laden`, `chat_senden`, `chat_loeschen`; live per Trigger `realtime.send` auf privaten Kanal `mitglieder-chat` (nur lesen für Mitglieder).
+- TeamSpeak-Zugang nur in `privat.config.teamspeak`, kommt über `mitglieder_inhalt`. Nie ins Repo schreiben.
+- Ewige Sieger: Admin wählt Treffen aus der Chronik, Spiel und Turnierform (`modus` gruppe/solo).
 - Jede Änderung am Turnier schreibt `offen()` in `public.verlauf` (öffentlich lesbar).
 
 ## Design

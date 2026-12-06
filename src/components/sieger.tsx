@@ -4,7 +4,8 @@ import { db } from "@/lib/supabase";
 import type { Tables } from "@/lib/database.types";
 import { useTurniere } from "@/lib/use-turniere";
 
-type Eintrag = { key: string; datum: string; treffen: string; sieger: string };
+type Eintrag = { key: string; datum: string; treffen: string; sieger: string; modus?: string | null };
+const MODUS: Record<string, string> = { gruppe: "Gruppenturnier", solo: "Soloturnier" };
 const jahr = (d: string) => new Date(d).getFullYear();
 
 function Liste({ titel, eintraege, leer }: { titel: string; eintraege: Eintrag[]; leer: string }) {
@@ -16,7 +17,7 @@ function Liste({ titel, eintraege, leer }: { titel: string; eintraege: Eintrag[]
           {eintraege.map((e, i) => (
             <li key={e.key} className="grid grid-cols-[3.5rem_1fr] items-baseline gap-3 border-t border-border py-2.5">
               <span className="breit tabular-nums text-primary">{jahr(e.datum)}</span>
-              <span><b className={i === 0 ? "text-lg" : ""}>{e.sieger}</b>{e.treffen && <small className="block text-muted">{e.treffen}</small>}</span>
+              <span><b className={i === 0 ? "text-lg" : ""}>{e.sieger}</b>{(e.treffen || e.modus) && <small className="block text-muted">{[e.modus && MODUS[e.modus], e.treffen].filter(Boolean).join(", ")}</small>}</span>
             </li>
           ))}
         </ol>
@@ -41,7 +42,7 @@ export function Sieger() {
     const leute = [team?.spieler1, team?.spieler2].filter(Boolean).join(" & ");
     return [{ key: t.id, datum: t.created_at, treffen: t.name, sieger: team && team.name !== leute ? `${team.name} (${leute})` : name(team?.id ?? null) }];
   });
-  const art = (w: string) => liste.filter((s) => s.wettbewerb.toLowerCase() === w).map((s) => ({ key: s.id, datum: s.datum, treffen: s.treffen, sieger: s.sieger }));
+  const art = (w: string) => liste.filter((s) => s.wettbewerb.toLowerCase() === w).map((s) => ({ key: s.id, datum: s.datum, treffen: s.treffen, sieger: s.sieger, modus: s.modus }));
   const beerpong = [...ausTurnieren, ...art("beerpong")].sort((a, b) => b.datum.localeCompare(a.datum));
 
   return (

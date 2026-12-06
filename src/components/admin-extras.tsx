@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Input, inputClass } from "@/components/ui/input";
+import { CHRONIK, ZEITEN } from "@/lib/chronik";
 import { db } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import type { Tables } from "@/lib/database.types";
@@ -11,6 +12,13 @@ import type { Tables } from "@/lib/database.types";
 type Mitglied = { id: string; name: string; email: string; status: string; rolle: string; seit: string };
 type Antwort = { ok: boolean; fehler?: string; liste?: Mitglied[] };
 const datum = (d: string) => new Date(d).toLocaleDateString("de-DE");
+const MONAT: Record<string, string> = { Mai: "05-20", Herbst: "09-25", Silvester: "12-31" };
+/** Alle Treffen aus der Chronik bis heute, neueste zuerst. */
+const TREFFEN = CHRONIK.filter((c) => c.jahr <= new Date().getFullYear()).flatMap((c) => c.orte.map((ort, i) => {
+  const zeit = ZEITEN[c.jahr]?.[i];
+  return { key: `${c.jahr}-${i + 1}`, label: `${c.jahr} · ${zeit ? `${zeit}, ` : ""}${ort}`, text: zeit ? `${zeit} ${ort}` : ort,
+    datum: `${c.jahr}-${zeit ? MONAT[zeit] : `${String(2 + i * 3).padStart(2, "0")}-01`}` };
+}).reverse());
 
 /** Fuer Admins: Turniere loeschen und ewige Sieger pflegen. */
 export function AdminExtras({ setMeldung }: { setMeldung: (m: string) => void }) {
@@ -42,22 +50,36 @@ export function AdminExtras({ setMeldung }: { setMeldung: (m: string) => void })
         )}
       </Card>
       <Card title="Ewige Sieger pflegen">
-        <form className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" onSubmit={async (e) => {
+        <p className="mb-3 text-sm text-muted">Treffen wählen, dann Spiel und Turnierform, dann die Sieger eintragen.</p>
+        <form className="grid gap-2 sm:grid-cols-3" onSubmit={async (e) => {
           e.preventDefault();
           const f = e.currentTarget;
-          if (pruefen((await db.rpc("sieger_setzen", { d: Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, String(v)])) })).data as Antwort | null)) f.reset();
+          const w = Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, String(v)]));
+          const gt = TREFFEN.find((t) => t.key === w.treffen);
+          if (!gt) return setMeldung("Bitte ein Treffen wählen");
+          if (pruefen((await db.rpc("sieger_setzen", { d: { wettbewerb: w.wettbewerb, modus: w.modus, sieger: w.sieger, treffen: gt.text, datum: gt.datum } })).data as Antwort | null)) f.reset();
         }}>
-          <Input name="wettbewerb" list="wettbewerbe" placeholder="Wettbewerb, z. B. Flunkyball" required maxLength={40} />
-          <datalist id="wettbewerbe"><option value="Flunkyball" /><option value="Beerpong" /></datalist>
-          <Input name="datum" type="date" aria-label="Datum" required />
-          <Input name="treffen" placeholder="Treffen, z. B. Camping Dörpen" maxLength={60} />
-          <Input name="sieger" placeholder="Sieger (Name oder Team)" required maxLength={80} />
+          <label className="grid gap-1 text-sm sm:col-span-3"><span className="font-semibold">Treffen</span>
+            <select name="treffen" required defaultValue="" className={cn(inputClass, "w-full")}>
+              <option value="" disabled>Treffen wählen</option>
+              {TREFFEN.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm"><span className="font-semibold">Spiel</span>
+            <select name="wettbewerb" required defaultValue="Flunkyball" className={cn(inputClass, "w-full")}><option>Flunkyball</option><option>Beerpong</option></select>
+          </label>
+          <label className="grid gap-1 text-sm"><span className="font-semibold">Turnierform</span>
+            <select name="modus" required defaultValue="gruppe" className={cn(inputClass, "w-full")}><option value="gruppe">Gruppenturnier</option><option value="solo">Soloturnier</option></select>
+          </label>
+          <label className="grid gap-1 text-sm"><span className="font-semibold">Sieger</span>
+            <Input name="sieger" placeholder="z. B. Max & Moritz" required maxLength={80} />
+          </label>
           <Button className="justify-self-start">Sieger eintragen</Button>
         </form>
         <ul className="mt-4">
           {sieger.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-2">
-              <span><b>{s.sieger}</b> <small className="block text-muted">{s.wettbewerb} · {datum(s.datum)}{s.treffen ? ` · ${s.treffen}` : ""}</small></span>
+              <span><b>{s.sieger}</b> <small className="block text-muted">{s.wettbewerb}{s.modus ? ` (${s.modus === "gruppe" ? "Gruppenturnier" : "Soloturnier"})` : ""} · {datum(s.datum)}{s.treffen ? ` · ${s.treffen}` : ""}</small></span>
               <Bestaetigen titel="Eintrag löschen" frage={`${s.sieger} (${s.wettbewerb}, ${datum(s.datum)}) aus der Siegerliste entfernen?`} aktion="Löschen"
                 onBestaetigt={async () => pruefen((await db.rpc("sieger_setzen", { d: { loeschen: s.id } })).data as Antwort | null)}
                 ausloeser={(auf) => <Button size="sm" variant="outline" onClick={auf}>Löschen</Button>} />
