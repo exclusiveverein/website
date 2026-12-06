@@ -24,5 +24,6 @@ Next.js 16 (App Router, statischer Export), TypeScript strict, Tailwind 4, shadc
 - Schwarz, Weiß, Rot `#d40000`, Verlauf `#7a0006` → `#e30009`; Hell- und Dunkelmodus gleichwertig prüfen.
 - Schrift Archivo (selbst gehostet über `@fontsource-variable/archivo`), Überschriften mit Klasse `breit` (wdth 125, 800).
 - Form: abgeschrägte Ecken wie die Diagonalen im Logo (Klasse `kante`, klein `kante-s`), keine runden Karten.
+- Fotos im Vollbild immer über `components/ui/zoom-bild.tsx` (Zoom per Tippen, Pinch, Mausrad, +/-).
 - Bestätigungen über `components/ui/bestaetigen.tsx`, nie `confirm()`/`prompt()`. Laden, leere Zustände und Fehler gestalten.
 - Zahlen in Tabellen rechtsbündig mit `tabular-nums`.

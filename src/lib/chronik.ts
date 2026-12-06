@@ -38,3 +38,12 @@ export const LAGE: Record<string, [number, number] | null> = {
   Bernsdorf: null,
   Weserschleife: null,
 };
+
+// Zeitpunkt der Treffen je Jahr, in derselben Reihenfolge wie CHRONIK. Nur wo bekannt.
+export const ZEITEN: Record<number, string[]> = {
+  2027: ["Mai", "Herbst", "Silvester"],
+  2026: ["Mai", "Herbst", "Silvester"],
+  2025: ["Mai", "Herbst", "Silvester"],
+  2024: ["Mai", "Herbst", "Silvester"],
+  2023: ["Mai", "Herbst", "Silvester"],
+};
