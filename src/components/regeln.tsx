@@ -17,7 +17,7 @@ const REGELN = [
   ["Nachwurf", "Verliert ein Team den letzten Becher, darf es sofort mit beiden Spielern nachwerfen. Treffen beide den Rest, geht es in die Verlängerung mit je drei Bechern."],
   ["Eigenes Getränk", "In den Bechern ist nur Wasser. Getrunken wird aus dem eigenen Getränk, egal ob Bier, Mische oder Limo. Ein Schluck heißt ein angemessener Schluck, nicht nippen. Am Ende des Spiels muss das Getränk leer sein."],
   ["Aufholen", "Der Verlierer holt für jeden Becher, der auf der Gewinnerseite noch steht, einen Schluck nach, und zwar aus einem neuen Getränk."],
-  ["Ohne Alkohol", "Wer nichts Alkoholisches trinkt, spielt ganz normal mit. Ab seinem 6. Schluck im Spiel wirft er dafür mit der schwachen Hand."],
+  ["Ohne Alkohol", "Wer nichts Alkoholisches trinkt, spielt ganz normal mit. Ab seinem 4. Schluck im Spiel wirft er dafür mit der schwachen Hand."],
   ["Streitfall", "Die Turnierleitung entscheidet sofort. Danach wird weitergespielt."],
 ];
 
@@ -37,20 +37,18 @@ export function Regeln() {
         </Card>
         <Card title="Wertung">
           <h3 className="font-semibold">Ergebnis eintragen</h3>
-          <p className="mt-1">Eingetragen wird, wie viele Becher jedes Team <b>getroffen</b> hat. Endet ein Spiel regulär, hat der Sieger also 10. Ein Unentschieden lässt die Seite nicht zu.</p>
+          <p className="mt-1">Eingetragen werden der Sieger und die <b>Restbecher</b>: wie viele Becher auf der Seite des Siegers noch stehen, also was der Verlierer nicht getroffen hat. Ein Unentschieden gibt es nicht.</p>
           <h3 className="mt-4 font-semibold">Gruppenphase</h3>
           <p className="mt-1">Jeder spielt einmal gegen jeden in seiner Gruppe. Es gibt keine Punkte, gezählt werden Siege. Die Tabelle ordnet nach:</p>
           <ol className="mt-2 grid gap-1 pl-5 [list-style:decimal]">
             <li>Anzahl Siege</li>
-            <li>Becherdifferenz (getroffene minus kassierte Becher)</li>
+            <li>Restbecher-Bilanz: bei Siegen gutgeschrieben, bei Niederlagen abgezogen</li>
             <li>Getroffene Becher insgesamt</li>
             <li>Los, falls immer noch alles gleich ist</li>
           </ol>
-          <p className="mt-2 text-muted">Beispiel: Ein 10 : 4 bringt einen Sieg und +6 Becherdifferenz, für den Gegner −6.</p>
+          <p className="mt-2 text-muted">Beispiel: Gewinnt ein Team mit 6 Restbechern, bekommt es +6, der Gegner −6.</p>
           <h3 className="mt-4 font-semibold">K.-o.-Runde</h3>
           <p className="mt-1">Die Besten jeder Gruppe kommen weiter (in der Tabelle markiert). Bei mehreren Gruppen trifft ein Gruppenerster auf einen Zweiten einer anderen Gruppe, bei einer Gruppe spielt 1 gegen 4 und 2 gegen 3. Der Turnierbaum entsteht automatisch nach dem letzten Gruppenspiel. Wer gewinnt, kommt weiter. Die Verlierer der Halbfinals spielen um Platz 3.</p>
-          <h3 className="mt-4 font-semibold">Ewige Bestenliste</h3>
-          <p className="mt-1">Zählt pro Person über alle Turniere: Siege, dann Becherdifferenz. Turniere, deren Name mit „TEST“ beginnt, zählen nicht.</p>
         </Card>
       </div>
       <Card title="Hausregeln">
