@@ -26,3 +26,4 @@ body{background:var(--background);color:var(--foreground);overflow-wrap:anywhere
 .eg-schaum{animation:eg-schaum 6s ease-in-out forwards;overflow:hidden}
 @keyframes eg-dreh{to{transform:rotate(360deg)}}
 .eg-dreh body{animation:eg-dreh 1.2s ease-in-out}
+@keyframes rein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
