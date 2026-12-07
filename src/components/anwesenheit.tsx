@@ -19,7 +19,8 @@ export function Anwesenheit() {
   const gt = naechstesGt();
   const termin = TERMINE.find((t) => t.gt === gt);
   const tage: Date[] = [];
-  if (termin) for (let d = new Date(termin.start); d <= termin.ende; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) tage.push(d);
+  // Ohne Abreisetag: nur die Tage, an denen man vor Ort ist
+  if (termin) for (let d = new Date(termin.start); d < termin.ende; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) tage.push(d);
 
   const [liste, setListe] = useState<Person[] | null>(null);
   const [neu, setNeu] = useState("");
