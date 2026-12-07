@@ -11,7 +11,8 @@ import { Input, inputClass } from "@/components/ui/input";
 import { format, gruppenName, teamsAusToepfen, vorschauBaum } from "@/lib/format";
 import type { Spiel, Team, Turnier } from "@/lib/supabase";
 import { gruppenTabelle, SPIELNAME, spielFuerGt, type Spielart } from "@/lib/turnier";
-import { gtListe, naechstesGt } from "@/lib/termine";
+import { gtListe, naechstesGt, TERMINE } from "@/lib/termine";
+import { useKonto } from "@/lib/use-konto";
 import { db } from "@/lib/supabase";
 import { useTurniere } from "@/lib/use-turniere";
 import { cn } from "@/lib/utils";
@@ -133,6 +134,30 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
   const [sicher, setSicher] = useState(false);
 
   const t1 = zerlege(topf1), t2 = zerlege(topf2);
+
+  // Abgleich mit der Anwesenheitsliste (nur für angemeldete Mitglieder lesbar): Turniertag ist der zweite Tag des Treffens
+  const { aktiv } = useKonto();
+  const termin = TERMINE.find((x) => x.gt === gt);
+  const turniertag = termin ? new Date(termin.start.getFullYear(), termin.start.getMonth(), termin.start.getDate() + 1) : null;
+  const tagIso = turniertag ? `${turniertag.getFullYear()}-${String(turniertag.getMonth() + 1).padStart(2, "0")}-${String(turniertag.getDate()).padStart(2, "0")}` : "";
+  const [dabei, setDabei] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!aktiv || !tagIso) { const t = setTimeout(() => setDabei(null), 0); return () => clearTimeout(t); }
+    let aus = false;
+    db.rpc("anwesenheit_laden", { gt }).then(({ data }) => {
+      const r = data as { ok: boolean; liste?: { name: string; tage: string[] }[] } | null;
+      if (!aus) setDabei(r?.ok ? (r.liste ?? []).filter((p) => p.tage.includes(tagIso)).map((p) => p.name) : null);
+    });
+    return () => { aus = true; };
+  }, [aktiv, gt, tagIso]);
+  const imTopf = new Set([...t1, ...t2].map((n) => n.toLowerCase()));
+  const fehlen = (dabei ?? []).filter((n) => !imTopf.has(n.toLowerCase()));
+  const zuviel = dabei ? [...t1, ...t2].filter((n) => !dabei.some((d) => d.toLowerCase() === n.toLowerCase())) : [];
+  function fehlendeRein() {
+    const a = [...t1], b = [...t2];
+    for (const n of fehlen) (b.length < a.length ? b : a).push(n);
+    setTopf1(a.join("\n")); setTopf2(b.join("\n")); setSicher(false);
+  }
   const anzahl = teamsAusToepfen(t1.length, t2.length);
   const f = format(anzahl);
   const gueltig = t1.length > 0 && t2.length > 0 && t1.length + t2.length >= 4 && t1.length + t2.length <= 32;
@@ -188,6 +213,22 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Button variant="outline" type="button" disabled={t1.length + t2.length < 2} onClick={verteilen}>Zufällig auf Töpfe verteilen</Button>
+      </div>
+      <div className={cn("kante kante-s mt-3 p-3 text-sm", dabei && (fehlen.length || zuviel.length) ? "border-l-4 border-primary bg-primary/[.06]" : "bg-foreground/[.04]")} aria-live="polite">
+        {!aktiv ? <span className="text-muted">Mit Anmeldung im Mitgliederbereich gleicht die Seite die Töpfe mit der Anwesenheitsliste ab.</span>
+          : dabei === null ? <span className="text-muted">Anwesenheitsliste wird geladen …</span>
+          : !dabei.length ? <span className="text-muted">Auf der Anwesenheitsliste steht für {turniertag?.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })} noch niemand.</span>
+          : !fehlen.length && !zuviel.length ? <span><b>Alles vollständig:</b> Alle {dabei.length} von der Anwesenheitsliste ({turniertag?.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })}) sind in den Töpfen.</span>
+          : (
+            <div className="grid gap-2">
+              <b>Abgleich mit der Anwesenheitsliste ({turniertag?.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })}, {dabei.length} da)</b>
+              {fehlen.length > 0 && (
+                <span className="flex flex-wrap items-center gap-2">Fehlen in den Töpfen: <b>{fehlen.join(", ")}</b>
+                  <Button size="sm" type="button" onClick={fehlendeRein}>Hinzufügen</Button></span>
+              )}
+              {zuviel.length > 0 && <span>Im Topf, aber an dem Tag nicht auf der Liste: <b>{zuviel.join(", ")}</b></span>}
+            </div>
+          )}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <select aria-label={`${feld}e`} value={tische} onChange={(e) => setTische(Number(e.target.value))} className={inputClass}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} {feld}{n > 1 ? (art === "flunkyball" ? "er" : "e") : ""}</option>)}</select>
