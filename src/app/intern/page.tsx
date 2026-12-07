@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Galerie } from "@/components/galerie";
+import { Anwesenheit } from "@/components/anwesenheit";
 import { Gruppenbilder } from "@/components/gruppenbilder";
 import { Sprueche } from "@/components/sprueche";
 import { Button } from "@/components/ui/button";
@@ -66,6 +67,7 @@ export default function Intern() {
           {konto?.status === "wartend" && <Wartend neuLaden={laden} setMeldung={setMeldung} />}
           {konto?.status === "gesperrt" && <Card title="Kein Zugang">Dieses Konto ist gesperrt. Bitte wende dich an den Vorstand.</Card>}
           {inhalt?.ok && <Bereich inhalt={inhalt} setMeldung={setMeldung} />}
+          {inhalt?.ok && <Anwesenheit />}
           {inhalt?.ok && <Sprueche admin={konto?.rolle === "admin" && !alsMitglied} />}
           {inhalt?.ok && <Gruppenbilder admin={konto?.rolle === "admin" && !alsMitglied} />}
           {inhalt?.ok && <Galerie admin={konto?.rolle === "admin" && !alsMitglied} />}

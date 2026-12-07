@@ -25,6 +25,8 @@ export type Database = {
       verlauf_aktion: { Args: { was: string; d: Json }; Returns: Json };
       wartende_anzahl: { Args: Record<string, never>; Returns: number };
       topf_entwurf_speichern: { Args: { gt: string; spiel: string; topf1: string[]; topf2: string[]; getrennt?: string[] }; Returns: Json };
+      anwesenheit_laden: { Args: { gt: string }; Returns: Json };
+      anwesenheit_aktion: { Args: { was: string; d: Json }; Returns: Json };
       sieger_setzen: { Args: { d: Json }; Returns: Json };
       turnier_loeschen: { Args: { id: string }; Returns: Json };
       aktion: { Args: { d?: Json; pin: string; was: string }; Returns: Json };
