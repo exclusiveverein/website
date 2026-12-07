@@ -9,10 +9,10 @@ type Eintrag = { key: string; datum: string; treffen: string; sieger: string; mo
 const MODUS: Record<string, string> = { gruppe: "Gruppenturnier", solo: "Soloturnier" };
 const jahr = (d: string) => new Date(d).getFullYear();
 
-/** Personen eines Sieger-Eintrags: „Team (A & B)“ oder „A & B“ oder „A“. */
+/** Personen eines Sieger-Eintrags: „Team (A & B)“, „A & B“, „A, B“ oder „A“. Groß- und Kleinschreibung zählt nicht, „Marc1“ und „Marc2“ bleiben verschieden. */
 function personen(sieger: string) {
   const klammer = sieger.match(/\(([^)]*)\)\s*$/);
-  return (klammer ? klammer[1] : sieger).split("&").map((x) => x.trim()).filter(Boolean);
+  return (klammer ? klammer[1] : sieger).split(/[&,]/).map((x) => x.trim()).filter(Boolean);
 }
 
 type Zeile = { name: string; flunkyball: number; beerpong: number; gesamt: number };
@@ -35,7 +35,7 @@ function Rangliste({ flunkyball, beerpong }: { flunkyball: Eintrag[]; beerpong: 
   return (
     <div className="kante bg-card p-5 md:col-span-2">
       <h3 className="breit text-2xl">Rangliste</h3>
-      <p className="mt-1 text-sm text-muted">Wie oft jemand gewonnen hat. Bei Teams zählt jeder Name, der mit „&“ getrennt ist.</p>
+      <p className="mt-1 text-sm text-muted">Wie oft jemand gewonnen hat. Bei Teams zählt jeder Name, getrennt mit „&“ oder Komma.</p>
       <table className="mt-4 w-full text-left">
         <thead className="text-xs text-muted">
           <tr><th className="w-10 py-1 font-semibold">#</th><th className="py-1 font-semibold">Name</th><th className="py-1 text-right font-semibold">Flunkyball</th><th className="py-1 text-right font-semibold">Beerpong</th><th className="py-1 pl-3 text-right font-semibold">Gesamt</th></tr>
