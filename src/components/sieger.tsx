@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { db } from "@/lib/supabase";
 import type { Tables } from "@/lib/database.types";
 import { useTurniere } from "@/lib/use-turniere";
@@ -7,6 +8,54 @@ import { useTurniere } from "@/lib/use-turniere";
 type Eintrag = { key: string; datum: string; treffen: string; sieger: string; modus?: string | null; spiel?: string };
 const MODUS: Record<string, string> = { gruppe: "Gruppenturnier", solo: "Soloturnier" };
 const jahr = (d: string) => new Date(d).getFullYear();
+
+/** Personen eines Sieger-Eintrags: „Team (A & B)“ oder „A & B“ oder „A“. */
+function personen(sieger: string) {
+  const klammer = sieger.match(/\(([^)]*)\)\s*$/);
+  return (klammer ? klammer[1] : sieger).split("&").map((x) => x.trim()).filter(Boolean);
+}
+
+type Zeile = { name: string; flunkyball: number; beerpong: number; gesamt: number };
+
+/** Rangliste aller Sieger über beide Spiele, gleiche Anzahl teilt sich den Platz. */
+function Rangliste({ flunkyball, beerpong }: { flunkyball: Eintrag[]; beerpong: Eintrag[] }) {
+  const [alle, setAlle] = useState(false);
+  const zaehler = new Map<string, Zeile>();
+  for (const [spiel, liste] of [["flunkyball", flunkyball], ["beerpong", beerpong]] as const) {
+    for (const e of liste) for (const n of personen(e.sieger)) {
+      const k = n.toLowerCase();
+      const z = zaehler.get(k) ?? { name: n, flunkyball: 0, beerpong: 0, gesamt: 0 };
+      z[spiel]++; z.gesamt++; zaehler.set(k, z);
+    }
+  }
+  const zeilen = [...zaehler.values()].sort((a, b) => b.gesamt - a.gesamt || b.flunkyball - a.flunkyball || a.name.localeCompare(b.name, "de"));
+  if (!zeilen.length) return null;
+  const platz = (i: number) => zeilen.findIndex((z) => z.gesamt === zeilen[i].gesamt) + 1;
+  const sichtbar = alle ? zeilen : zeilen.slice(0, 10);
+  return (
+    <div className="kante bg-card p-5 md:col-span-2">
+      <h3 className="breit text-2xl">Rangliste</h3>
+      <p className="mt-1 text-sm text-muted">Wie oft jemand gewonnen hat. Bei Teams zählt jeder Name, der mit „&“ getrennt ist.</p>
+      <table className="mt-4 w-full text-left">
+        <thead className="text-xs text-muted">
+          <tr><th className="w-10 py-1 font-semibold">#</th><th className="py-1 font-semibold">Name</th><th className="py-1 text-right font-semibold">Flunkyball</th><th className="py-1 text-right font-semibold">Beerpong</th><th className="py-1 pl-3 text-right font-semibold">Gesamt</th></tr>
+        </thead>
+        <tbody>
+          {sichtbar.map((z, i) => (
+            <tr key={z.name} className="border-t border-border">
+              <td className="breit py-2 tabular-nums text-primary">{platz(i)}</td>
+              <td className={i < 3 ? "py-2 font-bold" : "py-2"}>{z.name}</td>
+              <td className="py-2 text-right tabular-nums">{z.flunkyball || "–"}</td>
+              <td className="py-2 text-right tabular-nums">{z.beerpong || "–"}</td>
+              <td className="breit py-2 pl-3 text-right tabular-nums">{z.gesamt}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {zeilen.length > 10 && <Button size="sm" variant="outline" className="mt-3" onClick={() => setAlle(!alle)}>{alle ? "Weniger zeigen" : `Alle ${zeilen.length} zeigen`}</Button>}
+    </div>
+  );
+}
 
 function Liste({ titel, eintraege, leer }: { titel: string; eintraege: Eintrag[]; leer: string }) {
   return (
@@ -49,6 +98,7 @@ export function Sieger() {
     <div className="grid gap-4 md:grid-cols-2">
       <Liste titel="Flunkyball" eintraege={flunkyball} leer="Noch keine Sieger eingetragen." />
       <Liste titel="Beerpong" eintraege={beerpong} leer="Silvester 2026 ist unser erstes Beerpong-Turnier überhaupt. Am 01.01.2027 wird hier der erste Titel eingetragen." />
+      <Rangliste flunkyball={flunkyball} beerpong={beerpong} />
     </div>
   );
 }
