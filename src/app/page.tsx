@@ -9,6 +9,7 @@ import { Merch } from "@/components/merch";
 import { ZumTurnierKnopf } from "@/components/zum-turnier-knopf";
 import { SpieleRegeln } from "@/components/spiele-regeln";
 import { SilvesterPlan } from "@/components/silvester-plan";
+import { Jahreshauptversammlung } from "@/components/jahreshauptversammlung";
 import { Sieger } from "@/components/sieger";
 import { buttonVariants } from "@/components/ui/button";
 import { CHRONIK } from "@/lib/chronik";
@@ -71,6 +72,7 @@ export default function Home() {
         <div id="plan" className={`${huelle} relative grid scroll-mt-28 gap-6 pb-14 lg:scroll-mt-20`}>
           <SilvesterPlan />
           <div id="beerpong" className="scroll-mt-28 lg:scroll-mt-20"><BeerpongTeaser /></div>
+          <div id="jhv" className="scroll-mt-28 lg:scroll-mt-20"><Jahreshauptversammlung /></div>
           <div id="wanderung" className="scroll-mt-28 lg:scroll-mt-20"><Bierwanderung /></div>
         </div>
       </section>
