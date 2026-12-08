@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnsichtLeiste } from "@/components/ansicht-leiste";
 import { ChatFenster } from "@/components/chat";
+import { Zugang } from "@/components/zugang";
 import { EasterEggs } from "@/components/easter-eggs";
 import { Navigation } from "@/components/navigation";
 import { Online } from "@/components/online";
@@ -36,7 +37,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="brand h-[3px]" />
           <AnsichtLeiste />
         </header>
-        <main className="flex-1">{children}</main>
+        <main className="flex-1"><Zugang>{children}</Zugang></main>
         <Playlist />
         <EasterEggs />
         <ChatFenster />
@@ -46,8 +47,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <span className="flex flex-wrap gap-5">
               <a className="hover:text-white" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a>
               <a className="hover:text-white" href="https://www.instagram.com/exclusivepunkt" target="_blank" rel="noopener noreferrer">Instagram</a>
-              <Link className="hover:text-white" href="/impressum">Impressum &amp; Datenschutz</Link>
-              <a className="hover:text-white" href="https://github.com/exclusiveverein/website" target="_blank" rel="noopener noreferrer">GitHub</a>
+              <Link className="hover:text-white" href="/datenschutz">Datenschutz</Link>
             </span>
           </div>
         </footer>
