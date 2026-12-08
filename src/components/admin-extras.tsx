@@ -14,7 +14,7 @@ type Antwort = { ok: boolean; fehler?: string; liste?: Mitglied[] };
 const datum = (d: string) => new Date(d).toLocaleDateString("de-DE");
 const MONAT: Record<string, string> = { Mai: "05-20", Herbst: "09-25", Silvester: "12-31" };
 /** Alle Treffen aus der Chronik bis heute, neueste zuerst. */
-const TREFFEN = CHRONIK.filter((c) => c.jahr <= new Date().getFullYear()).flatMap((c) => c.orte.map((ort, i) => {
+const treffen = () => CHRONIK.filter((c) => c.jahr <= new Date().getFullYear()).flatMap((c) => c.orte.map((ort, i) => {
   const zeit = ZEITEN[c.jahr]?.[i];
   return { key: `${c.jahr}-${i + 1}`, label: `${c.jahr} · ${zeit ? `${zeit}, ` : ""}${ort}`, text: zeit ? `${zeit} ${ort}` : ort,
     datum: `${c.jahr}-${zeit ? MONAT[zeit] : `${String(2 + i * 3).padStart(2, "0")}-01`}` };
@@ -55,14 +55,14 @@ export function AdminExtras({ setMeldung }: { setMeldung: (m: string) => void })
           e.preventDefault();
           const f = e.currentTarget;
           const w = Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, String(v)]));
-          const gt = TREFFEN.find((t) => t.key === w.treffen);
+          const gt = treffen().find((t) => t.key === w.treffen);
           if (!gt) return setMeldung("Bitte ein Treffen wählen");
           if (pruefen((await db.rpc("sieger_setzen", { d: { wettbewerb: w.wettbewerb, modus: w.modus, sieger: w.sieger, treffen: gt.text, datum: gt.datum } })).data as Antwort | null)) f.reset();
         }}>
           <label className="grid gap-1 text-sm sm:col-span-3"><span className="font-semibold">Treffen</span>
             <select name="treffen" required defaultValue="" className={cn(inputClass, "w-full")}>
               <option value="" disabled>Treffen wählen</option>
-              {TREFFEN.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+              {treffen().map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-sm"><span className="font-semibold">Spiel</span>
@@ -154,7 +154,7 @@ function Aktuelles({ setMeldung }: { setMeldung: (m: string) => void }) {
           const r = (await db.rpc("mitglieder_text_speichern", { neu: text })).data as Antwort | null;
           if (r?.ok) { setMeldung(""); setGespeichert(true); setTimeout(() => setGespeichert(false), 2500); } else setMeldung(r?.fehler ?? "Verbindungsfehler");
         }}>
-          <textarea aria-label="Aktuelles für Mitglieder" placeholder="z. B. Bettwäsche bis 24.12. beim CVJM melden" className="min-h-40 w-full border-b-2 border-border bg-foreground/[.04] p-3 outline-none focus:border-primary" value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea aria-label="Aktuelles für Mitglieder" placeholder="z. B. Bettwäsche bis eine Woche vorher melden" className="min-h-40 w-full border-b-2 border-border bg-foreground/[.04] p-3 outline-none focus:border-primary" value={text} onChange={(e) => setText(e.target.value)} />
           <div className="mt-3 flex items-center gap-3"><Button>Speichern</Button>{gespeichert && <span role="status" className="text-sm font-semibold">Gespeichert</span>}</div>
         </form>
       )}

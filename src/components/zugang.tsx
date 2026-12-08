@@ -1,18 +1,37 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
+import { inhalteGeladen, inhalteLaden } from "@/lib/inhalte";
 import { useKonto } from "@/lib/use-konto";
 
 const OFFEN = ["/intern", "/datenschutz", "/impressum"];
 
-/** Die ganze Seite ist nur für freigeschaltete Mitglieder. Frei bleiben nur Anmeldung und Datenschutz. */
+/** Die ganze Seite ist nur für freigeschaltete Mitglieder. Frei bleiben nur Anmeldung und Datenschutz.
+ *  Für Mitglieder werden vorher die Inhalte (Termine, Chronik, Pläne, Regeln) aus der Datenbank geladen. */
 export function Zugang({ children }: { children: React.ReactNode }) {
   const pfad = usePathname();
   const { session, konto, bereit, aktiv } = useKonto();
-  if (OFFEN.some((p) => pfad.startsWith(p))) return <>{children}</>;
+  const [inhalt, setInhalt] = useState<"offen" | "laedt" | "da" | "fehler">(inhalteGeladen() ? "da" : "offen");
+
+  useEffect(() => {
+    if (!aktiv || inhalt !== "offen") return;
+    const t = setTimeout(async () => { setInhalt("laedt"); setInhalt((await inhalteLaden()) ? "da" : "fehler"); }, 0);
+    return () => clearTimeout(t);
+  }, [aktiv, inhalt]);
+
+  const offen = OFFEN.some((p) => pfad.startsWith(p));
+  if (aktiv && inhalt === "fehler") return (
+    <div className="mx-auto grid max-w-md gap-4 px-4 py-20 text-center">
+      <h1 className="breit text-3xl">Inhalte nicht geladen</h1>
+      <p className="text-muted">Die Verbindung zur Datenbank hat nicht geklappt.</p>
+      <button type="button" className={`${buttonVariants()} justify-self-center`} onClick={() => setInhalt("offen")}>Nochmal versuchen</button>
+    </div>
+  );
+  if (aktiv && inhalt !== "da") return <p className="py-24 text-center text-muted">Lädt …</p>;
+  if (offen || aktiv) return <>{children}</>;
   if (!bereit || (session && !konto)) return <p className="py-24 text-center text-muted">Lädt …</p>;
-  if (aktiv) return <>{children}</>;
   return (
     <div className="mx-auto grid max-w-md gap-4 px-4 py-20 text-center">
       <h1 className="breit text-3xl">Nur für Mitglieder</h1>

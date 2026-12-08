@@ -1,4 +1,6 @@
+"use client";
 import Image from "next/image";
+import Link from "next/link";
 import { BeerpongTeaser } from "@/components/beerpong-teaser";
 import { Bierwanderung } from "@/components/bierwanderung";
 import { NaechstesGt } from "@/components/naechstes-gt";
@@ -28,7 +30,7 @@ function Band({ id, ton = "", titelId, label, ohneLinie, className = "", childre
 }
 
 export default function Home() {
-  const ersteJahr = CHRONIK.at(-1)!.jahr;
+  const ersteJahr = CHRONIK.at(-1)?.jahr ?? 2015;
   return (
     <>
       <SeitenNav />
@@ -113,8 +115,8 @@ export default function Home() {
           </div>
           <div id="mitglied-werden" className="scroll-mt-20 border-l-4 border-primary pl-5">
             <h3 className="breit text-2xl">Mitglied werden</h3>
-            <p className="mt-3 max-w-prose">Beitrittserklärung herunterladen, ausfüllen, unterschreiben und an <a className="font-semibold text-primary underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a> schicken. Der Vorstand entscheidet innerhalb von vier Wochen. Der Beitrag liegt bei 5 € im Monat.</p>
-            <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/downloads/${encodeURIComponent("Beitrittserklaerung Exclusive eV.pdf")}`} download className={buttonVariants() + " mt-5 h-auto min-h-11 whitespace-normal py-2.5 text-left"}>Beitrittserklärung herunterladen (PDF)</a>
+            <p className="mt-3 max-w-prose">Die Beitrittserklärung liegt im Mitgliederbereich unter Vereinsunterlagen. Ausgefüllt und unterschrieben an <a className="font-semibold text-primary underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a> schicken. Der Vorstand entscheidet innerhalb von vier Wochen. Der Beitrag liegt bei 5 € im Monat.</p>
+            <Link href="/intern" className={buttonVariants() + " mt-5"}>Zum Mitgliederbereich</Link>
           </div>
       </Band>
 

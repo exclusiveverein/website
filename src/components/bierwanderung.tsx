@@ -1,15 +1,6 @@
-// Bierwanderung rund um Herbstein als Kunstkarte (nicht maßstabsgetreu).
-// Grundlage: Komoot-Runde „Felsenruhe – Kreuzkapelle“ ab Herbstein (6,7 km, 1:47 h) und Wegpunkte der Felsentour.
+import { INHALT } from "@/lib/inhalte";
 
-const STOPPS = [
-  { name: "CVJM-Feriendorf", info: "Start. Fass in den Bollerwagen, Becher, Wasser und Müllbeutel einpacken.", x: 120, y: 150 },
-  { name: "Basaltklippe", info: "Naturdenkmal am Kolping-Feriendorf, bis 8 m hoch und rund 300 m lang. Erster Schluck.", x: 270, y: 70 },
-  { name: "Felsenruhe", info: "Rund geschliffener Basaltdurchbruch. Gruppenfoto auf den Felsen.", x: 450, y: 95 },
-  { name: "Kreuzkapelle", info: "Kleine Kapelle von 1854 auf einer Waldlichtung. Hier leise sein.", x: 640, y: 60 },
-  { name: "Kurpark VulkanTherme", info: "Halbzeit. Bänke, Toiletten und Bistro in der Therme.", x: 840, y: 150 },
-  { name: "Altstadt Herbstein", info: "Marktplatz und Stadtmauer, letzter Stopp vor dem Anstieg.", x: 620, y: 250 },
-  { name: "Zurück am Feriendorf", info: "Ziel. Leergut einsammeln, Fass zurück in die Taverne.", x: 300, y: 255 },
-];
+// Bierwanderung als Kunstkarte (nicht maßstabsgetreu). Stationen und Texte liegen in privat.inhalte.
 
 function Becher({ x, y, n }: { x: number; y: number; n: number }) {
   return (
@@ -23,6 +14,8 @@ function Becher({ x, y, n }: { x: number; y: number; n: number }) {
 }
 
 export function Bierwanderung() {
+  const STOPPS = INHALT.wanderung.stopps;
+  if (!STOPPS.length) return null;
   const p = [...STOPPS, STOPPS[0]];
   let weg = `M${p[0].x} ${p[0].y}`;
   for (let i = 1; i < p.length; i++) {
@@ -33,11 +26,11 @@ export function Bierwanderung() {
     <div className="kante overflow-hidden border border-white/15 bg-black text-white">
       <div className="grid gap-6 p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
         <div>
-          <h3 className="breit text-3xl">Bierwanderung Herbstein</h3>
-          <p className="mt-2 max-w-xl text-white/75">Rund 7 km, etwa 2 Stunden reine Gehzeit, kaum Steigung. Felsen, Kapelle, Kurpark und Altstadt, mit sechs Stopps zum Anstoßen.</p>
+          <h3 className="breit text-3xl">{INHALT.wanderung.titel}</h3>
+          <p className="mt-2 max-w-xl text-white/75">{INHALT.wanderung.text}</p>
         </div>
         <dl className="grid grid-cols-3 gap-4 text-sm">
-          {[["Strecke", "ca. 7 km"], ["Gehzeit", "ca. 2 h"], ["Anstieg", "ca. 80 m"]].map(([a, b]) => <div key={a}><dt className="text-white/60">{a}</dt><dd className="breit whitespace-nowrap text-base sm:text-xl">{b}</dd></div>)}
+          {INHALT.wanderung.kennzahlen.map(([a, b]) => <div key={a}><dt className="text-white/60">{a}</dt><dd className="breit whitespace-nowrap text-base sm:text-xl">{b}</dd></div>)}
         </dl>
       </div>
       <svg viewBox="0 0 1000 330" role="img" aria-label="Kunstkarte der Rundwanderung mit sieben Stationen" className="hidden w-full sm:block">
@@ -69,7 +62,7 @@ export function Bierwanderung() {
         ))}
         <li className="bg-black p-4 text-sm text-white/70">
           <b className="block text-white">Vor dem Losgehen</b>
-          Route einmal in Komoot nachlaufen, Wetter prüfen und Stirnlampen mitnehmen: Anfang Januar ist es gegen 16:30 Uhr dunkel. Wasser gibt es an jedem Stopp, und wer nicht trinken will, trinkt nicht.
+          {INHALT.wanderung.hinweis}
         </li>
       </ol>
     </div>
