@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { db } from "@/lib/supabase";
 import { useAnsichtAlsMitglied } from "@/lib/ansicht";
 import { useKonto } from "@/lib/use-konto";
+import { nurEmoji, StickerAuswahl, StickerBild, stickerAus, stickerUrls } from "@/components/sticker";
 
 const MERKEN = "chat-offen";
 const lesen = () => { try { return localStorage.getItem(MERKEN) === "1"; } catch { return false; } };
@@ -56,6 +57,9 @@ function Chat({ token, offen, zu, neu }: { token: string; offen: boolean; zu: ()
   const [text, setText] = useState("");
   const [fehler, setFehler] = useState("");
   const [sendet, setSendet] = useState(false);
+  const [auswahl, setAuswahl] = useState(false);
+  const [bilder, setBilder] = useState<Record<string, string>>({});
+  const feld = useRef<HTMLTextAreaElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const unten = useRef(true);
   const ichRef = useRef("");
@@ -99,6 +103,28 @@ function Chat({ token, offen, zu, neu }: { token: string; offen: boolean; zu: ()
     requestAnimationFrame(() => { if (b) b.scrollTop = b.scrollHeight - hoehe; });
   }
 
+  // Adressen der eigenen Sticker in den Nachrichten holen
+  useEffect(() => {
+    const fehlen = (liste ?? []).map((n) => stickerAus(n.text)).filter((s) => s?.art === "eigen" && !bilder[s.id]).map((s) => s!.id);
+    if (!fehlen.length) return;
+    let aus = false;
+    stickerUrls(fehlen).then((u) => { if (!aus) setBilder((b) => ({ ...b, ...u })); });
+    return () => { aus = true; };
+  }, [liste, bilder]);
+
+  function emojiEinfuegen(em: string) {
+    const f = feld.current;
+    const a = f?.selectionStart ?? text.length, z = f?.selectionEnd ?? text.length;
+    setText(text.slice(0, a) + em + text.slice(z));
+    requestAnimationFrame(() => { if (f) { f.selectionStart = f.selectionEnd = a + em.length; } });
+  }
+
+  async function stickerSenden(t: string) {
+    setFehler("");
+    const r = (await db.rpc("chat_senden", { text: t })).data as Antwort | null;
+    if (r?.ok) { setAuswahl(false); unten.current = true; nachUnten(); } else setFehler(r?.fehler ?? "Sticker konnte nicht gesendet werden");
+  }
+
   async function senden(e: React.FormEvent) {
     e.preventDefault();
     const t = text.trim();
@@ -110,7 +136,7 @@ function Chat({ token, offen, zu, neu }: { token: string; offen: boolean; zu: ()
   }
 
   return (
-    <section aria-label="Chat" className={`kante ${offen ? "flex" : "hidden"} `+"h-[min(560px,calc(100dvh-90px))] w-full flex-col bg-card text-foreground shadow-2xl sm:w-[380px]"}>
+    <section aria-label="Chat" className={`kante relative ${offen ? "flex" : "hidden"} `+"h-[min(560px,calc(100dvh-90px))] w-full flex-col bg-card text-foreground shadow-2xl sm:w-[380px]"}>
       <div className="flex items-center justify-between gap-2 bg-black px-4 py-2.5 text-white">
         <span className="breit">Chat</span>
         <button type="button" onClick={zu} aria-label="Chat einklappen" className="grid size-8 place-items-center hover:bg-white/15">
@@ -144,6 +170,23 @@ function Chat({ token, offen, zu, neu }: { token: string; offen: boolean; zu: ()
                     </div>
                   </li>
                 );
+                const st = stickerAus(n.text);
+                const gross = !st && nurEmoji(n.text);
+                const loeschen = (eigen || (admin && !alsMitglied)) && (
+                  <Bestaetigen titel="Nachricht löschen" frage="Die Nachricht wird für alle entfernt." aktion="Löschen"
+                    onBestaetigt={async () => { await db.rpc("chat_loeschen", { id: n.id }); setListe((l) => l?.filter((x) => x.id !== n.id) ?? l); }}
+                    ausloeser={(auf) => <button type="button" onClick={auf} className="underline underline-offset-2 opacity-0 focus:opacity-100 group-hover:opacity-100 max-lg:opacity-100">Löschen</button>} />
+                );
+                if (st || gross) return (
+                  <li key={n.id} className="grid">
+                    {neuerTag && <span className="my-2 justify-self-center text-xs font-semibold text-muted">{tag(n.zeit)}</span>}
+                    <div className={`group grid ${eigen ? "justify-self-end justify-items-end" : "justify-self-start justify-items-start"} ${gleicher ? "" : "mt-1.5"}`}>
+                      {!eigen && !gleicher && <span className="mb-0.5 block text-sm font-bold text-primary">{n.name}</span>}
+                      {st ? <StickerBild art={st.art} id={st.id} url={bilder[st.id]} /> : <p className="text-5xl leading-tight">{n.text}</p>}
+                      <span className="mt-0.5 flex items-center gap-2 text-[11px] text-muted tabular-nums">{loeschen}{uhr(n.zeit)}</span>
+                    </div>
+                  </li>
+                );
                 return (
                   <li key={n.id} className="grid">
                     {neuerTag && <span className="my-2 justify-self-center text-xs font-semibold text-muted">{tag(n.zeit)}</span>}
@@ -152,11 +195,7 @@ function Chat({ token, offen, zu, neu }: { token: string; offen: boolean; zu: ()
                       <div className={`kante-s px-3 py-2 ${eigen ? "brand text-white" : "bg-card"}`}>
                         <p className="whitespace-pre-wrap break-words">{n.text}</p>
                         <span className={`mt-0.5 flex items-center justify-end gap-2 text-[11px] tabular-nums ${eigen ? "text-white/70" : "text-muted"}`}>
-                          {(eigen || (admin && !alsMitglied)) && (
-                            <Bestaetigen titel="Nachricht löschen" frage="Die Nachricht wird für alle entfernt." aktion="Löschen"
-                              onBestaetigt={async () => { await db.rpc("chat_loeschen", { id: n.id }); setListe((l) => l?.filter((x) => x.id !== n.id) ?? l); }}
-                              ausloeser={(auf) => <button type="button" onClick={auf} className="underline underline-offset-2 opacity-0 focus:opacity-100 group-hover:opacity-100 max-lg:opacity-100">Löschen</button>} />
-                          )}
+                          {loeschen}
                           {uhr(n.zeit)}
                         </span>
                       </div>
@@ -167,8 +206,13 @@ function Chat({ token, offen, zu, neu }: { token: string; offen: boolean; zu: ()
             </ol>
           )}
       </div>
+      {auswahl && <StickerAuswahl ich={ich} admin={admin && !alsMitglied} emoji={emojiEinfuegen} sticker={stickerSenden} zu={() => setAuswahl(false)} />}
       <form className="flex gap-2 border-t border-border p-2" onSubmit={senden}>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={2000} aria-label="Nachricht schreiben" placeholder="Nachricht schreiben …"
+        <button type="button" onClick={() => setAuswahl((a) => !a)} aria-expanded={auswahl} aria-label="Emojis und Sticker"
+          className={`grid h-11 w-10 shrink-0 place-items-center ${auswahl ? "text-primary" : "text-muted hover:text-foreground"}`}>
+          <svg aria-hidden viewBox="0 0 24 24" className="size-6 fill-none stroke-current stroke-2"><circle cx="12" cy="12" r="9" /><path d="M8 14.5c1 1.5 2.4 2.2 4 2.2s3-.7 4-2.2" strokeLinecap="round" /><path d="M9 9.5h.01M15 9.5h.01" strokeWidth="3" strokeLinecap="round" /></svg>
+        </button>
+        <textarea ref={feld} onFocus={() => setAuswahl((a) => a && window.matchMedia("(min-width: 640px)").matches)} value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={2000} aria-label="Nachricht schreiben" placeholder="Nachricht schreiben …"
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
           className="min-h-11 min-w-0 flex-1 resize-none border-b-2 border-border bg-foreground/[.04] px-3 py-2.5 text-base outline-none focus:border-primary" />
         <Button disabled={!text.trim() || sendet} className="h-11">Senden</Button>
