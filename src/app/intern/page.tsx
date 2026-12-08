@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { useRouter } from "next/navigation";
 import { Galerie } from "@/components/galerie";
 import { Anwesenheit } from "@/components/anwesenheit";
 import { Gruppenbilder } from "@/components/gruppenbilder";
@@ -78,6 +79,7 @@ export default function Intern() {
 }
 
 function Zugang({ setMeldung }: { setMeldung: (m: string) => void }) {
+  const router = useRouter();
   const [modus, setModus] = useState<"login" | "neu">("login");
   const [laeuft, setLaeuft] = useState(false);
   const [hinweis, setHinweis] = useState("");
@@ -89,6 +91,7 @@ function Zugang({ setMeldung }: { setMeldung: (m: string) => void }) {
     if (modus === "login") {
       const { error } = await db.auth.signInWithPassword({ email: f.email.trim(), password: f.passwort });
       if (error) setMeldung(fehlerText(error.message));
+      else if (((await db.rpc("mein_konto")).data as Konto | null)?.status === "aktiv") return router.push("/");
     } else {
       if (f.passwort !== f.passwort2) { setLaeuft(false); return setMeldung("Die Passwörter stimmen nicht überein"); }
       const { data, error } = await db.auth.signUp({ email: f.email.trim(), password: f.passwort, options: { data: { name: f.name.trim() }, emailRedirectTo: location.href } });
