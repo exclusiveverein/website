@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Praesentation } from "@/components/praesentation";
 import { db } from "@/lib/supabase";
 import { useKonto } from "@/lib/use-konto";
 
@@ -46,6 +47,7 @@ export function Unterlagen() {
   return (
     <>
       {meldung && <p role="alert" className="kante kante-s brand mb-4 p-3 font-semibold text-white">{meldung}</p>}
+      <div id="praesentation" className="scroll-mt-28 lg:scroll-mt-20"><Praesentation /></div>
       <div className="grid items-start gap-x-6 md:grid-cols-2">
         <Bereich inhalt={inhalt} setMeldung={setMeldung} />
       </div>
