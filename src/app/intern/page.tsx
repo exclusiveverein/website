@@ -66,6 +66,7 @@ export default function Intern() {
               <p className="text-muted">Anwesenheit, Fotos, Sprüche und Vereinsunterlagen stehen jetzt direkt auf der Startseite.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button asChild size="sm"><Link href="/">Zur Startseite</Link></Button>
+                <Button asChild size="sm" variant="outline"><Link href="/#praesentation">Präsentation zur Jahreshauptversammlung</Link></Button>
                 <Button asChild size="sm" variant="outline"><Link href="/#unterlagen">Vereinsunterlagen</Link></Button>
               </div>
             </Card>
