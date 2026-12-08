@@ -13,7 +13,7 @@ export function Playlist() {
         </div>
         <div>
           <iframe title="Spotify-Playlist Exclusive. e.V." src={`https://open.spotify.com/embed/playlist/${ID}?theme=0`} className="kante h-[352px] w-full border-0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" />
-          <p className="mt-2 text-xs text-white/55">Hinweis: Der Spotify-Player wird von Spotify geladen. Dabei werden Daten wie deine IP-Adresse an Spotify übertragen, und Spotify kann Cookies setzen. Mehr dazu in der <Link className="underline" href="/impressum#datenschutz">Datenschutzerklärung</Link>.</p>
+          <p className="mt-2 text-xs text-white/55">Hinweis: Der Spotify-Player wird von Spotify geladen. Dabei werden Daten wie deine IP-Adresse an Spotify übertragen, und Spotify kann Cookies setzen. Mehr dazu in der <Link className="underline" href="/datenschutz">Datenschutzerklärung</Link>.</p>
         </div>
       </div>
     </section>
