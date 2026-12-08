@@ -92,7 +92,7 @@ function Zugang({ setMeldung }: { setMeldung: (m: string) => void }) {
       else if (((await db.rpc("mein_konto")).data as Konto | null)?.status === "aktiv") return router.push("/");
     } else {
       if (f.passwort !== f.passwort2) { setLaeuft(false); return setMeldung("Die Passwörter stimmen nicht überein"); }
-      const { data, error } = await db.auth.signUp({ email: f.email.trim(), password: f.passwort, options: { data: { name: f.name.trim() }, emailRedirectTo: location.href } });
+      const { data, error } = await db.auth.signUp({ email: f.email.trim(), password: f.passwort, options: { data: { spitzname: f.spitzname.trim(), voller_name: f.voller_name.trim() }, emailRedirectTo: location.href } });
       if (error) setMeldung(fehlerText(error.message));
       else if (!data.session) setHinweis("Fast geschafft: Bitte bestätige deine E-Mail-Adresse über den Link in der Mail. Danach schaltet der Vorstand dich frei.");
     }
@@ -109,7 +109,13 @@ function Zugang({ setMeldung }: { setMeldung: (m: string) => void }) {
       </div>
       {hinweis ? <p role="status" className="kante kante-s bg-foreground/[.05] p-3">{hinweis}</p> : (
         <form className="grid gap-2" onSubmit={senden}>
-          {modus === "neu" && <Input name="name" autoComplete="name" placeholder="Vor- und Nachname" required maxLength={60} />}
+          {modus === "neu" && (
+            <>
+              <Input name="voller_name" autoComplete="name" placeholder="Vor- und Nachname" aria-describedby="name-hinweis" required maxLength={80} />
+              <Input name="spitzname" autoComplete="nickname" placeholder="Spitzname" aria-describedby="name-hinweis" required maxLength={40} />
+              <p id="name-hinweis" className="-mt-1 text-xs text-muted">Der Spitzname steht überall auf der Seite. Den vollen Namen sieht nur der Vorstand, um dich zu erkennen.</p>
+            </>
+          )}
           <Input name="email" type="email" autoComplete="email" placeholder="E-Mail" required />
           <Input name="passwort" type="password" autoComplete={modus === "neu" ? "new-password" : "current-password"} placeholder="Passwort (mind. 8 Zeichen)" minLength={8} required />
           {modus === "neu" && <Input name="passwort2" type="password" autoComplete="new-password" placeholder="Passwort wiederholen" minLength={8} required />}

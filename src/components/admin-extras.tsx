@@ -9,7 +9,7 @@ import { db } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import type { Tables } from "@/lib/database.types";
 
-type Mitglied = { id: string; name: string; email: string; status: string; rolle: string; titel?: string | null; seit: string };
+type Mitglied = { id: string; name: string; voller_name?: string; email: string; status: string; rolle: string; titel?: string | null; seit: string };
 type Antwort = { ok: boolean; fehler?: string; liste?: Mitglied[] };
 const datum = (d: string) => new Date(d).toLocaleDateString("de-DE");
 const MONAT: Record<string, string> = { Mai: "05-20", Herbst: "09-25", Silvester: "12-31" };
@@ -94,6 +94,7 @@ export function AdminExtras({ setMeldung }: { setMeldung: (m: string) => void })
 export function MitgliederVerwaltung({ ich, setMeldung }: { ich: string; setMeldung: (m: string) => void }) {
   const [liste, setListe] = useState<Mitglied[]>([]);
   const [titelFuer, setTitelFuer] = useState<{ id: string; titel: string } | null>(null);
+  const [namenFuer, setNamenFuer] = useState<{ id: string; name: string; voller_name: string } | null>(null);
   const laden = useCallback(async () => {
     const r = (await db.rpc("mitglieder_liste")).data as Antwort | null;
     if (r?.ok) setListe(r.liste ?? []); else setMeldung(r?.fehler ?? "Verbindungsfehler");
@@ -112,6 +113,13 @@ export function MitgliederVerwaltung({ ich, setMeldung }: { ich: string; setMeld
     if (r?.ok) { setMeldung(""); setTitelFuer(null); laden(); } else setMeldung(r?.fehler ?? "Verbindungsfehler");
   }
 
+  async function namenSpeichern(e: React.FormEvent) {
+    e.preventDefault();
+    if (!namenFuer) return;
+    const r = (await db.rpc("mitglied_namen", { ziel: namenFuer.id, name: namenFuer.name, voller_name: namenFuer.voller_name })).data as Antwort | null;
+    if (r?.ok) { setMeldung(""); setNamenFuer(null); laden(); } else setMeldung(r?.fehler ?? "Verbindungsfehler");
+  }
+
   const wartend = liste.filter((m) => m.status === "wartend").length;
   return (
     <Card title={`Mitglieder verwalten${wartend ? ` · ${wartend} warten` : ""}`}>
@@ -119,13 +127,22 @@ export function MitgliederVerwaltung({ ich, setMeldung }: { ich: string; setMeld
       <ul>
         {liste.map((m) => (
           <li key={m.id} className={cn("flex flex-wrap items-center justify-between gap-2 border-b border-border py-2", m.status === "wartend" && "font-semibold")}>
-            <span>{m.name || "ohne Namen"} <small className="block font-normal text-muted">{m.email} · {m.status === "wartend" ? "wartet" : m.status}{m.titel ? ` · ${m.titel}` : m.rolle === "admin" ? " · Vorstand" : ""} · seit {new Date(m.seit).toLocaleDateString("de-DE")}</small></span>
-            {m.id === ich ? <span className="flex flex-wrap items-center gap-2"><small className="text-muted">Das bist du</small><Button size="sm" variant="outline" onClick={() => setTitelFuer({ id: m.id, titel: m.titel ?? "" })}>Titel</Button></span> : <span className="flex flex-wrap gap-2">
+            <span>{m.name || "ohne Spitznamen"}{m.voller_name && m.voller_name !== m.name && <span className="font-normal text-muted"> · {m.voller_name}</span>} <small className="block font-normal text-muted">{m.email} · {m.status === "wartend" ? "wartet" : m.status}{m.titel ? ` · ${m.titel}` : m.rolle === "admin" ? " · Vorstand" : ""} · seit {new Date(m.seit).toLocaleDateString("de-DE")}</small></span>
+            {m.id === ich ? <span className="flex flex-wrap items-center gap-2"><small className="text-muted">Das bist du</small><Button size="sm" variant="outline" onClick={() => setNamenFuer({ id: m.id, name: m.name, voller_name: m.voller_name ?? "" })}>Namen</Button><Button size="sm" variant="outline" onClick={() => setTitelFuer({ id: m.id, titel: m.titel ?? "" })}>Titel</Button></span> : <span className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => setNamenFuer({ id: m.id, name: m.name, voller_name: m.voller_name ?? "" })}>Namen</Button>
               {m.status === "aktiv" && <Button size="sm" variant="outline" onClick={() => setTitelFuer({ id: m.id, titel: m.titel ?? "" })}>Titel</Button>}
               {m.status !== "aktiv" && <Button size="sm" onClick={() => setzen(m.id, { status: "aktiv" })}>Freischalten</Button>}
               {m.status !== "gesperrt" && <Bestaetigen titel={m.status === "wartend" ? "Registrierung ablehnen" : "Konto sperren"} frage={`${m.name || m.email} sieht danach keine Mitgliederinhalte mehr. Du kannst das Konto später wieder freischalten.`} aktion={m.status === "wartend" ? "Ablehnen" : "Sperren"} onBestaetigt={() => setzen(m.id, { status: "gesperrt" })} ausloeser={(auf) => <Button size="sm" variant="outline" onClick={auf}>{m.status === "wartend" ? "Ablehnen" : "Sperren"}</Button>} />}
               {m.status === "aktiv" && <Button size="sm" variant="outline" onClick={() => setzen(m.id, { rolle: m.rolle === "admin" ? "mitglied" : "admin" })}>{m.rolle === "admin" ? "Vorstandsrechte entziehen" : "Vorstandsrechte geben"}</Button>}
             </span>}
+            {namenFuer?.id === m.id && (
+              <form onSubmit={namenSpeichern} className="grid w-full gap-2 pb-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
+                <Input autoFocus aria-label="Spitzname (überall sichtbar)" placeholder="Spitzname (überall sichtbar)" maxLength={40} required value={namenFuer.name} onChange={(e) => setNamenFuer({ ...namenFuer, name: e.target.value })} className="h-9" />
+                <Input aria-label="Vor- und Nachname (nur Vorstand)" placeholder="Vor- und Nachname (nur Vorstand)" maxLength={80} value={namenFuer.voller_name} onChange={(e) => setNamenFuer({ ...namenFuer, voller_name: e.target.value })} className="h-9" />
+                <Button size="sm">Speichern</Button>
+                <Button size="sm" variant="outline" type="button" onClick={() => setNamenFuer(null)}>Abbrechen</Button>
+              </form>
+            )}
             {titelFuer?.id === m.id && (
               <form onSubmit={titelSpeichern} className="flex w-full flex-wrap gap-2 pb-1">
                 <Input autoFocus aria-label={`Titel für ${m.name}`} placeholder="z. B. Vorstand, Kassenwart (leer = keiner)" maxLength={40} value={titelFuer.titel} onChange={(e) => setTitelFuer({ ...titelFuer, titel: e.target.value })} className="h-9 min-w-0 flex-1" />

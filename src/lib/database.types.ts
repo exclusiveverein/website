@@ -20,6 +20,9 @@ export type Database = {
       chat_senden: { Args: { text: string }; Returns: Json };
       chat_loeschen: { Args: { id: number }; Returns: Json };
       mitglied_titel: { Args: { ziel: string; titel: string }; Returns: Json };
+      mitglied_namen: { Args: { ziel: string; name: string; voller_name: string }; Returns: Json };
+      log_laden: { Args: { vor?: number; bereich?: string; suche?: string }; Returns: Json };
+      log_eintragen: { Args: { bereich: string; text: string }; Returns: Json };
       sprueche_laden: { Args: Record<string, never>; Returns: Json };
       spruch_aktion: { Args: { was: string; d: Json }; Returns: Json };
       verlauf_aktion: { Args: { was: string; d: Json }; Returns: Json };

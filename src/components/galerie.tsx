@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FotoSocial, FotoZeile, useFotoUebersicht } from "@/components/foto-social";
 import { ZoomBild } from "@/components/ui/zoom-bild";
+import { logEintragen } from "@/lib/log";
 import { db } from "@/lib/supabase";
 
 type Bild = { name: string; url: string };
@@ -46,6 +47,7 @@ export function Galerie({ admin }: { admin: boolean }) {
       const { error } = await bucket().upload(pfad(ordner, name), f, { contentType: f.type });
       if (!error) ok++;
     }
+    if (ok) logEintragen("Galerie", `${ok} ${ok === 1 ? "Foto" : "Fotos"} hochgeladen in ${ordner.length ? ordner.join(" / ") : "oberste Ebene"}`);
     setStatus(ok === dateien.length ? `${ok} ${ok === 1 ? "Foto" : "Fotos"} hochgeladen` : `${ok} von ${dateien.length} hochgeladen. Erlaubt sind JPG, PNG, WebP und HEIC bis 10 MB.`);
     laden();
   }
@@ -57,6 +59,7 @@ export function Galerie({ admin }: { admin: boolean }) {
     if (unter.includes(name)) { setOrdner([...ordner, name]); setNeu(null); return; }
     const { error } = await bucket().upload(pfad([...ordner, name], PLATZHALTER), new Blob([""], { type: "text/plain" }), { contentType: "text/plain" });
     if (error) { setStatus("Ordner konnte nicht angelegt werden"); return; }
+    logEintragen("Galerie", `Ordner angelegt: ${[...ordner, name].join(" / ")}`);
     setNeu(null); setStatus(""); setOrdner([...ordner, name]);
   }
 
@@ -95,6 +98,7 @@ export function Galerie({ admin }: { admin: boolean }) {
     let fehler = 0;
     for (const d of dateien) { const { error } = await bucket().move(d, neuerPfad + d.slice(quelle.length)); if (error) fehler++; }
     await db.rpc("foto_aktion", { was: "umziehen", d: { alt: quelle, neu: neuerPfad } });
+    logEintragen("Galerie", `Ordner verschoben: ${quelle.split("/").join(" / ")} → ${neuerPfad.split("/").join(" / ")}`);
     setStatus(fehler ? `${fehler} Dateien konnten nicht verschoben werden.` : `„${name}“ liegt jetzt in ${ziel ? `„${ziel.split("/").join(" / ")}“` : "der obersten Ebene"}.`);
     setOrdner(neuerPfad.split("/"));
   }
@@ -103,6 +107,7 @@ export function Galerie({ admin }: { admin: boolean }) {
     const alle = await dateienUnter(pfad(ordner));
     for (let i = 0; i < alle.length; i += 100) await bucket().remove(alle.slice(i, i + 100));
     await aufraeumen(pfad(ordner));
+    logEintragen("Galerie", `Ordner gelöscht: ${ordner.join(" / ")} (${alle.length} Dateien)`);
     setOrdner(ordner.slice(0, -1));
   }
 
@@ -186,7 +191,7 @@ export function Galerie({ admin }: { admin: boolean }) {
         <ZoomBild url={gross.url} titel={ordner.at(-1) ?? "Galerie"} schliessen={() => setGross(null)}
           seite={<FotoSocial pfad={pfad(ordner, gross.name)} admin={admin} geaendert={socialLaden} />} aktionen={<>
           <Button asChild variant="outline" size="sm" className="bg-white/15 text-white"><a href={gross.url} download={gross.name}>Herunterladen</a></Button>
-          {admin && <Bestaetigen titel="Foto löschen" frage="Das Foto wird für alle Mitglieder entfernt." aktion="Löschen" onBestaetigt={async () => { await bucket().remove([pfad(ordner, gross.name)]); await aufraeumen(pfad(ordner, gross.name)); setGross(null); laden(); }} ausloeser={(auf) => <Button variant="outline" size="sm" className="bg-white/15 text-white" onClick={auf}>Löschen</Button>} />}
+          {admin && <Bestaetigen titel="Foto löschen" frage="Das Foto wird für alle Mitglieder entfernt." aktion="Löschen" onBestaetigt={async () => { await bucket().remove([pfad(ordner, gross.name)]); await aufraeumen(pfad(ordner, gross.name)); logEintragen("Galerie", `Foto gelöscht: ${pfad(ordner, gross.name)}`); setGross(null); laden(); }} ausloeser={(auf) => <Button variant="outline" size="sm" className="bg-white/15 text-white" onClick={auf}>Löschen</Button>} />}
         </>} />
       )}
     </Card>

@@ -30,8 +30,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <span className="breit hidden text-lg sm:inline">Exclusive<span className="text-[#e30009]">.</span></span>
             </Link>
             <div className="flex min-w-0 items-center gap-2">
-              <Navigation />
               <Online />
+              <Navigation />
             </div>
           </div>
           <div className="brand h-[3px]" />

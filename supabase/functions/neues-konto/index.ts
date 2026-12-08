@@ -21,7 +21,9 @@ Deno.serve(async (req) => {
   const schluessel = Deno.env.get("RESEND_API_KEY");
   if (!schluessel) return antwort({ ok: false, grund: "RESEND_API_KEY fehlt" });
 
-  const name = String(data.name || "Ohne Namen");
+  const name = String(data.name || "Ohne Spitznamen");
+  const voll = String(data.voller_name || "").trim();
+  const wer = voll && voll !== name ? `${name} (${voll})` : name;
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${schluessel}`, "Content-Type": "application/json" },
@@ -29,8 +31,8 @@ Deno.serve(async (req) => {
       from: Deno.env.get("MAIL_VON") ?? "Exclusive. Website <onboarding@resend.dev>",
       to: [Deno.env.get("MAIL_AN") ?? "exclusive.verein@gmail.com"],
       subject: `Neues Konto wartet: ${name}`,
-      text: `${name} (${data.email}) hat sich registriert und wartet auf Freischaltung.\nInsgesamt wartend: ${data.wartend}\n\nFreischalten: ${SEITE}`,
-      html: `<p><b>${html(name)}</b> (${html(String(data.email))}) hat sich registriert und wartet auf Freischaltung.</p><p>Insgesamt wartend: ${Number(data.wartend)}</p><p><a href="${SEITE}">Zur Verwaltung</a></p>`,
+      text: `${wer}, ${data.email}, hat sich registriert und wartet auf Freischaltung.\nInsgesamt wartend: ${data.wartend}\n\nFreischalten: ${SEITE}`,
+      html: `<p><b>${html(name)}</b>${voll && voll !== name ? ` (${html(voll)})` : ""}, ${html(String(data.email))}, hat sich registriert und wartet auf Freischaltung.</p><p>Insgesamt wartend: ${Number(data.wartend)}</p><p><a href="${SEITE}">Zur Verwaltung</a></p>`,
     }),
   });
   return antwort({ ok: r.ok, status: r.status });

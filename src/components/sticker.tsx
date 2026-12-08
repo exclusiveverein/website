@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
+import { logEintragen } from "@/lib/log";
 import { db } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -143,7 +144,7 @@ export function StickerAuswahl({ ich, admin, emoji, sticker, zu }: { ich: string
                   </button>
                   {(s.datei.startsWith(`${ich}-`) || admin) && (
                     <Bestaetigen titel="Sticker löschen" frage="Der Sticker verschwindet aus der Auswahl und aus allen Nachrichten." aktion="Löschen"
-                      onBestaetigt={async () => { const { error } = await bucket().remove([`${ORDNER}/${s.datei}`]); if (error) setFehler("Löschen hat nicht geklappt"); else setEigene((l) => l?.filter((x) => x.datei !== s.datei) ?? l); }}
+                      onBestaetigt={async () => { const { error } = await bucket().remove([`${ORDNER}/${s.datei}`]); if (error) setFehler("Löschen hat nicht geklappt"); else { logEintragen("Sticker", `Sticker gelöscht: ${s.datei}`); setEigene((l) => l?.filter((x) => x.datei !== s.datei) ?? l); } }}
                       ausloeser={(auf) => (
                         <button type="button" onClick={auf} aria-label="Sticker löschen" className="absolute -right-1 -top-1 grid size-6 place-items-center bg-black text-white opacity-0 focus:opacity-100 group-hover:opacity-100 max-lg:opacity-100">
                           <svg aria-hidden viewBox="0 0 24 24" className="size-3.5 fill-none stroke-current stroke-[3]"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -232,6 +233,7 @@ function StickerEditor({ ich, zu, fertig }: { ich: string; zu: () => void; ferti
     const { error } = await bucket().upload(`${ORDNER}/${name}`, blob, { contentType: "image/webp" });
     setLaeuft(false);
     if (error) return setFehler("Hochladen hat nicht geklappt");
+    logEintragen("Sticker", `Sticker erstellt: ${name}${[oben, unten].filter((t) => t.trim()).length ? ` („${[oben, unten].filter((t) => t.trim()).join(" / ")}“)` : ""}`);
     fertig(name);
   }
 
