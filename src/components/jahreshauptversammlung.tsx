@@ -1,17 +1,6 @@
 import Link from "next/link";
 
-const TAGESORDNUNG = [
-  "Eröffnung und Wahl einer Versammlungsleitung",
-  "Wahl einer Protokollführung",
-  "Prüfung der Beschlussfähigkeit",
-  "Bericht des Schatzmeisters",
-  "Entlastung des Vorstandes",
-  "Wahl des Vorstandes",
-  "Wahl der Kassenwartin / des Kassenwarts",
-  "Ausblick auf das Jahr 2027",
-  "Anträge",
-  "Verschiedenes",
-];
+import { INHALT } from "@/lib/inhalte";
 
 /** Einladung zur Jahreshauptversammlung im schwarzen Silvester-Bereich. */
 export function Jahreshauptversammlung() {
@@ -21,12 +10,12 @@ export function Jahreshauptversammlung() {
         <p className="text-sm font-semibold text-[#ff3b3f]">Einladung</p>
         <h2 className="breit mt-1 text-[clamp(28px,4.5vw,44px)] hyphens-auto">Jahres&shy;haupt&shy;versammlung</h2>
         <dl className="mt-5 grid grid-cols-[5rem_1fr] gap-x-3 gap-y-2">
-          <dt className="text-white/60">Wann</dt><dd className="font-semibold">Freitag, 01.01.2027, 16:00 Uhr</dd>
-          <dt className="text-white/60">Wo</dt><dd className="font-semibold">CVJM-Feriendorf Herbstein</dd>
-          <dt className="text-white/60">Wer</dt><dd className="font-semibold">Alle Mitglieder und alle, die es werden wollen</dd>
+          <dt className="text-white/60">Wann</dt><dd className="font-semibold">{INHALT.jhv.wann}</dd>
+          <dt className="text-white/60">Wo</dt><dd className="font-semibold">{INHALT.jhv.wo}</dd>
+          <dt className="text-white/60">Wer</dt><dd className="font-semibold">{INHALT.jhv.wer}</dd>
         </dl>
         <p className="mt-5 text-white/75">
-          Anträge und Kandidaturen bitte bis 23.12.2026 per Mail an{" "}
+          Anträge und Kandidaturen bitte bis {INHALT.jhv.frist} per Mail an{" "}
           <a className="font-semibold text-white underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a>.
         </p>
         <Link href="/intern" className="kante kante-s mt-5 inline-block bg-white px-5 py-3 font-semibold text-black">Unterlagen im Mitgliederbereich</Link>
@@ -34,7 +23,7 @@ export function Jahreshauptversammlung() {
       <div>
         <h3 className="font-semibold text-white/60">Tagesordnung</h3>
         <ol className="mt-3 grid gap-px">
-          {TAGESORDNUNG.map((punkt, i) => (
+          {INHALT.jhv.tagesordnung.map((punkt, i) => (
             <li key={punkt} className="grid grid-cols-[2.5rem_1fr] items-baseline gap-2 border-t border-white/10 py-2">
               <span className="font-semibold tabular-nums text-[#ff3b3f]">{String(i + 1).padStart(2, "0")}</span>
               <span className="font-semibold">{punkt}</span>

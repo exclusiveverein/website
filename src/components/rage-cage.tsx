@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { INHALT } from "@/lib/inhalte";
 
 const ROT = "#d40000";
 const WASSER = "#e9b23a";
@@ -38,23 +39,9 @@ function RageCageTisch() {
   );
 }
 
-const ABLAUF: [string, string][] = [
-  ["Aufbau", "In die Mitte kommt ein großer Becher, der Cage. Rundherum stehen etwa 18 Becher mit je einem Schluck. Alle stehen um den Tisch."],
-  ["Start", "Zwei Spieler, die sich gegenüberstehen, nehmen je einen Becher aus dem Ring, trinken ihn leer und beginnen."],
-  ["Werfen", "Der Ball muss einmal auf dem Tisch aufkommen und dann im eigenen leeren Becher landen."],
-  ["Weitergeben", "Klappt es beim ersten Versuch, darf der Becher an jeden am Tisch gehen. Sonst geht er an den linken Nachbarn."],
-  ["Stapeln", "Trifft jemand, bevor sein rechter Nachbar fertig ist, stellt er seinen Becher in dessen Becher. Der Gestapelte trinkt einen neuen Becher aus dem Ring und wirft dann mit dem Stapel weiter."],
-  ["Ende", "Sind alle Ringbecher weg, muss der nächste Gestapelte den Cage austrinken. Damit ist die Runde vorbei."],
-];
-const REGELN: [string, string][] = [
-  ["Musik", "Bei Rage Cage läuft immer „Gas Gas Gas“."],
-  ["Getränk", "Jeder trinkt sein eigenes Getränk. In den Ringbechern ist ein Schluck davon, nicht mehr."],
-  ["Ohne Alkohol", "Wer nichts Alkoholisches trinkt, füllt die Becher mit Wasser oder Limo und spielt ganz normal mit."],
-  ["Ball weg", "Fällt der Ball vom Tisch, holt ihn der Werfer selbst. Weitergespielt wird ohne Pause."],
-  ["Streitfall", "Die Runde entscheidet per Zuruf, sonst der Vorstand."],
-];
 
 export function RageCage() {
+  const { ablauf: ABLAUF, regeln: REGELN } = INHALT.regeln.ragecage;
   return (
     <div className="grid gap-x-4 lg:grid-cols-2">
       <Card title="So läuft eine Runde">

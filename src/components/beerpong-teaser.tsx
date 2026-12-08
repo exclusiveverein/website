@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { INHALT } from "@/lib/inhalte";
 import { buttonVariants } from "@/components/ui/button";
 import { useTurniere } from "@/lib/use-turniere";
 
@@ -20,7 +21,7 @@ export function BeerpongTeaser() {
     <div className="kante brand grid gap-6 p-6 text-white md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-center md:p-8">
       <div>
         <h2 className="breit text-[clamp(32px,5vw,52px)]">Beerpong</h2>
-        <p className="mt-2 text-white/85">Turnier am 01.01.2027 ab 11 Uhr. Zwei Töpfe, Gruppenphase, Turnierbaum. Ergebnisse trägt jeder am Handy ein.</p>
+        <p className="mt-2 text-white/85">{INHALT.texte.teaser} Zwei Töpfe, Gruppenphase, Turnierbaum. Ergebnisse trägt jeder am Handy ein.</p>
         <p className="mt-4 font-semibold">{stand}</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href={t ? `/turnier/?id=${t.id}` : "/turniere"} className="kante kante-s bg-white px-5 py-3 font-semibold text-black">Zum Turnier</Link>
