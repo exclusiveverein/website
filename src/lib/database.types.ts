@@ -37,6 +37,7 @@ export type Database = {
       aktion: { Args: { d?: Json; pin: string; was: string }; Returns: Json };
       mein_konto: { Args: Record<string, never>; Returns: Json };
       mitglieder_inhalt: { Args: Record<string, never>; Returns: Json };
+      praesentation: { Args: Record<string, never>; Returns: Json };
       mitglieder_text_speichern: { Args: { neu: string }; Returns: Json };
       mitglieder_liste: { Args: Record<string, never>; Returns: Json };
       mitglied_setzen: { Args: { ziel: string; status?: string; rolle?: string }; Returns: Json };
