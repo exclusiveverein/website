@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 import { INHALT } from "@/lib/inhalte";
 
@@ -18,7 +17,7 @@ export function Jahreshauptversammlung() {
           Anträge und Kandidaturen bitte bis {INHALT.jhv.frist} per Mail an{" "}
           <a className="font-semibold text-white underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a>.
         </p>
-        <Link href="/intern" className="kante kante-s mt-5 inline-block bg-white px-5 py-3 font-semibold text-black">Unterlagen im Mitgliederbereich</Link>
+        <a href="#unterlagen" className="kante kante-s mt-5 inline-block bg-white px-5 py-3 font-semibold text-black">Zu den Vereinsunterlagen</a>
       </div>
       <div>
         <h3 className="font-semibold text-white/60">Tagesordnung</h3>

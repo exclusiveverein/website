@@ -140,14 +140,14 @@ export function MitgliederVerwaltung({ ich, setMeldung }: { ich: string; setMeld
   );
 }
 
-/** Pinnwand-Text, den freigeschaltete Mitglieder oben im Mitgliederbereich als „Aktuelles“ sehen. */
+/** Pinnwand-Text, den freigeschaltete Mitglieder oben auf der Startseite als „Aktuelles“ sehen. */
 function Aktuelles({ setMeldung }: { setMeldung: (m: string) => void }) {
   const [text, setText] = useState<string | null>(null);
   const [gespeichert, setGespeichert] = useState(false);
   useEffect(() => { db.rpc("mitglieder_inhalt").then(({ data }) => setText((data as { text?: string } | null)?.text ?? "")); }, []);
   return (
     <Card title="Aktuelles für Mitglieder">
-      <p className="mb-3 text-sm text-muted">Kurze Hinweise, die alle freigeschalteten Mitglieder im Mitgliederbereich sehen, zum Beispiel Fristen oder Packlisten. Leer lassen, dann erscheint nichts.</p>
+      <p className="mb-3 text-sm text-muted">Kurze Hinweise, die alle freigeschalteten Mitglieder oben auf der Startseite sehen, zum Beispiel Fristen oder Packlisten. Leer lassen, dann erscheint nichts.</p>
       {text === null ? <p className="text-muted">Lädt …</p> : (
         <form onSubmit={async (e) => {
           e.preventDefault();

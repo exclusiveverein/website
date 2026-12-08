@@ -215,7 +215,7 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
         <Button variant="outline" type="button" disabled={t1.length + t2.length < 2} onClick={verteilen}>Zufällig auf Töpfe verteilen</Button>
       </div>
       <div className={cn("kante kante-s mt-3 p-3 text-sm", dabei && (fehlen.length || zuviel.length) ? "border-l-4 border-primary bg-primary/[.06]" : "bg-foreground/[.04]")} aria-live="polite">
-        {!aktiv ? <span className="text-muted">Mit Anmeldung im Mitgliederbereich gleicht die Seite die Töpfe mit der Anwesenheitsliste ab.</span>
+        {!aktiv ? <span className="text-muted">Angemeldet gleicht die Seite die Töpfe mit der Anwesenheitsliste ab.</span>
           : dabei === null ? <span className="text-muted">Anwesenheitsliste wird geladen …</span>
           : !dabei.length ? <span className="text-muted">Auf der Anwesenheitsliste steht für {turniertag?.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })} noch niemand.</span>
           : !fehlen.length && !zuviel.length ? <span><b>Alles vollständig:</b> Alle {dabei.length} von der Anwesenheitsliste ({turniertag?.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })}) sind in den Töpfen.</span>

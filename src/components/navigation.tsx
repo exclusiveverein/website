@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 const kuerzel = (n: string) => n.split(/[\s.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 
-/** Rechts in der Kopfleiste: immer der Reiter „Mitgliederbereich“, angemeldet zusätzlich ein Profilkreis mit Menü. */
+/** Rechts in der Kopfleiste: abgemeldet der Reiter „Anmelden“, angemeldet der Profilkreis mit Menü (Mein Konto, Verwaltung, Abmelden). */
 export function Navigation() {
   const pfad = usePathname() ?? "";
   const router = useRouter();
@@ -38,7 +38,7 @@ export function Navigation() {
   }, [istVorstand, pfad]);
 
   const intern = pfad.startsWith("/intern");
-  const tab = <Link href="/intern" aria-current={intern ? "page" : undefined} className={cn("kante kante-s whitespace-nowrap px-4 py-2 text-sm font-semibold", intern ? "brand text-white" : "bg-white/10 text-white hover:bg-white/20")}>Mitgliederbereich</Link>;
+  const tab = <Link href="/intern" aria-current={intern ? "page" : undefined} className={cn("kante kante-s whitespace-nowrap px-4 py-2 text-sm font-semibold", intern ? "brand text-white" : "bg-white/10 text-white hover:bg-white/20")}>Anmelden</Link>;
   if (!session) return <nav aria-label="Hauptmenü">{tab}</nav>;
 
   const name = konto?.name || session.user.email?.split("@")[0] || "Mitglied";
@@ -47,7 +47,6 @@ export function Navigation() {
   const eintrag = "block w-full px-4 py-2.5 text-left font-semibold hover:bg-foreground/[.06]";
   return (
     <nav aria-label="Hauptmenü" ref={box} className="relative flex items-center gap-2">
-      {tab}
       <span className="relative">
         <button type="button" aria-haspopup="menu" aria-expanded={offen} aria-label={`Menü für ${name}${admin && wartend ? `, ${wartend} ${wartend === 1 ? "Konto wartet" : "Konten warten"} auf Freischaltung` : ""}`} onClick={() => setOffen((o) => !o)}
           className={cn("kante kante-s grid size-10 place-items-center text-sm font-bold", alsMitglied ? "bg-white text-black" : "brand text-white")}>
@@ -59,6 +58,7 @@ export function Navigation() {
         <div role="menu" className="kante absolute right-0 top-full z-40 mt-2 w-60 bg-card py-2 text-foreground shadow-lg">
           <p className="px-4 pb-2 pt-1 text-sm"><b className="block">{name}</b><span className="text-muted">{konto?.status !== "aktiv" ? "wartet auf Freischaltung" : konto.titel || (admin ? "Vorstand" : "Mitglied")}{alsMitglied && " · Ansicht als Mitglied"}</span></p>
           <div className="border-t border-border pt-1">
+            <Link role="menuitem" href="/intern" className={eintrag} onClick={() => setOffen(false)}>Mein Konto</Link>
             {admin && (
               <Link role="menuitem" href="/verwaltung" className={cn(eintrag, "flex items-center justify-between gap-3")} onClick={() => setOffen(false)}>
                 Verwaltung

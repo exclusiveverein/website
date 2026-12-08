@@ -14,7 +14,7 @@ export default function Verwaltung() {
       <h1 className="breit mb-6 text-4xl">Verwaltung</h1>
       {meldung && <p role="alert" className="kante kante-s brand mb-4 p-3 font-semibold text-white">{meldung}</p>}
       {!bereit || (session && !konto) ? <p className="text-muted">Lädt …</p>
-        : !admin ? <Card title="Nur für Admins"><p>Diese Seite sehen nur freigeschaltete Admins. <Link className="font-semibold text-primary underline underline-offset-4" href="/intern">Zum Mitgliederbereich</Link></p></Card>
+        : !admin ? <Card title="Nur für Admins"><p>Diese Seite sehen nur freigeschaltete Admins. <Link className="font-semibold text-primary underline underline-offset-4" href="/intern">Mein Konto</Link></p></Card>
         : <><MitgliederVerwaltung ich={session!.user.id} setMeldung={setMeldung} /><AdminExtras setMeldung={setMeldung} /></>}
     </div>
   );

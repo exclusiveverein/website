@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { db } from "@/lib/supabase";
 import { useKonto } from "@/lib/use-konto";
 
@@ -52,7 +51,6 @@ export function Online() {
               </li>
             ))}
           </ul>
-          <Link href="/intern" className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4" onClick={() => setOffen(false)}>Zum Mitgliederbereich</Link>
         </div>
       )}
     </div>

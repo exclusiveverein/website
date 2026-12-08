@@ -14,7 +14,7 @@ const datum = (z: string) => new Date(z).toLocaleString("de-DE", { day: "2-digit
 const namen = (l: string[]) => (l.length ? l.join(", ") : "noch niemand");
 
 /** Beste Sprüche: jeder kann einen eintragen und hoch- oder runterwählen. Wer gewählt hat, steht im Tooltip. */
-export function Sprueche({ admin: istAdmin }: { admin: boolean }) {
+export function Sprueche({ admin: istAdmin, eingebettet = false }: { admin: boolean; eingebettet?: boolean }) {
   const [liste, setListe] = useState<Spruch[] | null>(null);
   const [admin, setAdmin] = useState(false);
   const [text, setText] = useState("");
@@ -43,7 +43,7 @@ export function Sprueche({ admin: istAdmin }: { admin: boolean }) {
   const sichtbar = alle ? sortiert : sortiert.slice(0, 10);
 
   return (
-    <Card title="Beste Sprüche">
+    <Card title={eingebettet ? undefined : "Beste Sprüche"}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted">Sortiert nach Stimmen, die meisten Punkte oben.</p>
         {!offen && <Button size="sm" variant="outline" onClick={() => setOffen(true)}>Spruch eintragen</Button>}

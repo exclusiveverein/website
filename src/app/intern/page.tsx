@@ -2,10 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
-import { Galerie } from "@/components/galerie";
-import { Anwesenheit } from "@/components/anwesenheit";
-import { Gruppenbilder } from "@/components/gruppenbilder";
-import { Sprueche } from "@/components/sprueche";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,7 +10,6 @@ import { useAnsichtAlsMitglied } from "@/lib/ansicht";
 import { db } from "@/lib/supabase";
 
 type Konto = { ok: boolean; fehler?: string; name?: string; status?: "wartend" | "aktiv" | "gesperrt"; rolle?: "mitglied" | "admin"; titel?: string | null };
-type Inhalt = { ok: boolean; fehler?: string; text?: string; schluessel?: string; liste?: { datei: string; titel: string; gruppe?: string }[]; teamspeak?: { adresse?: string; passwort?: string } | null };
 type Mitglied = { id: string; name: string; email: string; status: string; rolle: string; seit: string };
 type Antwort = { ok: boolean; fehler?: string; liste?: Mitglied[] };
 
@@ -29,14 +25,12 @@ export default function Intern() {
   const [session, setSession] = useState<Session | null>(null);
   const [bereit, setBereit] = useState(false);
   const [konto, setKonto] = useState<Konto | null>(null);
-  const [inhalt, setInhalt] = useState<Inhalt | null>(null);
   const [meldung, setMeldung] = useState("");
   const alsMitglied = useAnsichtAlsMitglied();
 
   const laden = useCallback(async () => {
     const k = (await db.rpc("mein_konto")).data as Konto | null;
     setKonto(k);
-    setInhalt(k?.status === "aktiv" ? ((await db.rpc("mitglieder_inhalt")).data as Inhalt | null) : null);
   }, []);
 
   useEffect(() => {
@@ -55,23 +49,27 @@ export default function Intern() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="breit mb-6 text-4xl">Mitglieder</h1>
+      <h1 className="breit mb-6 text-4xl">{session ? "Mein Konto" : "Anmelden"}</h1>
       {meldung && <p role="alert" className="kante kante-s brand mb-4 p-3 font-semibold text-white">{meldung}</p>}
       {!session ? <Zugang setMeldung={setMeldung} /> : (
         <>
           <Card title={`Hallo${konto?.name ? ` ${konto.name}` : ""}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-muted">{session.user.email} · {konto?.status === "aktiv" ? (konto.titel || (konto.rolle === "admin" && !alsMitglied ? "Vorstand" : "Mitglied")) : konto?.status === "gesperrt" ? "gesperrt" : "wartet auf Freischaltung"}</span>
-              <Button variant="outline" size="sm" onClick={() => { db.auth.signOut(); setKonto(null); setInhalt(null); setMeldung(""); }}>Abmelden</Button>
+              <Button variant="outline" size="sm" onClick={() => { db.auth.signOut(); setKonto(null); setMeldung(""); }}>Abmelden</Button>
             </div>
           </Card>
           {konto?.status === "wartend" && <Wartend neuLaden={laden} setMeldung={setMeldung} />}
           {konto?.status === "gesperrt" && <Card title="Kein Zugang">Dieses Konto ist gesperrt. Bitte wende dich an den Vorstand.</Card>}
-          {inhalt?.ok && <Bereich inhalt={inhalt} setMeldung={setMeldung} />}
-          {inhalt?.ok && <Anwesenheit />}
-          {inhalt?.ok && <Sprueche admin={konto?.rolle === "admin" && !alsMitglied} />}
-          {inhalt?.ok && <Gruppenbilder admin={konto?.rolle === "admin" && !alsMitglied} />}
-          {inhalt?.ok && <Galerie admin={konto?.rolle === "admin" && !alsMitglied} />}
+          {konto?.status === "aktiv" && (
+            <Card title="Alles auf der Startseite">
+              <p className="text-muted">Anwesenheit, Fotos, Sprüche und Vereinsunterlagen stehen jetzt direkt auf der Startseite.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button asChild size="sm"><Link href="/">Zur Startseite</Link></Button>
+                <Button asChild size="sm" variant="outline"><Link href="/#unterlagen">Vereinsunterlagen</Link></Button>
+              </div>
+            </Card>
+          )}
         </>
       )}
     </div>
@@ -102,7 +100,7 @@ function Zugang({ setMeldung }: { setMeldung: (m: string) => void }) {
   }
 
   return (
-    <Card title="Mitgliederbereich">
+    <Card title="Mitgliedskonto">
       <p className="mb-3 text-muted">Neu hier? Registriere dich. Nach der Freischaltung durch den Vorstand siehst du Infos und Dokumente wie die Satzung.</p>
       <div className="mb-3 flex gap-2" role="tablist">
         {([["login", "Anmelden"], ["neu", "Registrieren"]] as const).map(([k, l]) => (
@@ -139,80 +137,6 @@ function Wartend({ neuLaden, setMeldung }: { neuLaden: () => void; setMeldung: (
           <Button size="sm">Freischalten</Button>
         </form>
       </details>
-    </Card>
-  );
-}
-
-function Bereich({ inhalt, setMeldung }: { inhalt: Inhalt; setMeldung: (m: string) => void }) {
-  const [laedt, setLaedt] = useState("");
-
-  async function oeffnen(datei: string, titel: string) {
-    if (!inhalt.schluessel) return;
-    setLaedt(datei);
-    try {
-      const roh = new Uint8Array(await (await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/dokumente/${datei}`)).arrayBuffer());
-      const hex = inhalt.schluessel.match(/../g)!.map((h) => parseInt(h, 16));
-      const key = await crypto.subtle.importKey("raw", new Uint8Array(hex), "AES-GCM", false, ["decrypt"]);
-      const pdf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: roh.slice(0, 12) }, key, roh.slice(12));
-      const pptx = datei.endsWith("-pptx.bin");
-      const url = URL.createObjectURL(new Blob([pdf], { type: pptx ? "application/vnd.openxmlformats-officedocument.presentationml.presentation" : "application/pdf" }));
-      const name = titel.replace(/\s*\(.*\)\s*$/, "");
-      Object.assign(document.createElement("a"), { href: url, download: `${name} Exclusive eV.${pptx ? "pptx" : "pdf"}` }).click();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch {
-      setMeldung("Dokument konnte nicht geöffnet werden");
-    }
-    setLaedt("");
-  }
-
-  return (
-    <>
-      {inhalt.text?.trim() && (
-        <Card title="Aktuelles">
-          <p className="whitespace-pre-wrap">{inhalt.text}</p>
-        </Card>
-      )}
-      {inhalt.teamspeak?.adresse && <Teamspeak adresse={inhalt.teamspeak.adresse} passwort={inhalt.teamspeak.passwort} />}
-      {[...new Set((inhalt.liste ?? []).map((d) => d.gruppe ?? "Dokumente"))].map((g) => (
-        <Card key={g} title={g}>
-          <ul>
-            {(inhalt.liste ?? []).filter((d) => (d.gruppe ?? "Dokumente") === g).map((d) => {
-              const typ = d.titel.match(/\((.*)\)$/)?.[1] ?? "PDF";
-              return (
-                <li key={d.datei} className="flex items-center justify-between gap-3 border-b border-border py-2">
-                  <span>{d.titel.replace(/\s*\(.*\)$/, "")} <small className="text-muted">{typ}</small></span>
-                  <Button variant="outline" size="sm" disabled={laedt === d.datei} onClick={() => oeffnen(d.datei, d.titel)}>{laedt === d.datei ? "Lädt …" : "Herunterladen"}</Button>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-      ))}
-    </>
-  );
-}
-
-function Teamspeak({ adresse, passwort }: { adresse: string; passwort?: string }) {
-  const [kopiert, setKopiert] = useState("");
-  const kopieren = async (was: string, wert: string) => { try { await navigator.clipboard.writeText(wert); setKopiert(was); setTimeout(() => setKopiert(""), 2000); } catch { /* Zwischenablage nicht verfügbar */ } };
-  const zeile = "flex flex-wrap items-center justify-between gap-2 border-b border-border py-2";
-  return (
-    <Card title="TeamSpeak 3">
-      <p className="mb-2 text-muted">Unser Sprachserver für Abende ohne Treffen.</p>
-      <div className={zeile}>
-        <span><small className="block text-muted">Adresse</small><b className="break-all">{adresse}</b></span>
-        <span className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => kopieren("adresse", adresse)}>{kopiert === "adresse" ? "Kopiert" : "Kopieren"}</Button>
-          <Button asChild size="sm"><a href={`ts3server://${adresse}${passwort ? `?password=${encodeURIComponent(passwort)}` : ""}`}>Verbinden</a></Button>
-        </span>
-      </div>
-      {passwort && (
-        <div className={zeile}>
-          <span><small className="block text-muted">Passwort</small><b>{passwort}</b></span>
-          <Button size="sm" variant="outline" onClick={() => kopieren("passwort", passwort)}>{kopiert === "passwort" ? "Kopiert" : "Kopieren"}</Button>
-        </div>
-      )}
-      <p className="mt-2 text-xs text-muted">„Verbinden“ öffnet TeamSpeak 3, wenn es installiert ist.</p>
     </Card>
   );
 }

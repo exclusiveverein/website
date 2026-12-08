@@ -15,7 +15,7 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const kurz = (d: Date) => d.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
 
 /** Anwesenheitsliste für das nächste Treffen: wer ist an welchem Tag da. Jedes Mitglied kann alles bearbeiten. */
-export function Anwesenheit() {
+export function Anwesenheit({ eingebettet = false }: { eingebettet?: boolean }) {
   const gt = naechstesGt();
   const termin = TERMINE.find((t) => t.gt === gt);
   const tage: Date[] = [];
@@ -51,8 +51,8 @@ export function Anwesenheit() {
 
   if (!termin || !gt) return null;
   return (
-    <Card title={`Wer ist dabei? ${termin.name} ${termin.start.getFullYear()}`}>
-      <p className="mb-3 text-sm text-muted">{termin.zeitraum} · Antippen, um einen Tag an- oder abzuhaken. Jedes Mitglied kann die Liste bearbeiten.</p>
+    <Card title={eingebettet ? undefined : `Wer ist dabei? ${termin.name} ${termin.start.getFullYear()}`}>
+      <p className="mb-3 text-sm text-muted">{eingebettet && <b className="text-foreground">{termin.name} {termin.start.getFullYear()}, </b>}{termin.zeitraum} · Antippen, um einen Tag an- oder abzuhaken. Jedes Mitglied kann die Liste bearbeiten.</p>
       {liste === null ? <p className="text-muted">Lädt Liste …</p> : (
         <div className="-mx-1 overflow-x-auto px-1">
           <table className="w-full min-w-[18rem] text-left text-sm">
