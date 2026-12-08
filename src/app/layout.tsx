@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnsichtLeiste } from "@/components/ansicht-leiste";
 import { ChatFenster } from "@/components/chat";
+import { Zugang } from "@/components/zugang";
 import { EasterEggs } from "@/components/easter-eggs";
 import { Navigation } from "@/components/navigation";
 import { Online } from "@/components/online";
@@ -36,7 +37,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="brand h-[3px]" />
           <AnsichtLeiste />
         </header>
-        <main className="flex-1">{children}</main>
+        <main className="flex-1"><Zugang>{children}</Zugang></main>
         <Playlist />
         <EasterEggs />
         <ChatFenster />
