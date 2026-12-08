@@ -24,6 +24,7 @@ import { CHRONIK } from "@/lib/chronik";
 import logo from "@/lib/logo.png";
 import { TERMINE } from "@/lib/termine";
 import { cn } from "@/lib/utils";
+import { Brief, Dokument, Feuerwerk, Kamera, Kartennadel, Lagerfeuer, Liste, Pokal, Sprechblase, TerminBild, Zelt } from "@/components/linienbilder";
 
 const huelle = "mx-auto max-w-6xl px-4 md:px-8";
 
@@ -61,10 +62,11 @@ export default function Home() {
       <Aktuelles />
 
       <Band id="termine" titelId="termine-titel">
-        <h2 id="termine-titel" className="breit text-3xl">Termine</h2>
+        <div className="flex items-center gap-4"><Zelt className="h-11 w-11 shrink-0 text-foreground/80" /><h2 id="termine-titel" className="breit text-3xl">Termine</h2></div>
         <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {TERMINE.map((t) => (
-            <li key={t.zeitraum} className="kante bg-card p-5">
+            <li key={t.zeitraum} className="kante relative bg-card p-5">
+              <TerminBild name={t.name} className="absolute right-4 top-4 h-10 w-10 text-foreground/70" />
               <span className="block text-sm font-semibold text-primary">{t.start.getFullYear()}</span>
               <span className="breit mt-1 block text-xl">{t.name}</span>
               <span className="mt-2 block text-muted tabular-nums">{t.zeitraum}</span>
@@ -75,7 +77,7 @@ export default function Home() {
       </Band>
 
       <Band id="dabei" ton="bg-foreground/[.04]" titelId="dabei-titel">
-        <h2 id="dabei-titel" className="breit mb-6 text-3xl">Wer ist dabei?</h2>
+        <div className="flex items-center gap-4 mb-6"><Liste className="h-11 w-11 shrink-0 text-foreground/80" /><h2 id="dabei-titel" className="breit text-3xl">Wer ist dabei?</h2></div>
         <Anwesenheit eingebettet />
       </Band>
 
@@ -84,7 +86,7 @@ export default function Home() {
         <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -left-24 top-1/2 w-[520px] max-w-none -translate-y-1/2 opacity-20" />
         <div className={`${huelle} relative py-14`}>
           <div>
-            <h2 id="silvester-titel" className="breit text-[clamp(36px,6vw,64px)]">Silvester 2026</h2>
+            <div className="flex items-center justify-between gap-6"><h2 id="silvester-titel" className="breit text-[clamp(36px,6vw,64px)]">Silvester 2026</h2><Feuerwerk className="h-16 w-16 shrink-0 text-white/85 md:h-24 md:w-24" /></div>
           </div>
         </div>
         <div id="plan" className={`${huelle} relative grid scroll-mt-28 gap-6 pb-14 lg:scroll-mt-20`}>
@@ -101,24 +103,24 @@ export default function Home() {
       </Band>
 
       <Band id="sieger" ton="bg-foreground/[.04]" titelId="sieger-titel">
-        <h2 id="sieger-titel" className="breit text-3xl">Ewige Sieger</h2>
+        <div className="flex items-center gap-4"><Pokal className="h-11 w-11 shrink-0 text-foreground/80" /><h2 id="sieger-titel" className="breit text-3xl">Ewige Sieger</h2></div>
         <p className="mb-8 mt-2 max-w-prose text-muted">Wer bei unseren Turnieren am Ende vorne lag. Beerpong-Sieger kommen nach jedem Turnier automatisch dazu.</p>
         <Sieger />
       </Band>
 
 
       <Band id="sprueche" titelId="sprueche-titel">
-        <h2 id="sprueche-titel" className="breit mb-6 text-3xl">Beste Sprüche</h2>
+        <div className="flex items-center gap-4 mb-6"><Sprechblase className="h-11 w-11 shrink-0 text-foreground/80" /><h2 id="sprueche-titel" className="breit text-3xl">Beste Sprüche</h2></div>
         <Sprueche admin={admin} eingebettet />
       </Band>
 
       <Band id="chronik" ton="bg-foreground/[.04]" titelId="chronik-titel">
-        <h2 id="chronik-titel" className="breit mb-8 text-3xl">Wo wir waren</h2>
+        <div className="flex items-center gap-4 mb-8"><Kartennadel className="h-11 w-11 shrink-0 text-foreground/80" /><h2 id="chronik-titel" className="breit text-3xl">Wo wir waren</h2></div>
         <OrteKarte />
       </Band>
 
       <Band id="fotos" titelId="fotos-titel">
-        <h2 id="fotos-titel" className="breit mb-6 text-3xl">Fotos</h2>
+        <div className="flex items-center gap-4 mb-6"><Kamera className="h-11 w-11 shrink-0 text-foreground/80" /><h2 id="fotos-titel" className="breit text-3xl">Fotos</h2></div>
         <Gruppenbilder admin={admin} />
         <Galerie admin={admin} />
       </Band>
@@ -136,7 +138,7 @@ export default function Home() {
 
       <Band id="ueber" ton="bg-foreground/[.04]" titelId="ueber-titel" className="grid gap-10 md:grid-cols-2">
           <div>
-            <h2 id="ueber-titel" className="breit text-3xl">Über uns</h2>
+            <div className="flex items-center gap-4"><Lagerfeuer className="h-11 w-11 shrink-0 text-foreground/80" /><h2 id="ueber-titel" className="breit text-3xl">Über uns</h2></div>
             <p className="mt-4 max-w-prose">Exclusive. ist ein eingetragener Verein mit Sitz in Köln. Laut Satzung fördern wir die gemeinsame Freizeitgestaltung von Erwachsenen, vor allem durch Campingausflüge. In der Praxis heißt das: Hütten, Zelte, Fassbier und Leute, die sich seit Jahren kennen.</p>
             <p className="mt-4 max-w-prose text-muted">Fotos aller Treffen gibt es oben bei den <a className="font-semibold text-primary underline underline-offset-4" href="#fotos">Fotos</a>, öffentliche Bilder auf <a className="font-semibold text-primary underline underline-offset-4" href="https://www.instagram.com/exclusivepunkt" target="_blank" rel="noopener noreferrer">Instagram</a>.</p>
           </div>
@@ -148,13 +150,13 @@ export default function Home() {
       </Band>
 
       <Band id="unterlagen" titelId="unterlagen-titel">
-        <h2 id="unterlagen-titel" className="breit mb-6 text-3xl">Vereinsunterlagen</h2>
+        <div className="flex items-center gap-4 mb-6"><Dokument className="h-11 w-11 shrink-0 text-foreground/80" /><h2 id="unterlagen-titel" className="breit text-3xl">Vereinsunterlagen</h2></div>
         <Unterlagen />
       </Band>
 
       <Band id="kontakt" ton="bg-foreground/[.04]" label="Kontakt" className="grid gap-10 md:grid-cols-2 md:items-start">
         <div>
-          <h2 className="breit text-3xl">Kontakt</h2>
+          <div className="flex items-center gap-4"><Brief className="h-11 w-11 shrink-0 text-foreground/80" /><h2 className="breit text-3xl">Kontakt</h2></div>
           <p className="mt-4">Fragen, Mitgliedschaft oder Anträge zur Versammlung:</p>
           <a className="mt-2 inline-block text-lg font-semibold text-primary underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a>
         </div>
