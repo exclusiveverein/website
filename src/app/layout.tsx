@@ -10,7 +10,13 @@ import { Playlist } from "@/components/playlist";
 import logo from "@/lib/logo.png";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Exclusive. e.V.", description: "Verein für gemeinsame Freizeit mit Sitz in Köln" };
+export const metadata: Metadata = {
+  title: "Exclusive. e.V.",
+  description: "Verein für gemeinsame Freizeit mit Sitz in Köln",
+  // Nicht in Suchmaschinen und nicht für KI-Training: gilt für alle Seiten
+  robots: { index: false, follow: false, nocache: true, noimageindex: true, googleBot: { index: false, follow: false, noimageindex: true } },
+  other: { robots: "noai, noimageai", "GPTBot": "noindex, nofollow", "CCBot": "noindex, nofollow" },
+};
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
