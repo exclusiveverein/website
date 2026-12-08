@@ -85,9 +85,7 @@ create policy lesen on public.sieger for select to anon, authenticated using (tr
 revoke all on public.sieger from anon, authenticated;
 grant select on public.sieger to anon, authenticated;
 
-insert into public.sieger (wettbewerb, datum, treffen, sieger) values
-  ('Flunkyball', '2023-05-28', 'Festival ohne Bands', '[Name entfernt]'),
-  ('Flunkyball', '2023-10-01', 'Camping Dörpen', '[Name entfernt]');
+-- Daten stehen nur in der Datenbank.
 
 create function public.sieger_setzen(d jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
 begin

@@ -97,7 +97,7 @@ export function Sieger() {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Liste titel="Flunkyball" eintraege={flunkyball} leer="Noch keine Sieger eingetragen." />
-      <Liste titel="Beerpong" eintraege={beerpong} leer="Silvester 2026 ist unser erstes Beerpong-Turnier überhaupt. Am 01.01.2027 wird hier der erste Titel eingetragen." />
+      <Liste titel="Beerpong" eintraege={beerpong} leer="Noch kein Beerpong-Sieger. Nach dem ersten Turnier steht hier der erste Titel." />
       <Rangliste flunkyball={flunkyball} beerpong={beerpong} />
     </div>
   );
