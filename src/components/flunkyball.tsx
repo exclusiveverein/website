@@ -2,7 +2,7 @@ import { FlunkyFeld } from "@/components/illustrationen";
 
 /** Flunkyball-Regeln für den One-Pager. */
 const ABLAUF: [string, string][] = [
-  ["Aufbau", "Zwei Teams stehen sich hinter ihrer Linie gegenüber, etwa zehn Meter („7 Philipp-Schritte“) Abstand. In der Mitte steht die Zielflasche, zur Hälfte mit Wasser gefüllt. Jeder hat ein volles Bier vor sich auf dem Boden."],
+  ["Aufbau", "Zwei Teams stehen sich hinter ihrer Linie gegenüber, etwa zehn Meter („7 große Schritte“) Abstand. In der Mitte steht die Zielflasche, zur Hälfte mit Wasser gefüllt. Jeder hat ein volles Bier vor sich auf dem Boden."],
   ["Werfen", "Die Teams werfen abwechselnd mit dem Ball auf die Zielflasche, jeder Spieler ist der Reihe nach dran."],
   ["Treffer", "Fällt die Flasche um, darf das werfende Team trinken. Das andere Team holt den Ball, stellt die Flasche wieder auf und läuft hinter die eigene Linie zurück. Dann ruft es „Stopp“ und das Trinken ist vorbei."],
   ["Fertig", "Wer sein Bier leer hat, meldet sich und dreht Dose oder Flasche zur Kontrolle um. Es gewinnt das Team, bei dem zuerst alle ausgetrunken haben."],
