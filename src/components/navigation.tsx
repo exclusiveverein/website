@@ -65,6 +65,7 @@ export function Navigation() {
                 {wartend > 0 && <span className="brand px-2 py-0.5 text-xs text-white">{wartend} {wartend === 1 ? "wartet" : "warten"}</span>}
               </Link>
             )}
+            {admin && <Link role="menuitem" href="/log" className={eintrag} onClick={() => setOffen(false)}>Log</Link>}
             {echtAdmin && (
               <button role="menuitemcheckbox" aria-checked={alsMitglied} type="button" className={cn(eintrag, "flex items-center justify-between gap-3")}
                 onClick={() => { setOffen(false); setzeAnsichtAlsMitglied(!alsMitglied); if (!alsMitglied && pfad.startsWith("/verwaltung")) router.push("/intern"); }}>

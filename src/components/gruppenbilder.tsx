@@ -7,6 +7,7 @@ import { FotoSocial, FotoZeile, useFotoUebersicht } from "@/components/foto-soci
 import { ZoomBild } from "@/components/ui/zoom-bild";
 import { CHRONIK, ZEITEN } from "@/lib/chronik";
 import { TERMINE } from "@/lib/termine";
+import { logEintragen } from "@/lib/log";
 import { db } from "@/lib/supabase";
 
 const ORDNER = "gruppenbilder";
@@ -49,6 +50,7 @@ export function Gruppenbilder({ admin }: { admin: boolean }) {
     const neu = `${ORDNER}/${gt.schluessel}.${endung}`;
     await bucket().upload(neu, f, { contentType: f.type, upsert: true });
     if (alt && alt.pfad !== neu) await db.rpc("foto_aktion", { was: "umziehen", d: { alt: alt.pfad, neu } });
+    logEintragen("Gruppenbilder", `Gruppenbild ${alt ? "ersetzt" : "hochgeladen"}: ${gt.zeit ? `${gt.zeit} ` : ""}${gt.jahr}, ${gt.ort}`);
     setLaedt(""); laden();
   }
 
@@ -87,7 +89,7 @@ export function Gruppenbilder({ admin }: { admin: boolean }) {
                       <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" className="sr-only" onChange={(e) => { hochladen(g, e.target.files?.[0]); e.target.value = ""; }} />
                       {laedt === g.schluessel ? "Lädt …" : "Ersetzen"}
                     </label>
-                    <Bestaetigen titel="Gruppenbild löschen" frage={`Das Gruppenbild von ${g.ort} (${g.zeit ? `${g.zeit} ` : ""}${g.jahr}) wird entfernt.`} aktion="Löschen" onBestaetigt={async () => { await bucket().remove([b.pfad]); await db.rpc("foto_aktion", { was: "aufraeumen", d: { pfad: b.pfad } }); laden(); }}
+                    <Bestaetigen titel="Gruppenbild löschen" frage={`Das Gruppenbild von ${g.ort} (${g.zeit ? `${g.zeit} ` : ""}${g.jahr}) wird entfernt.`} aktion="Löschen" onBestaetigt={async () => { await bucket().remove([b.pfad]); await db.rpc("foto_aktion", { was: "aufraeumen", d: { pfad: b.pfad } }); logEintragen("Gruppenbilder", `Gruppenbild gelöscht: ${g.zeit ? `${g.zeit} ` : ""}${g.jahr}, ${g.ort}`); laden(); }}
                       ausloeser={(auf) => <button type="button" onClick={auf} className="text-muted underline underline-offset-4">Löschen</button>} />
                   </span>
                 )}
