@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const ABSCHNITTE = [
-  ["termine", "Termine"], ["silvester", "Silvester"], ["regeln", "Regeln"],
-  ["sieger", "Sieger"], ["merch", "Merch"], ["chronik", "Chronik"], ["ueber", "Über uns"], ["kontakt", "Kontakt"],
+  ["termine", "Termine"], ["dabei", "Wer ist dabei"], ["silvester", "Silvester"], ["regeln", "Regeln"],
+  ["sieger", "Sieger"], ["sprueche", "Sprüche"], ["chronik", "Chronik"], ["fotos", "Fotos"], ["merch", "Merch"],
+  ["ueber", "Über uns"], ["unterlagen", "Unterlagen"], ["kontakt", "Kontakt"],
 ] as const;
 
 /** Orientierung auf dem One-Pager: Handy und Tablet als Leiste unter der Kopfzeile, Desktop als Punkte am rechten Rand. */

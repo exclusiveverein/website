@@ -53,12 +53,13 @@ export function Gruppenbilder({ admin }: { admin: boolean }) {
   }
 
   const mitBild = gts.filter((g) => bilder?.[g.schluessel]).length;
-  const sichtbar = gts;
+  const [alle, setAlle] = useState(false);
+  const sichtbar = alle ? gts : gts.slice(0, 8);
   return (
     <Card title="Gruppenbilder">
       <p className="mb-4 text-sm text-muted">Ein Foto pro GT, {mitBild} von {gts.length} sind da. Jedes Mitglied kann Bilder hochladen, ersetzen und löschen. Das nächste GT kommt automatisch dazu.</p>
       {bilder === null ? <p className="text-muted">Lädt …</p> : !sichtbar.length ? <p className="text-muted">Noch keine Gruppenbilder.</p> : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {sichtbar.map((g) => {
             const b = bilder[g.schluessel];
             const unterschrift = <span className="block text-sm leading-tight"><b className="breit block text-primary">{g.zeit ? `${g.zeit} ` : ""}{g.jahr}</b>{g.ort}</span>;
@@ -94,6 +95,9 @@ export function Gruppenbilder({ admin }: { admin: boolean }) {
             );
           })}
         </ul>
+      )}
+      {bilder !== null && gts.length > 8 && (
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => setAlle((a) => !a)}>{alle ? "Weniger anzeigen" : `Alle ${gts.length} Treffen anzeigen`}</Button>
       )}
       {gross && (
         <ZoomBild url={gross.url} titel={`${gross.zeit ? `${gross.zeit} ` : ""}${gross.jahr} · ${gross.ort}`} schliessen={() => setGross(null)}

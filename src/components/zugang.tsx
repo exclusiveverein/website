@@ -40,7 +40,7 @@ export function Zugang({ children }: { children: React.ReactNode }) {
           : session && konto?.status === "gesperrt" ? "Dein Konto ist gesperrt. Melde dich beim Vorstand."
           : "Melde dich mit deinem Mitgliedskonto an, um die Seite zu sehen."}
       </p>
-      <Link href="/intern" className={`${buttonVariants()} justify-self-center`}>{session ? "Zum Mitgliederbereich" : "Anmelden"}</Link>
+      <Link href="/intern" className={`${buttonVariants()} justify-self-center`}>{session ? "Mein Konto" : "Anmelden"}</Link>
     </div>
   );
 }

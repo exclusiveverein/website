@@ -1,6 +1,5 @@
 "use client";
 import Image from "next/image";
-import Link from "next/link";
 import { BeerpongTeaser } from "@/components/beerpong-teaser";
 import { Bierwanderung } from "@/components/bierwanderung";
 import { NaechstesGt } from "@/components/naechstes-gt";
@@ -13,6 +12,13 @@ import { SpieleRegeln } from "@/components/spiele-regeln";
 import { SilvesterPlan } from "@/components/silvester-plan";
 import { Jahreshauptversammlung } from "@/components/jahreshauptversammlung";
 import { Sieger } from "@/components/sieger";
+import { Anwesenheit } from "@/components/anwesenheit";
+import { Sprueche } from "@/components/sprueche";
+import { Gruppenbilder } from "@/components/gruppenbilder";
+import { Galerie } from "@/components/galerie";
+import { Aktuelles, Unterlagen } from "@/components/unterlagen";
+import { useAnsichtAlsMitglied } from "@/lib/ansicht";
+import { useKonto } from "@/lib/use-konto";
 import { buttonVariants } from "@/components/ui/button";
 import { CHRONIK } from "@/lib/chronik";
 import logo from "@/lib/logo.png";
@@ -31,6 +37,9 @@ function Band({ id, ton = "", titelId, label, ohneLinie, className = "", childre
 
 export default function Home() {
   const ersteJahr = CHRONIK.at(-1)?.jahr ?? 2015;
+  const { konto } = useKonto();
+  const alsMitglied = useAnsichtAlsMitglied();
+  const admin = konto?.rolle === "admin" && !alsMitglied;
   return (
     <>
       <SeitenNav />
@@ -49,6 +58,8 @@ export default function Home() {
         </div>
       </section>
 
+      <Aktuelles />
+
       <Band id="termine" titelId="termine-titel">
         <h2 id="termine-titel" className="breit text-3xl">Termine</h2>
         <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -61,6 +72,11 @@ export default function Home() {
             </li>
           ))}
         </ol>
+      </Band>
+
+      <Band id="dabei" ton="bg-foreground/[.04]" titelId="dabei-titel">
+        <h2 id="dabei-titel" className="breit mb-6 text-3xl">Wer ist dabei?</h2>
+        <Anwesenheit eingebettet />
       </Band>
 
       <section id="silvester" className="relative scroll-mt-28 overflow-hidden bg-black text-white lg:scroll-mt-20" aria-labelledby="silvester-titel">
@@ -91,6 +107,22 @@ export default function Home() {
       </Band>
 
 
+      <Band id="sprueche" titelId="sprueche-titel">
+        <h2 id="sprueche-titel" className="breit mb-6 text-3xl">Beste Sprüche</h2>
+        <Sprueche admin={admin} eingebettet />
+      </Band>
+
+      <Band id="chronik" ton="bg-foreground/[.04]" titelId="chronik-titel">
+        <h2 id="chronik-titel" className="breit mb-8 text-3xl">Wo wir waren</h2>
+        <OrteKarte />
+      </Band>
+
+      <Band id="fotos" titelId="fotos-titel">
+        <h2 id="fotos-titel" className="breit mb-6 text-3xl">Fotos</h2>
+        <Gruppenbilder admin={admin} />
+        <Galerie admin={admin} />
+      </Band>
+
       <Band id="merch" ton="bg-card" titelId="merch-titel">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -102,22 +134,22 @@ export default function Home() {
         <Merch />
       </Band>
 
-      <Band id="chronik" titelId="chronik-titel">
-        <h2 id="chronik-titel" className="breit mb-8 text-3xl">Wo wir waren</h2>
-        <OrteKarte />
-      </Band>
-
-      <Band id="ueber" ton="bg-card" titelId="ueber-titel" className="grid gap-10 md:grid-cols-2">
+      <Band id="ueber" ton="bg-foreground/[.04]" titelId="ueber-titel" className="grid gap-10 md:grid-cols-2">
           <div>
             <h2 id="ueber-titel" className="breit text-3xl">Über uns</h2>
             <p className="mt-4 max-w-prose">Exclusive. ist ein eingetragener Verein mit Sitz in Köln. Laut Satzung fördern wir die gemeinsame Freizeitgestaltung von Erwachsenen, vor allem durch Campingausflüge. In der Praxis heißt das: Hütten, Zelte, Fassbier und Leute, die sich seit Jahren kennen.</p>
-            <p className="mt-4 max-w-prose text-muted">Die Galerie mit Fotos aller Treffen liegt im Mitgliederbereich, öffentliche Bilder gibt es auf <a className="font-semibold text-primary underline underline-offset-4" href="https://www.instagram.com/exclusivepunkt" target="_blank" rel="noopener noreferrer">Instagram</a>.</p>
+            <p className="mt-4 max-w-prose text-muted">Fotos aller Treffen gibt es oben bei den <a className="font-semibold text-primary underline underline-offset-4" href="#fotos">Fotos</a>, öffentliche Bilder auf <a className="font-semibold text-primary underline underline-offset-4" href="https://www.instagram.com/exclusivepunkt" target="_blank" rel="noopener noreferrer">Instagram</a>.</p>
           </div>
           <div id="mitglied-werden" className="scroll-mt-20 border-l-4 border-primary pl-5">
             <h3 className="breit text-2xl">Mitglied werden</h3>
-            <p className="mt-3 max-w-prose">Die Beitrittserklärung liegt im Mitgliederbereich unter Vereinsunterlagen. Ausgefüllt und unterschrieben an <a className="font-semibold text-primary underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a> schicken. Der Vorstand entscheidet innerhalb von vier Wochen. Der Beitrag liegt bei 5 € im Monat.</p>
-            <Link href="/intern" className={buttonVariants() + " mt-5"}>Zum Mitgliederbereich</Link>
+            <p className="mt-3 max-w-prose">Die Beitrittserklärung liegt unten bei den Vereinsunterlagen. Ausgefüllt und unterschrieben an <a className="font-semibold text-primary underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a> schicken. Der Vorstand entscheidet innerhalb von vier Wochen. Der Beitrag liegt bei 5 € im Monat.</p>
+            <a href="#unterlagen" className={buttonVariants() + " mt-5"}>Zu den Vereinsunterlagen</a>
           </div>
+      </Band>
+
+      <Band id="unterlagen" titelId="unterlagen-titel">
+        <h2 id="unterlagen-titel" className="breit mb-6 text-3xl">Vereinsunterlagen</h2>
+        <Unterlagen />
       </Band>
 
       <Band id="kontakt" ton="bg-foreground/[.04]" label="Kontakt" className="grid gap-10 md:grid-cols-2 md:items-start">
