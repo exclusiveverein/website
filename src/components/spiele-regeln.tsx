@@ -19,8 +19,10 @@ export function SpieleRegeln() {
   useEffect(() => {
     const ausHash = () => { const h = location.hash.replace("#regeln-", ""); if (h in SPIELE) { setSpiel(h as Spiel); document.getElementById("regeln")?.scrollIntoView(); } };
     const t = setTimeout(ausHash, 0);
+    const zeigen = (e: Event) => { const k = (e as CustomEvent<string>).detail; if (k in SPIELE) setSpiel(k as Spiel); };
     window.addEventListener("hashchange", ausHash);
-    return () => { clearTimeout(t); window.removeEventListener("hashchange", ausHash); };
+    window.addEventListener("regeln-zeigen", zeigen);
+    return () => { clearTimeout(t); window.removeEventListener("hashchange", ausHash); window.removeEventListener("regeln-zeigen", zeigen); };
   }, []);
   const namen = Object.keys(SPIELE) as Spiel[];
   return (
