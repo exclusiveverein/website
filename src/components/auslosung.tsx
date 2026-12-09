@@ -141,18 +141,21 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
   const turniertag = termin ? new Date(termin.start.getFullYear(), termin.start.getMonth(), termin.start.getDate() + 1) : null;
   const tagIso = turniertag ? `${turniertag.getFullYear()}-${String(turniertag.getMonth() + 1).padStart(2, "0")}-${String(turniertag.getDate()).padStart(2, "0")}` : "";
   const [dabei, setDabei] = useState<string[] | null>(null);
+  const [vielleicht, setVielleicht] = useState<string[]>([]);
   useEffect(() => {
     if (!aktiv || !tagIso) { const t = setTimeout(() => setDabei(null), 0); return () => clearTimeout(t); }
     let aus = false;
     db.rpc("anwesenheit_laden", { gt }).then(({ data }) => {
-      const r = data as { ok: boolean; liste?: { name: string; tage: string[] }[] } | null;
-      if (!aus) setDabei(r?.ok ? (r.liste ?? []).filter((p) => p.tage.includes(tagIso)).map((p) => p.name) : null);
+      const r = data as { ok: boolean; liste?: { name: string; tage: string[]; vielleicht?: string[] }[] } | null;
+      if (aus) return;
+      setDabei(r?.ok ? (r.liste ?? []).filter((p) => p.tage.includes(tagIso)).map((p) => p.name) : null);
+      setVielleicht(r?.ok ? (r.liste ?? []).filter((p) => p.vielleicht?.includes(tagIso)).map((p) => p.name.toLowerCase()) : []);
     });
     return () => { aus = true; };
   }, [aktiv, gt, tagIso]);
   const imTopf = new Set([...t1, ...t2].map((n) => n.toLowerCase()));
   const fehlen = (dabei ?? []).filter((n) => !imTopf.has(n.toLowerCase()));
-  const zuviel = dabei ? [...t1, ...t2].filter((n) => !dabei.some((d) => d.toLowerCase() === n.toLowerCase())) : [];
+  const zuviel = dabei ? [...t1, ...t2].filter((n) => !dabei.some((d) => d.toLowerCase() === n.toLowerCase()) && !vielleicht.includes(n.toLowerCase())) : [];
   function fehlendeRein() {
     const a = [...t1], b = [...t2];
     for (const n of fehlen) (b.length < a.length ? b : a).push(n);
