@@ -22,6 +22,7 @@ export const INHALT = {
     ragecage: { ablauf: [] as Paare, regeln: [] as Paare },
   },
   texte: { teaser: "" },
+  zimmer: { gt: "", stand: "", hinweis: "", haeuser: [] as { name: string; info: string; zimmer: { name: string; wer: string; frei: string }[] }[] },
 };
 
 let geladen = false;
@@ -52,6 +53,7 @@ export async function inhalteLaden() {
   Object.assign(INHALT.wanderung, d.wanderung ?? {});
   for (const s of ["beerpong", "flunkyball", "ragecage"] as const) Object.assign(INHALT.regeln[s], d.regeln?.[s] ?? {});
   Object.assign(INHALT.texte, d.texte ?? {});
+  Object.assign(INHALT.zimmer, { gt: "", stand: "", hinweis: "", haeuser: [] }, d.zimmer ?? {});
   geladen = true;
   return true;
 }

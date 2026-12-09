@@ -13,6 +13,7 @@ import { SilvesterPlan } from "@/components/silvester-plan";
 import { Jahreshauptversammlung } from "@/components/jahreshauptversammlung";
 import { Sieger } from "@/components/sieger";
 import { Anwesenheit } from "@/components/anwesenheit";
+import { Zimmer } from "@/components/zimmer";
 import { Sprueche } from "@/components/sprueche";
 import { Gruppenbilder } from "@/components/gruppenbilder";
 import { Galerie } from "@/components/galerie";
@@ -79,6 +80,7 @@ export default function Home() {
       <Band id="dabei" ton="bg-foreground/[.04]" titelId="dabei-titel">
         <div className="flex items-center gap-4 mb-6"><Liste className="h-11 w-11 shrink-0 text-foreground/80" /><h2 id="dabei-titel" className="breit text-3xl">Wer ist dabei?</h2></div>
         <Anwesenheit eingebettet />
+        <Zimmer />
       </Band>
 
       <section id="silvester" className="relative scroll-mt-28 overflow-hidden bg-black text-white lg:scroll-mt-20" aria-labelledby="silvester-titel">
