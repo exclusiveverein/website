@@ -15,5 +15,10 @@ export function gtListe() {
   }).flat()).sort((a, b) => b.gt.localeCompare(a.gt));
 }
 export const gtTitel = (gt: string | null | undefined) => gtListe().find((g) => g.gt === gt);
+/** GT für „Wer ist dabei“: ein Treffen bleibt bis einen Kalendermonat nach seinem Ende stehen, danach kommt das nächste. */
+export const anwesenheitsGt = () => {
+  const heute = new Date(); heute.setHours(0, 0, 0, 0);
+  return TERMINE.find((t) => new Date(t.ende.getFullYear(), t.ende.getMonth() + 1, t.ende.getDate()) > heute)?.gt;
+};
 /** Das nächste oder gerade laufende GT. */
 export const naechstesGt = () => { const heute = new Date(); heute.setHours(0, 0, 0, 0); return TERMINE.find((t) => t.ende >= heute)?.gt; };
