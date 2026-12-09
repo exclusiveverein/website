@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { INHALT } from "@/lib/inhalte";
-import { buttonVariants } from "@/components/ui/button";
 import { useTurniere } from "@/lib/use-turniere";
 
 /** Kurzer Stand auf der Startseite, das Turnier selbst hat eine eigene Seite. */
@@ -25,8 +24,14 @@ export function BeerpongTeaser() {
         <p className="mt-4 font-semibold">{stand}</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href={t ? `/turnier/?id=${t.id}` : "/turniere"} className="kante kante-s bg-white px-5 py-3 font-semibold text-black">Zum Turnier</Link>
-          <a href="#regeln-beerpong" className={buttonVariants({ variant: "outline" }) + " bg-white/15 text-white hover:bg-white/25"}
-            onClick={(e) => { e.preventDefault(); history.replaceState(history.state, "", "#regeln-beerpong"); window.dispatchEvent(new HashChangeEvent("hashchange")); }}>Regeln</a>
+          <a href="#regeln-beerpong" className="kante kante-s bg-white/15 px-5 py-3 font-semibold text-white ring-1 ring-inset ring-white/60 transition-colors hover:bg-white/25"
+            onClick={(e) => {
+              // Reiter direkt umschalten und hinscrollen, ohne auf ein hashchange angewiesen zu sein
+              e.preventDefault();
+              history.replaceState(history.state, "", "#regeln-beerpong");
+              window.dispatchEvent(new CustomEvent("regeln-zeigen", { detail: "beerpong" }));
+              document.getElementById("regeln")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}>Regeln</a>
         </div>
       </div>
       {live.length > 0 && (
