@@ -23,13 +23,14 @@ const STIL: Record<Stand, string> = { da: "brand text-white", vielleicht: "bg-pr
 
 /**
  * Anwesenheitsliste je Treffen: wer ist an welchem Tag da, vielleicht da oder nicht da.
+ * Mit `gt` fest für ein Treffen (Treffen-Seite), ohne `gt` mit Auswahl früherer Listen.
  * Angezeigt wird das Treffen aus anwesenheitsGt() (bis einen Monat nach Ende, dann das nächste mit leerer Liste).
  * Frühere Listen bleiben in der Datenbank und lassen sich über die Auswahl ansehen. Bearbeiten darf nur der Vorstand.
  */
-export function Anwesenheit({ eingebettet = false }: { eingebettet?: boolean }) {
+export function Anwesenheit({ eingebettet = false, gt: fest }: { eingebettet?: boolean; gt?: string }) {
   const aktuell = anwesenheitsGt();
   const [gewaehlt, setGewaehlt] = useState<string | null>(null);
-  const gt = gewaehlt ?? aktuell;
+  const gt = fest ?? gewaehlt ?? aktuell;
   const termin = TERMINE.find((t) => t.gt === gt);
 
   const [liste, setListe] = useState<Person[] | null>(null);
@@ -77,9 +78,9 @@ export function Anwesenheit({ eingebettet = false }: { eingebettet?: boolean }) 
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <p className="text-sm text-muted">
           {eingebettet && <b className="text-foreground">{titel}{termin ? ", " : ""}</b>}{termin?.zeitraum}
-          {gt !== aktuell && <span className="ml-1 font-semibold text-primary">(frühere Liste)</span>}
+          {!fest && gt !== aktuell && <span className="ml-1 font-semibold text-primary">(frühere Liste)</span>}
         </p>
-        {andere.length > 1 && (
+        {!fest && andere.length > 1 && (
           <label className="flex items-center gap-2 text-sm">
             <span className="text-muted">Treffen</span>
             <select value={gt} onChange={(e) => { setListe(null); setBearbeiten(false); setGewaehlt(e.target.value === aktuell ? null : e.target.value); }}

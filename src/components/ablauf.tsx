@@ -1,11 +1,11 @@
-import { INHALT } from "@/lib/inhalte";
+import type { Ablauftag } from "@/lib/inhalte";
 
-/** Ablaufplan Silvester im Stil der restlichen Seite. Essen (`essen`, z. B. „Abendessen: Chili“) steht ohne Uhrzeit unter den Punkten. */
-export function SilvesterPlan() {
+/** Ablaufplan eines Treffens (Tage nebeneinander). Essen (`essen`, z. B. „Abendessen: Chili“) steht ohne Uhrzeit unter den Punkten. */
+export function Ablauf({ tage }: { tage: Ablauftag[] }) {
   return (
     <div className="kante overflow-hidden border border-white/10">
-      <ol className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
-        {INHALT.silvester.map((t) => (
+      <ol className={`grid gap-px bg-white/10 sm:grid-cols-2 ${tage.length >= 4 ? "lg:grid-cols-4" : tage.length === 3 ? "lg:grid-cols-3" : ""}`}>
+        {tage.map((t) => (
           <li key={t.datum} className="bg-black p-6">
             <p className="text-sm font-semibold text-[#ff3b3f]">{t.tag}</p>
             <h3 className="breit text-3xl tabular-nums">{t.datum}</h3>

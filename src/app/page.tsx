@@ -1,7 +1,5 @@
 "use client";
 import Image from "next/image";
-import { BeerpongTeaser } from "@/components/beerpong-teaser";
-import { Bierwanderung } from "@/components/bierwanderung";
 import { NaechstesGt } from "@/components/naechstes-gt";
 import { OrteKarte } from "@/components/orte-karte";
 import { SeitenNav } from "@/components/seiten-nav";
@@ -9,11 +7,7 @@ import { Fassanstich } from "@/components/spiele/fassanstich";
 import { Merch } from "@/components/merch";
 import { ZumTurnierKnopf } from "@/components/zum-turnier-knopf";
 import { SpieleRegeln } from "@/components/spiele-regeln";
-import { SilvesterPlan } from "@/components/silvester-plan";
-import { Jahreshauptversammlung } from "@/components/jahreshauptversammlung";
 import { Sieger } from "@/components/sieger";
-import { Anwesenheit } from "@/components/anwesenheit";
-import { Zimmer } from "@/components/zimmer";
 import { Sprueche } from "@/components/sprueche";
 import { Gruppenbilder } from "@/components/gruppenbilder";
 import { Galerie } from "@/components/galerie";
@@ -23,9 +17,11 @@ import { useKonto } from "@/lib/use-konto";
 import { buttonVariants } from "@/components/ui/button";
 import { CHRONIK } from "@/lib/chronik";
 import logo from "@/lib/logo.png";
-import { TERMINE } from "@/lib/termine";
+import Link from "next/link";
+import { TERMINE, treffenLink } from "@/lib/termine";
+import { ZumTreffenKnopf } from "@/components/zum-treffen-knopf";
 import { cn } from "@/lib/utils";
-import { Brief, Dokument, Feuerwerk, Kamera, Kartennadel, Lagerfeuer, Liste, Pokal, Sprechblase, TerminBild, Zelt } from "@/components/linienbilder";
+import { Brief, Dokument, Kamera, Kartennadel, Lagerfeuer, Pokal, Sprechblase, TerminBild, Zelt } from "@/components/linienbilder";
 
 const huelle = "mx-auto max-w-6xl px-4 md:px-8";
 
@@ -53,6 +49,7 @@ export default function Home() {
             <h1 className="breit text-[clamp(44px,8vw,96px)]"><span className="whitespace-nowrap">Exclusive<span className="text-[#e30009]">.</span></span><br />e.V.</h1>
             <p className="mt-6 max-w-md text-lg text-white/75">Seit {ersteJahr} unterwegs, rund 30 Leute, drei Treffen im Jahr: im Mai zum Camping, im Herbst und an Silvester.</p>
             <div className="mt-8 flex flex-wrap gap-3">
+              <ZumTreffenKnopf />
               <ZumTurnierKnopf />
             </div>
             <NaechstesGt />
@@ -66,39 +63,17 @@ export default function Home() {
         <div className="flex items-center gap-4"><Zelt className="h-11 w-11 shrink-0 text-foreground/80" /><h2 id="termine-titel" className="breit text-3xl">Termine</h2></div>
         <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {TERMINE.map((t) => (
-            <li key={t.zeitraum} className="kante relative bg-card p-5">
+            <li key={t.zeitraum} className="kante relative flex flex-col bg-card p-5 transition-colors has-[a.karte:hover]:bg-foreground/[.04]">
               <TerminBild name={t.name} className="absolute right-4 top-4 h-10 w-10 text-foreground/70" />
               <span className="block text-sm font-semibold text-primary">{t.start.getFullYear()}</span>
-              <span className="breit mt-1 block text-xl">{t.name}</span>
+              <Link href={treffenLink(t.gt)} className="karte breit mt-1 block text-xl after:absolute after:inset-0 after:content-['']">{t.name}</Link>
               <span className="mt-2 block text-muted tabular-nums">{t.zeitraum}</span>
-              <a href={t.ort.link} target="_blank" rel="noopener noreferrer" className="mt-3 block text-sm font-semibold text-primary underline underline-offset-4">{t.ort.name}</a>
+              <a href={t.ort.link} target="_blank" rel="noopener noreferrer" className="relative z-10 mt-3 block self-start text-sm font-semibold text-primary underline underline-offset-4">{t.ort.name}</a>
+              <span className="mt-auto pt-4 text-sm font-semibold">Ablauf, wer dabei ist, Turnier</span>
             </li>
           ))}
         </ol>
       </Band>
-
-      <Band id="dabei" ton="bg-foreground/[.04]" titelId="dabei-titel">
-        <div className="flex items-center gap-4 mb-6"><Liste className="h-11 w-11 shrink-0 text-foreground/80" /><h2 id="dabei-titel" className="breit text-3xl">Wer ist dabei?</h2></div>
-        <Anwesenheit eingebettet />
-        <Zimmer />
-      </Band>
-
-      <section id="silvester" className="relative scroll-mt-28 overflow-hidden bg-black text-white lg:scroll-mt-20" aria-labelledby="silvester-titel">
-        <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -left-24 top-1/2 w-[520px] max-w-none -translate-y-1/2 opacity-[.09] [filter:brightness(0)_invert(1)]" />
-        <Image src={logo} alt="" aria-hidden className="pointer-events-none absolute -left-24 top-1/2 w-[520px] max-w-none -translate-y-1/2 opacity-20" />
-        <div className={`${huelle} relative py-14`}>
-          <div>
-            <div className="flex items-center justify-between gap-6"><h2 id="silvester-titel" className="breit text-[clamp(36px,6vw,64px)]">Silvester 2026</h2><Feuerwerk className="h-16 w-16 shrink-0 text-white/85 md:h-24 md:w-24" /></div>
-          </div>
-        </div>
-        <div id="plan" className={`${huelle} relative grid scroll-mt-28 gap-6 pb-14 lg:scroll-mt-20`}>
-          <SilvesterPlan />
-          <div id="beerpong" className="scroll-mt-28 lg:scroll-mt-20"><BeerpongTeaser /></div>
-          <div id="jhv" className="scroll-mt-28 lg:scroll-mt-20"><Jahreshauptversammlung /></div>
-          <div id="wanderung" className="scroll-mt-28 lg:scroll-mt-20"><Bierwanderung /></div>
-        </div>
-      </section>
-
 
       <Band id="regeln" label="Spiele und Regeln">
         <SpieleRegeln />
