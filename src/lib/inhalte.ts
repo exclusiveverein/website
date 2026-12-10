@@ -13,7 +13,7 @@ export const INHALT = {
   zeiten: {} as Record<number, string[]>,
   orte: {} as Record<string, { name: string; link: string }>,
   termine: [] as Termin[],
-  silvester: [] as { tag: string; datum: string; punkte: Paare }[],
+  silvester: [] as { tag: string; datum: string; punkte: Paare; essen?: string[] }[],
   jhv: { wann: "", wo: "", wer: "", frist: "", tagesordnung: [] as string[] },
   wanderung: { titel: "", text: "", kennzahlen: [] as Paare, stopps: [] as { name: string; info: string; x: number; y: number }[], hinweis: "" },
   regeln: {
