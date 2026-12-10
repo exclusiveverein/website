@@ -1,6 +1,6 @@
 import { INHALT } from "@/lib/inhalte";
 
-/** Ablaufplan Silvester im Stil der restlichen Seite. */
+/** Ablaufplan Silvester im Stil der restlichen Seite. Essen (`essen`, z. B. „Abendessen: Chili“) steht ohne Uhrzeit unter den Punkten. */
 export function SilvesterPlan() {
   return (
     <div className="kante overflow-hidden border border-white/10">
@@ -17,6 +17,19 @@ export function SilvesterPlan() {
                 </li>
               ))}
             </ul>
+            {!!t.essen?.length && (
+              <ul className="mt-4 grid gap-1 border-t-2 border-[#ff3b3f]/60 pt-3">
+                {t.essen.map((e) => {
+                  const [art, was] = e.includes(":") ? [e.slice(0, e.indexOf(":")), e.slice(e.indexOf(":") + 1).trim()] : ["Essen", e];
+                  return (
+                    <li key={e}>
+                      <span className="block text-sm font-semibold text-[#ff3b3f]">{art}</span>
+                      <span className="font-semibold">{was}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </li>
         ))}
       </ol>
