@@ -37,6 +37,12 @@ export function TreffenSeite() {
     window.addEventListener("popstate", lesen);
     return () => { clearTimeout(t); window.removeEventListener("popstate", lesen); };
   }, []);
+  // Sprungmarke (#dabei usw.) erst anfahren, wenn die Seite gezeichnet ist
+  useEffect(() => {
+    if (!gt || !location.hash) return;
+    const t = setTimeout(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: "start" }), 50);
+    return () => clearTimeout(t);
+  }, [gt]);
   if (gt === null) return <p className={`${huelle} py-14 text-muted`}>Lädt …</p>;
 
   const termin = TERMINE.find((t) => t.gt === gt);
