@@ -22,3 +22,7 @@ export const anwesenheitsGt = () => {
 };
 /** Das nächste oder gerade laufende GT. */
 export const naechstesGt = () => { const heute = new Date(); heute.setHours(0, 0, 0, 0); return TERMINE.find((t) => t.ende >= heute)?.gt; };
+/** Seite eines Treffens. */
+export const treffenLink = (gt: string) => `/treffen/?gt=${gt}`;
+/** Turnierspiel eines Treffens: Silvester Beerpong, sonst Flunkyball. */
+export const spielFuer = (art: string | undefined) => (art === "Silvester" ? "beerpong" : "flunkyball") as "beerpong" | "flunkyball";

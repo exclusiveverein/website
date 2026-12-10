@@ -1,10 +1,16 @@
 import { db } from "./supabase";
 
-// Inhalte der Seite (Termine, Orte, Chronik, Pläne, Regeln) stehen nicht im öffentlichen Code,
+// Inhalte der Seite (Termine, Orte, Chronik, Treffen, Regeln) stehen nicht im öffentlichen Code,
 // sondern in privat.inhalte. Nach dem Login lädt <Zugang> sie einmal und füllt diese Behälter.
 // Die Behälter werden nur verändert, nie ersetzt, damit alle Importe dieselben Objekte sehen.
 
 type Paare = [string, string][];
+export type Ablauftag = { tag: string; datum: string; punkte: Paare; essen?: string[] };
+export type Jhv = { wann: string; wo: string; wer: string; frist: string; tagesordnung: string[] };
+export type Wanderung = { titel: string; text: string; kennzahlen: Paare; stopps: { name: string; info: string; x: number; y: number }[]; hinweis: string };
+export type ZimmerPlan = { stand: string; hinweis: string; haeuser: { name: string; info: string; zimmer: { name: string; wer: string; frei: string }[] }[] };
+/** Was zu einem Treffen gehört (Schlüssel „treffen“, je GT). Alles optional: Eine Treffen-Seite zeigt nur, was da ist. */
+export type TreffenInhalt = { ablauf?: Ablauftag[]; turnier?: string; jhv?: Jhv; wanderung?: Wanderung; zimmer?: ZimmerPlan };
 export type Termin = { name: string; art: string; zeitraum: string; start: Date; ende: Date; gt: string; ort: { name: string; link: string } };
 
 export const INHALT = {
@@ -13,16 +19,12 @@ export const INHALT = {
   zeiten: {} as Record<number, string[]>,
   orte: {} as Record<string, { name: string; link: string }>,
   termine: [] as Termin[],
-  silvester: [] as { tag: string; datum: string; punkte: Paare; essen?: string[] }[],
-  jhv: { wann: "", wo: "", wer: "", frist: "", tagesordnung: [] as string[] },
-  wanderung: { titel: "", text: "", kennzahlen: [] as Paare, stopps: [] as { name: string; info: string; x: number; y: number }[], hinweis: "" },
+  treffen: {} as Record<string, TreffenInhalt>,
   regeln: {
     beerpong: { ablauf: [] as Paare, regeln: [] as Paare },
     flunkyball: { ablauf: [] as Paare, strafen: [] as Paare },
     ragecage: { ablauf: [] as Paare, regeln: [] as Paare },
   },
-  texte: { teaser: "" },
-  zimmer: { gt: "", stand: "", hinweis: "", haeuser: [] as { name: string; info: string; zimmer: { name: string; wer: string; frei: string }[] }[] },
 };
 
 let geladen = false;
@@ -48,12 +50,8 @@ export async function inhalteLaden() {
   ueberschreiben(INHALT.zeiten, d.zeiten);
   ueberschreiben(INHALT.orte, d.orte);
   ersetzen(INHALT.termine, (d.termine ?? []).map((t) => ({ ...t, start: datum(t.start), ende: datum(t.ende), ort: INHALT.orte[t.ort] ?? { name: t.ort, link: "" } })));
-  ersetzen(INHALT.silvester, d.silvester);
-  Object.assign(INHALT.jhv, d.jhv ?? {});
-  Object.assign(INHALT.wanderung, d.wanderung ?? {});
+  ueberschreiben(INHALT.treffen, d.treffen);
   for (const s of ["beerpong", "flunkyball", "ragecage"] as const) Object.assign(INHALT.regeln[s], d.regeln?.[s] ?? {});
-  Object.assign(INHALT.texte, d.texte ?? {});
-  Object.assign(INHALT.zimmer, { gt: "", stand: "", hinweis: "", haeuser: [] }, d.zimmer ?? {});
   geladen = true;
   return true;
 }

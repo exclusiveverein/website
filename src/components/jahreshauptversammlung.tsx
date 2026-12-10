@@ -1,20 +1,20 @@
 
-import { INHALT } from "@/lib/inhalte";
+import type { Jhv } from "@/lib/inhalte";
 
-/** Einladung zur Jahreshauptversammlung im schwarzen Silvester-Bereich. */
-export function Jahreshauptversammlung() {
+/** Einladung zur Jahreshauptversammlung im schwarzen Bereich der Treffen-Seite. */
+export function Jahreshauptversammlung({ jhv }: { jhv: Jhv }) {
   return (
     <div className="kante grid gap-8 border border-white/10 bg-black p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:p-8">
       <div>
         <p className="text-sm font-semibold text-[#ff3b3f]">Einladung</p>
         <h2 className="breit mt-1 text-[clamp(28px,4.5vw,44px)] hyphens-auto">Jahres&shy;haupt&shy;versammlung</h2>
         <dl className="mt-5 grid grid-cols-[5rem_1fr] gap-x-3 gap-y-2">
-          <dt className="text-white/60">Wann</dt><dd className="font-semibold">{INHALT.jhv.wann}</dd>
-          <dt className="text-white/60">Wo</dt><dd className="font-semibold">{INHALT.jhv.wo}</dd>
-          <dt className="text-white/60">Wer</dt><dd className="font-semibold">{INHALT.jhv.wer}</dd>
+          <dt className="text-white/60">Wann</dt><dd className="font-semibold">{jhv.wann}</dd>
+          <dt className="text-white/60">Wo</dt><dd className="font-semibold">{jhv.wo}</dd>
+          <dt className="text-white/60">Wer</dt><dd className="font-semibold">{jhv.wer}</dd>
         </dl>
         <p className="mt-5 text-white/75">
-          Anträge und Kandidaturen bitte bis {INHALT.jhv.frist} per Mail an{" "}
+          Anträge und Kandidaturen bitte bis {jhv.frist} per Mail an{" "}
           <a className="font-semibold text-white underline underline-offset-4" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a>.
         </p>
         <a href="#unterlagen" className="kante kante-s mt-5 inline-block bg-white px-5 py-3 font-semibold text-black">Zu den Vereinsunterlagen</a>
@@ -22,7 +22,7 @@ export function Jahreshauptversammlung() {
       <div>
         <h3 className="font-semibold text-white/60">Tagesordnung</h3>
         <ol className="mt-3 grid gap-px">
-          {INHALT.jhv.tagesordnung.map((punkt, i) => (
+          {jhv.tagesordnung.map((punkt, i) => (
             <li key={punkt} className="grid grid-cols-[2.5rem_1fr] items-baseline gap-2 border-t border-white/10 py-2">
               <span className="font-semibold tabular-nums text-[#ff3b3f]">{String(i + 1).padStart(2, "0")}</span>
               <span className="font-semibold">{punkt}</span>

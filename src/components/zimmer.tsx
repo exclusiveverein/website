@@ -1,11 +1,9 @@
 "use client";
-import { INHALT } from "@/lib/inhalte";
-import { naechstesGt } from "@/lib/termine";
+import type { ZimmerPlan } from "@/lib/inhalte";
 
-/** Zimmerverteilung für das nächste Treffen zum Ausklappen. Daten aus privat.inhalte (Schlüssel „zimmer“). */
-export function Zimmer() {
-  const z = INHALT.zimmer;
-  if (!z.haeuser.length || z.gt !== naechstesGt()) return null;
+/** Zimmerverteilung eines Treffens zum Ausklappen (Schlüssel „treffen“, Feld „zimmer“). */
+export function Zimmer({ z }: { z?: ZimmerPlan }) {
+  if (!z?.haeuser?.length) return null;
   return (
     <details className="kante mt-6 border border-border bg-background">
       <summary className="breit cursor-pointer px-4 py-3 text-lg">Zimmerverteilung{z.stand && <span className="ml-2 text-sm font-normal text-muted">Stand {z.stand}</span>}</summary>

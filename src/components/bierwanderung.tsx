@@ -1,4 +1,4 @@
-import { INHALT } from "@/lib/inhalte";
+import type { Wanderung } from "@/lib/inhalte";
 
 // Bierwanderung als Kunstkarte (nicht maßstabsgetreu). Stationen und Texte liegen in privat.inhalte.
 
@@ -13,8 +13,8 @@ function Becher({ x, y, n }: { x: number; y: number; n: number }) {
   );
 }
 
-export function Bierwanderung() {
-  const STOPPS = INHALT.wanderung.stopps;
+export function Bierwanderung({ w }: { w: Wanderung }) {
+  const STOPPS = w.stopps ?? [];
   if (!STOPPS.length) return null;
   const p = [...STOPPS, STOPPS[0]];
   let weg = `M${p[0].x} ${p[0].y}`;
@@ -26,11 +26,11 @@ export function Bierwanderung() {
     <div className="kante overflow-hidden border border-white/15 bg-black text-white">
       <div className="grid gap-6 p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
         <div>
-          <h3 className="breit text-3xl">{INHALT.wanderung.titel}</h3>
-          <p className="mt-2 max-w-xl text-white/75">{INHALT.wanderung.text}</p>
+          <h3 className="breit text-3xl">{w.titel}</h3>
+          <p className="mt-2 max-w-xl text-white/75">{w.text}</p>
         </div>
         <dl className="grid grid-cols-3 gap-4 text-sm">
-          {INHALT.wanderung.kennzahlen.map(([a, b]) => <div key={a}><dt className="text-white/60">{a}</dt><dd className="breit whitespace-nowrap text-base sm:text-xl">{b}</dd></div>)}
+          {w.kennzahlen.map(([a, b]) => <div key={a}><dt className="text-white/60">{a}</dt><dd className="breit whitespace-nowrap text-base sm:text-xl">{b}</dd></div>)}
         </dl>
       </div>
       <svg viewBox="0 0 1000 330" role="img" aria-label="Kunstkarte der Rundwanderung mit sieben Stationen" className="hidden w-full sm:block">
@@ -62,7 +62,7 @@ export function Bierwanderung() {
         ))}
         <li className="bg-black p-4 text-sm text-white/70">
           <b className="block text-white">Vor dem Losgehen</b>
-          {INHALT.wanderung.hinweis}
+          {w.hinweis}
         </li>
       </ol>
     </div>
