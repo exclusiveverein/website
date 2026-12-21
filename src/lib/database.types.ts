@@ -23,6 +23,14 @@ export type Database = {
       mitglied_namen: { Args: { ziel: string; name: string; voller_name: string }; Returns: Json };
       log_laden: { Args: { vor?: number; bereich?: string; suche?: string }; Returns: Json };
       log_eintragen: { Args: { bereich: string; text: string }; Returns: Json };
+      werwolf_raum_anlegen: { Args: { raum: string }; Returns: Json };
+      werwolf_sync: { Args: { raum: string; stand: Json; abstimmung?: string; spieler: Json }; Returns: Json };
+      werwolf_teilnehmer: { Args: { raum: string }; Returns: Json };
+      werwolf_entfernen: { Args: { raum: string; uid: string }; Returns: Json };
+      werwolf_beitreten: { Args: { raum: string }; Returns: Json };
+      werwolf_austreten: { Args: { raum: string }; Returns: Json };
+      werwolf_mein: { Args: { raum: string }; Returns: Json };
+      werwolf_stimmen: { Args: { raum: string; ziel?: number }; Returns: Json };
       sprueche_laden: { Args: Record<string, never>; Returns: Json };
       spruch_aktion: { Args: { was: string; d: Json }; Returns: Json };
       verlauf_aktion: { Args: { was: string; d: Json }; Returns: Json };

@@ -4,7 +4,7 @@ import { db } from "./supabase";
 import { useKonto } from "./use-konto";
 import type { Oeffentlich } from "./werwolf";
 
-export type Nachricht = { typ: "stand"; daten: Oeffentlich } | { typ: "hallo" };
+export type Nachricht = { typ: "stand"; daten: Oeffentlich } | { typ: "hallo" } | { typ: "ping" };
 
 /**
  * Verbindung Spielleitung ↔ Beamer über den privaten Broadcast-Kanal „werwolf:<raum>“ (nur Mitglieder),

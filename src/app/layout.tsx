@@ -47,6 +47,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <span className="flex flex-wrap gap-5">
               <a className="hover:text-white" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a>
               <a className="hover:text-white" href="https://www.instagram.com/exclusivepunkt" target="_blank" rel="noopener noreferrer">Instagram</a>
+              <a className="hover:text-white" href="https://github.com/exclusiveverein/website" target="_blank" rel="noopener noreferrer">GitHub</a>
               <Link className="hover:text-white" href="/datenschutz">Datenschutz</Link>
             </span>
           </div>
