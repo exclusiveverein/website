@@ -11,7 +11,7 @@ export const ROLLEN: Record<Rolle, { name: string; mehrzahl: string; team: "wolf
 };
 export const BUERGERMEISTER_TEXT = "Wird am ersten Tag von allen gewählt, zusätzlich zur eigenen Rolle. Seine Stimme zählt bei der Abstimmung doppelt, bei Gleichstand entscheidet er. Stirbt er, bestimmt er seinen Nachfolger.";
 
-export type Spieler = { id: number; name: string; rolle: Rolle; lebt: boolean; bm: boolean };
+export type Spieler = { id: number; name: string; rolle: Rolle; lebt: boolean; bm: boolean; uid?: string };
 export type Tod = { id: number; wie: "wolf" | "gift" | "dorf" | "jaeger"; runde: number };
 export type Phase = "aufbau" | "verteilen" | "nacht" | "morgen" | "tag" | "ende";
 export type Nachtschritt = "schlafen" | "seher" | "werwolf" | "hexe" | "aufwachen";
@@ -57,9 +57,30 @@ function mischen<T>(a: T[]): T[] {
   return b;
 }
 
-export function verteilen(namen: string[], anzahl: Record<Rolle, number>, rolleZeigen: boolean): Spiel {
+/** Rollen zufällig verteilen. `uid` = Konto eines Mitspielers, der per Handy dabei ist. */
+export function verteilen(leute: { name: string; uid?: string }[], anzahl: Record<Rolle, number>, rolleZeigen: boolean): Spiel {
   const rollen = mischen((Object.keys(anzahl) as Rolle[]).flatMap((r) => Array<Rolle>(anzahl[r]).fill(r)));
-  return { ...neuesSpiel(), phase: "verteilen", rolleZeigen, spieler: namen.map((name, i) => ({ id: i + 1, name, rolle: rollen[i], lebt: true, bm: false })) };
+  return { ...neuesSpiel(), phase: "verteilen", rolleZeigen, spieler: leute.map((l, i) => ({ id: i + 1, name: l.name, ...(l.uid ? { uid: l.uid } : {}), rolle: rollen[i], lebt: true, bm: false })) };
+}
+
+/** Welche Handy-Abstimmung gerade offen ist (Schlüssel je Runde), sonst null. */
+export function abstimmung(s: Spiel): string | null {
+  if (s.phase === "nacht" && s.schritt === "werwolf") return `wolf-${s.runde}`;
+  if (s.phase === "tag" && !s.offen.length && !s.bmGewaehlt) return `bm-${s.runde}`;
+  if (s.phase === "tag" && !s.offen.length && !s.abgestimmt) return `tag-${s.runde}`;
+  return null;
+}
+
+/** Stimmen zählen; am Tag zählt der Bürgermeister doppelt. Schlüssel 0 = niemand. */
+export function zaehlen(s: Spiel, stimmen: { uid: string; ziel: number | null }[]): Map<number, number> {
+  const tag = abstimmung(s)?.startsWith("tag");
+  const m = new Map<number, number>();
+  for (const v of stimmen) {
+    const p = s.spieler.find((x) => x.uid === v.uid);
+    if (!p?.lebt) continue;
+    m.set(v.ziel ?? 0, (m.get(v.ziel ?? 0) ?? 0) + (tag && p.bm ? 2 : 1));
+  }
+  return m;
 }
 
 const name = (s: Spiel, id: number | null) => s.spieler.find((p) => p.id === id)?.name ?? "niemand";
@@ -142,7 +163,12 @@ export type Oeffentlich = {
   runde: number;
   schritt: Nachtschritt;
   spieler: { id: number; name: string; lebt: boolean; bm: boolean; rolle?: Rolle }[];
-  neueTote: { name: string; rolle?: Rolle; wie: Tod["wie"] }[];
+  neueTote: { name: string; rolle?: Rolle }[];
+  /** Nur während Werwolf- bzw. Hexen-Schritt: Wahl zum Prüfen für die, die gerade die Augen offen haben. */
+  nachtwahl: { art: "wolf" | "hexe"; opfer: string | null; gerettet: boolean; gift: string | null } | null;
+  stimmen: { name: string; anzahl: number }[];
+  abstimmung: "wolf" | "bm" | "tag" | null;
+  raum?: string;
   offen: "jaeger" | "nachfolger" | null;
   gewinner: Spiel["gewinner"];
   bmGewaehlt: boolean;
@@ -150,18 +176,24 @@ export type Oeffentlich = {
   anzahl: Partial<Record<Rolle, number>>;
 };
 
-export function oeffentlich(s: Spiel): Oeffentlich {
+export function oeffentlich(s: Spiel, stimmen: { uid: string; ziel: number | null }[] = [], raum?: string): Oeffentlich {
+  const art = (abstimmung(s)?.split("-")[0] ?? null) as Oeffentlich["abstimmung"];
+  const zahl = zaehlen(s, art === "wolf" ? [] : stimmen); // Nachtstimmen der Wölfe nie öffentlich
   const zeigen = (p: Spieler) => s.phase === "ende" || (!p.lebt && s.rolleZeigen);
   const anzahl: Partial<Record<Rolle, number>> = {};
   for (const p of s.spieler) anzahl[p.rolle] = (anzahl[p.rolle] ?? 0) + 1;
   return {
-    phase: s.phase, runde: s.runde, schritt: s.schritt, gewinner: s.gewinner, bmGewaehlt: s.bmGewaehlt, abgestimmt: s.abgestimmt, anzahl,
+    phase: s.phase, runde: s.runde, schritt: s.schritt, gewinner: s.gewinner, bmGewaehlt: s.bmGewaehlt, abgestimmt: s.abgestimmt, anzahl, raum, abstimmung: art,
+    nachtwahl: s.phase === "nacht" && (s.schritt === "werwolf" || s.schritt === "hexe")
+      ? { art: s.schritt === "werwolf" ? "wolf" : "hexe", opfer: s.opfer ? name(s, s.opfer) : null, gerettet: s.geheilt, gift: s.schritt === "hexe" && s.giftZiel ? name(s, s.giftZiel) : null }
+      : null,
+    stimmen: [...zahl].sort((a, b) => b[1] - a[1]).map(([id, anzahl]) => ({ name: id ? name(s, id) : "Niemand", anzahl })),
     offen: s.offen[0]?.art ?? null,
     spieler: s.spieler.map((p) => ({ id: p.id, name: p.name, lebt: p.lebt, bm: p.bm, ...(zeigen(p) ? { rolle: p.rolle } : {}) })),
     // Wer in dieser Nacht gestorben ist, sieht der Beamer erst am Morgen
     neueTote: s.phase === "nacht" ? [] : s.neueTote.map((id) => {
       const p = s.spieler.find((x) => x.id === id)!;
-      return { name: p.name, wie: [...s.tote].reverse().find((t) => t.id === id)?.wie ?? "dorf", ...(zeigen(p) ? { rolle: p.rolle } : {}) };
+      return { name: p.name, ...(zeigen(p) ? { rolle: p.rolle } : {}) };
     }),
   };
 }

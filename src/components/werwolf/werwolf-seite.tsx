@@ -2,11 +2,12 @@
 import { useEffect, useState } from "react";
 import { WerwolfBeamer } from "@/components/werwolf/beamer";
 import { WerwolfLeitung } from "@/components/werwolf/leitung";
+import { WerwolfMitspielen } from "@/components/werwolf/mitspielen";
 import { WerwolfRollen } from "@/components/werwolf/rollen";
 import { cn } from "@/lib/utils";
 
-type Ansicht = "leitung" | "beamer" | "rollen";
-const NAMEN: Record<Ansicht, string> = { leitung: "Spiel leiten", beamer: "Beamer", rollen: "Rollen" };
+type Ansicht = "mitspielen" | "leitung" | "beamer" | "rollen";
+const NAMEN: Record<Ansicht, string> = { mitspielen: "Mitspielen", leitung: "Spiel leiten", beamer: "Beamer", rollen: "Rollen" };
 
 /** /werwolf: Spielleitung (mit Rollen), Beamer-Ansicht (?beamer=<raum>) und Rollenerklärung. */
 export function WerwolfSeite() {
@@ -14,9 +15,9 @@ export function WerwolfSeite() {
   const [raum, setRaum] = useState<string | null>(null);
   useEffect(() => {
     const t = setTimeout(() => {
-      const r = new URLSearchParams(location.search).get("beamer");
+      const q = new URLSearchParams(location.search), b = q.get("beamer"), m = q.get("spielen"), r = b ?? m;
       setRaum(r && /^\d{4}$/.test(r) ? r : null);
-      setAnsicht(r !== null ? "beamer" : "leitung");
+      setAnsicht(b !== null ? "beamer" : m !== null ? "mitspielen" : "mitspielen");
     }, 0);
     return () => clearTimeout(t);
   }, []);
@@ -24,7 +25,7 @@ export function WerwolfSeite() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 md:px-8">
       <h1 className="breit text-[clamp(36px,6vw,64px)] leading-none">Werwolf</h1>
-      <p className="mt-3 max-w-prose text-muted">Die Spielleitung führt am Handy oder Laptop durch Nacht und Tag. Der Beamer zeigt allen, was gerade passiert, aber nie die Rollen der Lebenden.</p>
+      <p className="mt-3 max-w-prose text-muted">Alle treten mit dem Handy bei, sehen dort ihre Rolle und stimmen ab. Die Spielleitung führt durch Nacht und Tag und kann alles auch ohne Handys eintragen. Der Beamer zeigt allen, was gerade passiert, aber nie die Rollen der Lebenden.</p>
       <div role="tablist" aria-label="Ansicht" className="mb-8 mt-6 flex flex-wrap gap-2">
         {(Object.keys(NAMEN) as Ansicht[]).map((a) => (
           <button key={a} role="tab" type="button" aria-selected={ansicht === a} onClick={() => setAnsicht(a)}
@@ -32,7 +33,7 @@ export function WerwolfSeite() {
         ))}
       </div>
       <div role="tabpanel">
-        {ansicht === "leitung" ? <WerwolfLeitung /> : ansicht === "beamer" ? <WerwolfBeamer startRaum={raum} /> : <WerwolfRollen />}
+        {ansicht === "mitspielen" ? <WerwolfMitspielen startRaum={raum} /> : ansicht === "leitung" ? <WerwolfLeitung /> : ansicht === "beamer" ? <WerwolfBeamer startRaum={raum} /> : <WerwolfRollen />}
       </div>
     </div>
   );
