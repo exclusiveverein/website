@@ -4,12 +4,14 @@ import Link from "next/link";
 import { Flunkyball } from "@/components/flunkyball";
 import { RageCage } from "@/components/rage-cage";
 import { Regeln } from "@/components/regeln";
+import { WerwolfRollen } from "@/components/werwolf/rollen";
 import { cn } from "@/lib/utils";
 
 const SPIELE = {
   flunkyball: { name: "Flunkyball", text: <>Unser Klassiker beim Camping und im Herbst. Turniere mit Auslosung und Ergebnissen gibt es bei den <Link href="/turniere" className="font-semibold text-primary underline underline-offset-4">Turnieren</Link>, die Sieger <a href="#sieger" className="font-semibold text-primary underline underline-offset-4">bei den ewigen Siegern</a>.</> },
   beerpong: { name: "Beerpong", text: <>So spielen wir an Silvester. Auslosung, Spielplan und Ergebnisse gibt es bei den <Link href="/turniere" className="font-semibold text-primary underline underline-offset-4">Turnieren</Link>.</> },
   ragecage: { name: "Rage Cage", text: <>Schnell, laut und für alle gleichzeitig. Kein Turnier, sondern eine Runde für zwischendurch.</> },
+  werwolf: { name: "Werwolf", text: <>Für den Abend in großer Runde. Die Spielleitung führt am Handy durch das Spiel, der Beamer zeigt Tag und Nacht: <Link href="/werwolf" className="font-semibold text-primary underline underline-offset-4">Werwolf spielen</Link>.</> },
 } as const;
 type Spiel = keyof typeof SPIELE;
 
@@ -27,7 +29,7 @@ export function SpieleRegeln() {
   const namen = Object.keys(SPIELE) as Spiel[];
   return (
     <div>
-      <div role="tablist" aria-label="Spiel wählen" className="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-x-1 sm:gap-y-2"
+      <div role="tablist" aria-label="Spiel wählen" className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-x-1 sm:gap-y-2"
         onKeyDown={(e) => {
           const i = namen.indexOf(spiel);
           if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -48,7 +50,7 @@ export function SpieleRegeln() {
       </div>
       <p className="mb-8 mt-4 max-w-prose text-muted">{SPIELE[spiel].text}</p>
       <div id="spiel-regeln" role="tabpanel" aria-labelledby={`tab-${spiel}`}>
-        {spiel === "flunkyball" ? <Flunkyball /> : spiel === "beerpong" ? <Regeln /> : <RageCage />}
+        {spiel === "flunkyball" ? <Flunkyball /> : spiel === "beerpong" ? <Regeln /> : spiel === "werwolf" ? <WerwolfRollen /> : <RageCage />}
       </div>
     </div>
   );
