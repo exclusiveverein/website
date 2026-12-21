@@ -4,7 +4,6 @@ import { TreffenBand } from "@/components/treffen-band";
 import { OrteKarte } from "@/components/orte-karte";
 import { SeitenNav } from "@/components/seiten-nav";
 import { Fassanstich } from "@/components/spiele/fassanstich";
-import { Merch } from "@/components/merch";
 import { ZumTurnierKnopf } from "@/components/zum-turnier-knopf";
 import { SpieleRegeln } from "@/components/spiele-regeln";
 import { Sieger } from "@/components/sieger";
@@ -99,17 +98,6 @@ export default function Home() {
         <div className="flex items-center gap-4 mb-6"><Kamera className="h-11 w-11 shrink-0 text-foreground/80" /><h2 id="fotos-titel" className="breit text-3xl">Fotos</h2></div>
         <Gruppenbilder admin={admin} />
         <Galerie admin={admin} />
-      </Band>
-
-      <Band id="merch" ton="bg-card" titelId="merch-titel">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 id="merch-titel" className="breit text-3xl">Merch</h2>
-            <p className="mt-2 max-w-prose text-muted">Shirt, Pullover, Beanie, Socken und Krug mit unserem Logo. Was nachbestellbar ist, sammelt der Vorstand und bestellt gemeinsam.</p>
-          </div>
-          <a href="mailto:exclusive.verein@gmail.com?subject=Merch%20bestellen" className={buttonVariants()}>Nachbestellen anfragen</a>
-        </div>
-        <Merch />
       </Band>
 
       <Band id="ueber" ton="bg-foreground/[.04]" titelId="ueber-titel" className="grid gap-10 md:grid-cols-2">

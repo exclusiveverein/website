@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 const ABSCHNITTE = [
   ["termine", "Termine"], ["regeln", "Regeln"],
-  ["sieger", "Sieger"], ["sprueche", "Sprüche"], ["chronik", "Chronik"], ["fotos", "Fotos"], ["merch", "Merch"],
+  ["sieger", "Sieger"], ["sprueche", "Sprüche"], ["chronik", "Chronik"], ["fotos", "Fotos"],
   ["ueber", "Über uns"], ["unterlagen", "Unterlagen"], ["kontakt", "Kontakt"],
 ] as const;
 
