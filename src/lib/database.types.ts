@@ -27,6 +27,7 @@ export type Database = {
       werwolf_sync: { Args: { raum: string; stand: Json; abstimmung?: string; spieler: Json }; Returns: Json };
       werwolf_teilnehmer: { Args: { raum: string }; Returns: Json };
       werwolf_entfernen: { Args: { raum: string; uid: string }; Returns: Json };
+      werwolf_umbenennen: { Args: { raum: string; uid: string; name: string }; Returns: Json };
       werwolf_beitreten: { Args: { raum: string }; Returns: Json };
       werwolf_austreten: { Args: { raum: string }; Returns: Json };
       werwolf_mein: { Args: { raum: string }; Returns: Json };

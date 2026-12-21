@@ -8,7 +8,8 @@ import { anwesenheitsGt } from "@/lib/termine";
 import { cn } from "@/lib/utils";
 import {
   abstimmung, ANSAGE, bmWaehlen, heilen, hinrichten, nachtBeginnen, nachtSchritte, neuesSpiel, oeffentlich, offenErledigen, ROLLEN,
-  seherSieht, tagBeginnen, verteilen, vergiften, vorschlag, weiter, woelfeWaehlen, zaehlen, type Rolle, type Spiel, type Spieler,
+  seherSieht, siegerSetzen, spielerAendern, spielerEntfernen, spielerHinzu, tagBeginnen, verteilen, vergiften, vorschlag, weiter, woelfeWaehlen, zaehlen,
+  gewinnerPruefen, type Rolle, type Spiel, type Spieler,
 } from "@/lib/werwolf";
 import { useWerwolfKanal } from "@/lib/werwolf-kanal";
 
@@ -78,6 +79,11 @@ export function WerwolfLeitung() {
   const [handys, setHandys] = useState<{ uid: string; name: string }[]>([]);
   const [stimmen, setStimmen] = useState<{ uid: string; ziel: number | null }[]>([]);
   const [raumOk, setRaumOk] = useState(false);
+  const [umbenennen, setUmbenennen] = useState<{ uid: string; name: string } | null>(null);
+  const [neuName, setNeuName] = useState("");
+  const [neuRolle, setNeuRolle] = useState<Rolle | "zufall">("zufall");
+  const [einlassRolle, setEinlassRolle] = useState<Record<string, Rolle | "zufall">>({});
+  const [steuerungOffen, setSteuerungOffen] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -129,7 +135,7 @@ export function WerwolfLeitung() {
     const t = setTimeout(() => {
       void db.rpc("werwolf_sync", {
         raum, stand: oeffentlich(spiel, [], raum) as unknown as Json, abstimmung: (abstimmung(spiel) ?? null) as unknown as string,
-        spieler: spiel.phase === "aufbau" ? [] : spiel.spieler.filter((p) => p.uid).map((p) => ({ uid: p.uid, id: p.id, rolle: p.rolle, lebt: p.lebt, bm: p.bm })),
+        spieler: spiel.phase === "aufbau" ? [] : spiel.spieler.filter((p) => p.uid).map((p) => ({ uid: p.uid, id: p.id, name: p.name, rolle: p.rolle, lebt: p.lebt, bm: p.bm })),
       }).then(() => senden({ typ: "ping" }));
     }, 150);
     return () => clearTimeout(t);
@@ -206,7 +212,20 @@ export function WerwolfLeitung() {
                 <ul className="flex flex-wrap gap-1.5">
                   {handys.map((h) => (
                     <li key={h.uid} className="kante kante-s flex items-center gap-1 bg-foreground/[.07] py-1 pl-3 pr-1 text-sm font-semibold">
-                      {h.name}
+                      {umbenennen?.uid === h.uid ? (
+                        <form className="flex items-center gap-1" onSubmit={async (e) => {
+                          e.preventDefault();
+                          const n = umbenennen.name.trim();
+                          if (n) { await db.rpc("werwolf_umbenennen", { raum, uid: h.uid, name: n }); setHandys((l) => l.map((x) => (x.uid === h.uid ? { ...x, name: n } : x))); }
+                          setUmbenennen(null);
+                        }}>
+                          <input autoFocus value={umbenennen.name} onChange={(e) => setUmbenennen({ uid: h.uid, name: e.target.value })} maxLength={40} aria-label={`Neuer Name für ${h.name}`}
+                            className="h-7 w-28 border-b-2 border-primary bg-transparent px-1 outline-none" />
+                          <button className="px-1 text-primary" aria-label="Speichern">✓</button>
+                        </form>
+                      ) : (
+                        <button type="button" title="Umbenennen" onClick={() => setUmbenennen({ uid: h.uid, name: h.name })} className="hover:underline">{h.name}</button>
+                      )}
                       <button type="button" aria-label={`${h.name} entfernen`} className="px-1.5 text-muted hover:text-primary"
                         onClick={async () => { await db.rpc("werwolf_entfernen", { raum, uid: h.uid }); setHandys((l) => l.filter((x) => x.uid !== h.uid)); }}>×</button>
                     </li>
@@ -253,9 +272,14 @@ export function WerwolfLeitung() {
   const name = (id: number | null) => spiel.spieler.find((p) => p.id === id)?.name ?? "";
   const offen = spiel.offen[0];
 
+  const wartende = handys.filter((h) => !spiel.spieler.some((p) => p.uid === h.uid));
+
   /* ---------- Übersicht rechts ---------- */
   const uebersicht = (
     <aside className="grid content-start gap-4">
+      {wartende.length > 0 && (
+        <a href="#steuerung" onClick={() => setSteuerungOffen(true)} className="kante brand p-4 font-semibold text-white">{wartende.length} {wartende.length === 1 ? "Handy wartet" : "Handys warten"} auf Einlass: {wartende.map((h) => h.name).join(", ")} →</a>
+      )}
       <details open className="kante bg-card p-4">
         <summary className="breit cursor-pointer text-lg">Rollen <span className="text-sm font-normal text-muted tabular-nums">({lebend.length} leben)</span></summary>
         <ul className="mt-3 grid gap-1 text-sm">
@@ -409,6 +433,95 @@ export function WerwolfLeitung() {
         <div className="kante bg-card p-5">{inhalt}</div>
         {spiel.phase !== "verteilen" && uebersicht}
       </div>
+      {spiel.phase !== "verteilen" && (
+        <details id="steuerung" open={steuerungOffen || wartende.length > 0} onToggle={(e) => setSteuerungOffen((e.target as HTMLDetailsElement).open)} className="kante mt-6 scroll-mt-24 bg-card p-5">
+          <summary className="breit cursor-pointer text-xl">Spielleitung: alles anpassen</summary>
+          <p className="mt-2 text-sm text-muted">Deine Entscheidung gilt immer. Jede Änderung steht im Protokoll und lässt sich mit „Rückgängig“ zurücknehmen.</p>
+
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[34rem] text-left text-sm">
+              <thead><tr className="text-xs text-muted"><th className="py-1 pr-2">Name</th><th className="px-2">Rolle</th><th className="px-2 text-center">Lebt</th><th className="px-2 text-center">Bürgermeister</th><th /></tr></thead>
+              <tbody>
+                {spiel.spieler.map((p) => (
+                  <tr key={p.id} className="border-t border-border">
+                    <td className="py-1.5 pr-2">
+                      <input key={`${p.id}-${p.name}`} defaultValue={p.name} maxLength={40} aria-label={`Name von ${p.name}`}
+                        onBlur={(e) => { const n = e.target.value.trim(); if (n && n !== p.name) setze(spielerAendern(spiel, p.id, { name: n })); }}
+                        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                        className="h-9 w-full min-w-28 border-b-2 border-border bg-foreground/[.04] px-2 font-semibold outline-none focus:border-primary" />
+                      {p.uid && <span className="text-xs text-muted">Handy</span>}
+                    </td>
+                    <td className="px-2">
+                      <select value={p.rolle} aria-label={`Rolle von ${p.name}`} onChange={(e) => setze(spielerAendern(spiel, p.id, { rolle: e.target.value as Rolle }))}
+                        className="h-9 border-b-2 border-border bg-foreground/[.04] px-2 outline-none focus:border-primary">
+                        {REIHE.map((r) => <option key={r} value={r}>{ROLLEN[r].name}</option>)}
+                      </select>
+                    </td>
+                    <td className="px-2 text-center">
+                      <button type="button" aria-pressed={p.lebt} aria-label={`${p.name} ${p.lebt ? "lebt" : "ist tot"}`} onClick={() => setze(spielerAendern(spiel, p.id, { lebt: !p.lebt }))}
+                        className={cn("kante kante-s h-9 w-16 font-semibold", p.lebt ? "brand text-white" : "bg-foreground/[.08] text-muted")}>{p.lebt ? "lebt" : "tot"}</button>
+                    </td>
+                    <td className="px-2 text-center">
+                      <button type="button" aria-pressed={p.bm} aria-label={`${p.name} Bürgermeister`} onClick={() => setze(spielerAendern(spiel, p.id, { bm: !p.bm }))}
+                        className={cn("kante kante-s h-9 w-12 text-lg", p.bm ? "bg-foreground text-background" : "bg-foreground/[.08] text-muted")}>★</button>
+                    </td>
+                    <td className="pl-2 text-right">
+                      <Bestaetigen titel="Aus dem Spiel nehmen" frage={`${p.name} wird ganz aus diesem Spiel entfernt.`} aktion="Entfernen" onBestaetigt={() => setze(spielerEntfernen(spiel, p.id))}
+                        ausloeser={(auf) => <button type="button" onClick={auf} aria-label={`${p.name} entfernen`} className="px-2 text-lg text-muted hover:text-primary">×</button>} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
+            <div>
+              <h3 className="breit mb-2 text-lg">Reinlassen</h3>
+              {wartende.length ? (
+                <ul className="grid gap-2">
+                  {wartende.map((h) => (
+                    <li key={h.uid} className="flex flex-wrap items-center gap-2">
+                      <span className="min-w-24 font-semibold">{h.name}</span>
+                      <select value={einlassRolle[h.uid] ?? "zufall"} aria-label={`Rolle für ${h.name}`} onChange={(e) => setEinlassRolle({ ...einlassRolle, [h.uid]: e.target.value as Rolle | "zufall" })}
+                        className="h-9 border-b-2 border-border bg-foreground/[.04] px-2 outline-none focus:border-primary">
+                        <option value="zufall">Zufall (Bürger/Werwolf)</option>
+                        {REIHE.map((r) => <option key={r} value={r}>{ROLLEN[r].name}</option>)}
+                      </select>
+                      <Button size="sm" onClick={() => setze(spielerHinzu(spiel, h.name, einlassRolle[h.uid] ?? "zufall", h.uid))}>Reinlassen</Button>
+                      <button type="button" className="text-sm text-muted underline underline-offset-4" onClick={async () => { await db.rpc("werwolf_entfernen", { raum, uid: h.uid }); setHandys((l) => l.filter((x) => x.uid !== h.uid)); }}>Ablehnen</button>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="text-sm text-muted">Gerade wartet kein Handy. Wer mit Raum {raum} beitritt, erscheint hier.</p>}
+              <form className="mt-4 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (neuName.trim()) { setze(spielerHinzu(spiel, neuName.trim(), neuRolle)); setNeuName(""); } }}>
+                <input value={neuName} onChange={(e) => setNeuName(e.target.value)} maxLength={40} placeholder="Name ohne Handy" aria-label="Name ohne Handy"
+                  className="h-10 min-w-0 flex-1 border-b-2 border-border bg-foreground/[.04] px-3 outline-none focus:border-primary" />
+                <select value={neuRolle} aria-label="Rolle" onChange={(e) => setNeuRolle(e.target.value as Rolle | "zufall")} className="h-10 border-b-2 border-border bg-foreground/[.04] px-2 outline-none">
+                  <option value="zufall">Zufall</option>
+                  {REIHE.map((r) => <option key={r} value={r}>{ROLLEN[r].name}</option>)}
+                </select>
+                <Button disabled={!neuName.trim()}>Dazu</Button>
+              </form>
+            </div>
+            <div className="grid content-start gap-3">
+              <h3 className="breit text-lg">Spiel</h3>
+              <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={spiel.heiltrank} onChange={(e) => setze({ ...spiel, heiltrank: e.target.checked })} className="size-4 accent-[#d40000]" />Hexe hat Heiltrank</label>
+              <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={spiel.gifttrank} onChange={(e) => setze({ ...spiel, gifttrank: e.target.checked })} className="size-4 accent-[#d40000]" />Hexe hat Gifttrank</label>
+              <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={spiel.rolleZeigen} onChange={(e) => setze({ ...spiel, rolleZeigen: e.target.checked })} className="size-4 accent-[#d40000]" />Rolle beim Tod am Beamer zeigen</label>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => setze(nachtBeginnen({ ...spiel, offen: [] }))}>Zur nächsten Nacht springen</Button>
+                <Button size="sm" variant="outline" onClick={() => setze(tagBeginnen({ ...spiel, offen: [], bmGewaehlt: spiel.bmGewaehlt || spiel.spieler.some((p) => p.bm) }))}>Zum Tag springen</Button>
+                <Button size="sm" variant="outline" onClick={() => setze(gewinnerPruefen(spiel))}>Sieg prüfen</Button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => setze(siegerSetzen(spiel, "dorf"))}>Dorf gewinnt</Button>
+                <Button size="sm" variant="outline" onClick={() => setze(siegerSetzen(spiel, "wolf"))}>Werwölfe gewinnen</Button>
+              </div>
+            </div>
+          </div>
+        </details>
+      )}
       {meldung && <p role="status" className="mt-3 text-sm font-semibold text-primary">{meldung}</p>}
       {aufgedeckt && (
         <div role="dialog" aria-modal aria-label={`Rolle von ${aufgedeckt.name}`} className="fixed inset-0 z-[80] grid place-items-center bg-black p-6 text-white" onClick={() => setAufgedeckt(null)}>

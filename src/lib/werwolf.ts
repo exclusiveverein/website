@@ -206,3 +206,30 @@ export const ANSAGE: Record<Nachtschritt, string> = {
   hexe: "Die Hexe erwacht. Sie sieht das Opfer und darf ihre Tränke einsetzen.",
   aufwachen: "Der Morgen graut. Alle öffnen die Augen.",
 };
+
+/* ---------- Eingriffe der Spielleitung (letzte Entscheidung, jederzeit) ---------- */
+export function spielerAendern(s: Spiel, id: number, patch: Partial<Pick<Spieler, "name" | "rolle" | "lebt" | "bm">>): Spiel {
+  const alt = s.spieler.find((p) => p.id === id);
+  if (!alt) return s;
+  const spieler = s.spieler.map((p) => (p.id === id ? { ...p, ...patch } : patch.bm ? { ...p, bm: false } : p));
+  const teile = [
+    patch.name !== undefined && patch.name !== alt.name && `${alt.name} heißt jetzt ${patch.name}`,
+    patch.rolle && patch.rolle !== alt.rolle && `${patch.name ?? alt.name} ist jetzt ${ROLLEN[patch.rolle].name}`,
+    patch.lebt !== undefined && patch.lebt !== alt.lebt && `${patch.name ?? alt.name} ${patch.lebt ? "lebt wieder" : "ist tot"}`,
+    patch.bm !== undefined && patch.bm !== alt.bm && `${patch.name ?? alt.name} ${patch.bm ? "ist Bürgermeister" : "ist nicht mehr Bürgermeister"}`,
+  ].filter(Boolean);
+  return mit({ ...s, spieler, bmGewaehlt: s.bmGewaehlt || !!patch.bm }, `Spielleitung: ${teile.join(", ") || "Änderung"}.`);
+}
+
+/** Jemanden ins laufende Spiel holen (z. B. Handy, das später beigetreten ist). Ohne Rolle: zufällig Bürger oder Werwolf im üblichen Verhältnis. */
+export function spielerHinzu(s: Spiel, name: string, rolle: Rolle | "zufall", uid?: string): Spiel {
+  const r: Rolle = rolle !== "zufall" ? rolle : Math.random() < 0.25 ? "werwolf" : "buerger";
+  const id = Math.max(0, ...s.spieler.map((p) => p.id)) + 1;
+  return mit({ ...s, spieler: [...s.spieler, { id, name, rolle: r, lebt: true, bm: false, ...(uid ? { uid } : {}) }] }, `Spielleitung: ${name} kommt dazu (${ROLLEN[r].name}).`);
+}
+
+export const spielerEntfernen = (s: Spiel, id: number): Spiel =>
+  mit({ ...s, spieler: s.spieler.filter((p) => p.id !== id), offen: s.offen.filter((o) => o && o.von !== id) }, `Spielleitung: ${name(s, id)} ist raus.`);
+
+export const siegerSetzen = (s: Spiel, g: NonNullable<Spiel["gewinner"]>): Spiel =>
+  mit({ ...s, phase: "ende", gewinner: g, offen: [] }, `Spielleitung beendet das Spiel: ${g === "wolf" ? "Werwölfe gewinnen" : g === "dorf" ? "Dorf gewinnt" : "niemand gewinnt"}.`);
