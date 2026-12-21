@@ -97,7 +97,7 @@ export function WerwolfMitspielen({ startRaum }: { startRaum: string | null }) {
             </>
           ) : <span className="breit text-xl">Rolle ansehen <span className="block text-sm font-normal text-muted">Nur antippen, wenn keiner mitschaut.</span></span>}
         </button>
-      ) : st.phase !== "aufbau" ? <p className="kante bg-foreground/[.06] p-4 text-muted">Du bist in diesem Spiel nicht dabei. Die Spielleitung kann dich beim nächsten Spiel mitnehmen.</p> : null}
+      ) : st.phase !== "aufbau" ? <p className="kante bg-foreground/[.06] p-4 font-semibold">Du bist beigetreten. Warte, bis dich die Spielleitung ins laufende Spiel holt.</p> : null}
 
       {!ich.lebt && st.phase !== "ende" && <p className="kante bg-black p-4 font-semibold text-white">Du bist tot. Bitte nicht mehr mitreden oder abstimmen.</p>}
 
