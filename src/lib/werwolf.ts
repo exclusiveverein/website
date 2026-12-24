@@ -37,11 +37,22 @@ export type Spiel = {
   rolleZeigen: boolean;
   gewinner: "wolf" | "dorf" | "niemand" | null;
   protokoll: string[];
+  /** leitung: Spielleitung trägt ein (Handys schlagen vor). auto: Rollen handeln am Handy, das Spiel läuft von selbst. */
+  modus: "leitung" | "auto";
+  /** Anti-Schummeln: Beamer zeigt nichts Geheimes aus der Nacht, Schritte toter Rollen dauern trotzdem. */
+  antiCheat: boolean;
+  thema: "klassisch" | "silvester";
+  seherWissen: { id: number; werwolf: boolean; runde: number }[];
+  /** Aktueller Schritt erledigt (z. B. Hexe hat entschieden), für den Automatik-Ablauf. */
+  erledigt: boolean;
 };
 
+/** 20.12. bis 6.1.: Silvester-Aussehen als Vorgabe. */
+export const rundUmSilvester = (d = new Date()) => (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() <= 6);
 export const neuesSpiel = (): Spiel => ({
   phase: "aufbau", runde: 0, spieler: [], schritt: "schlafen", seherZiel: null, opfer: null, geheilt: false, giftZiel: null,
   heiltrank: true, gifttrank: true, bmGewaehlt: false, abgestimmt: false, tote: [], neueTote: [], offen: [], rolleZeigen: true, gewinner: null, protokoll: [],
+  modus: "leitung", antiCheat: false, thema: rundUmSilvester() ? "silvester" : "klassisch", seherWissen: [], erledigt: false,
 });
 
 /** Vorschlag: etwa ein Werwolf auf vier Leute, Seher und Hexe ab 6, Jäger ab 8. */
@@ -58,14 +69,19 @@ function mischen<T>(a: T[]): T[] {
 }
 
 /** Rollen zufällig verteilen. `uid` = Konto eines Mitspielers, der per Handy dabei ist. */
-export function verteilen(leute: { name: string; uid?: string }[], anzahl: Record<Rolle, number>, rolleZeigen: boolean): Spiel {
+export function verteilen(leute: { name: string; uid?: string }[], anzahl: Record<Rolle, number>, rolleZeigen: boolean,
+  einst: Partial<Pick<Spiel, "modus" | "antiCheat" | "thema">> = {}): Spiel {
   const rollen = mischen((Object.keys(anzahl) as Rolle[]).flatMap((r) => Array<Rolle>(anzahl[r]).fill(r)));
-  return { ...neuesSpiel(), phase: "verteilen", rolleZeigen, spieler: leute.map((l, i) => ({ id: i + 1, name: l.name, ...(l.uid ? { uid: l.uid } : {}), rolle: rollen[i], lebt: true, bm: false })) };
+  return { ...neuesSpiel(), ...einst, phase: "verteilen", rolleZeigen, spieler: leute.map((l, i) => ({ id: i + 1, name: l.name, ...(l.uid ? { uid: l.uid } : {}), rolle: rollen[i], lebt: true, bm: false })) };
 }
 
 /** Welche Handy-Abstimmung gerade offen ist (Schlüssel je Runde), sonst null. */
 export function abstimmung(s: Spiel): string | null {
+  const o = s.offen[0];
+  if (o && (s.phase === "morgen" || s.phase === "tag")) return `${o.art}-${s.runde}-${o.von}`;
+  if (s.phase === "nacht" && s.schritt === "seher" && lebt(s, "seher")) return `seher-${s.runde}`;
   if (s.phase === "nacht" && s.schritt === "werwolf") return `wolf-${s.runde}`;
+  if (s.phase === "nacht" && s.schritt === "hexe" && lebt(s, "hexe") && (s.heiltrank || s.gifttrank || s.geheilt || s.giftZiel)) return `hexe-${s.runde}`;
   if (s.phase === "tag" && !s.offen.length && !s.bmGewaehlt) return `bm-${s.runde}`;
   if (s.phase === "tag" && !s.offen.length && !s.abgestimmt) return `tag-${s.runde}`;
   return null;
@@ -73,11 +89,12 @@ export function abstimmung(s: Spiel): string | null {
 
 /** Stimmen zählen; am Tag zählt der Bürgermeister doppelt. Schlüssel 0 = niemand. */
 export function zaehlen(s: Spiel, stimmen: { uid: string; ziel: number | null }[]): Map<number, number> {
-  const tag = abstimmung(s)?.startsWith("tag");
+  const key = abstimmung(s) ?? "";
+  const tag = key.startsWith("tag"), einzeln = key.split("-").length === 3;
   const m = new Map<number, number>();
   for (const v of stimmen) {
     const p = s.spieler.find((x) => x.uid === v.uid);
-    if (!p?.lebt) continue;
+    if (!p || (!p.lebt && !einzeln)) continue;
     m.set(v.ziel ?? 0, (m.get(v.ziel ?? 0) ?? 0) + (tag && p.bm ? 2 : 1));
   }
   return m;
@@ -87,19 +104,22 @@ const name = (s: Spiel, id: number | null) => s.spieler.find((p) => p.id === id)
 const lebt = (s: Spiel, r: Rolle) => s.spieler.some((p) => p.lebt && p.rolle === r);
 const mit = (s: Spiel, text: string): Spiel => ({ ...s, protokoll: [...s.protokoll, text] });
 
-/** Reihenfolge der Nacht, nur mit Rollen, die noch leben (bzw. die Hexe nur, solange sie Tränke hat). */
+/** Reihenfolge der Nacht: nur Rollen, die noch leben (bzw. Hexe mit Tränken).
+ *  Mit Anti-Schummeln bleiben die Schritte drin, solange es die Rolle im Spiel gab, damit niemand am Ablauf merkt, wer tot ist. */
 export function nachtSchritte(s: Spiel): Nachtschritt[] {
-  return ["schlafen", ...(lebt(s, "seher") ? ["seher" as const] : []), "werwolf",
-    ...(lebt(s, "hexe") && (s.heiltrank || s.gifttrank) ? ["hexe" as const] : []), "aufwachen"];
+  const gab = (r: Rolle) => s.spieler.some((p) => p.rolle === r);
+  const seher = s.antiCheat ? gab("seher") : lebt(s, "seher");
+  const hexe = s.antiCheat ? gab("hexe") : lebt(s, "hexe") && (s.heiltrank || s.gifttrank);
+  return ["schlafen", ...(seher ? ["seher" as const] : []), "werwolf", ...(hexe ? ["hexe" as const] : []), "aufwachen"];
 }
 
 export const nachtBeginnen = (s: Spiel): Spiel =>
-  mit({ ...s, phase: "nacht", runde: s.runde + 1, schritt: "schlafen", seherZiel: null, opfer: null, geheilt: false, giftZiel: null, neueTote: [] }, `Nacht ${s.runde + 1} beginnt.`);
+  mit({ ...s, phase: "nacht", runde: s.runde + 1, schritt: "schlafen", seherZiel: null, opfer: null, geheilt: false, giftZiel: null, neueTote: [], erledigt: false }, `Nacht ${s.runde + 1} beginnt.`);
 
 export function weiter(s: Spiel): Spiel {
   const l = nachtSchritte(s), i = l.indexOf(s.schritt);
   if (s.schritt === "aufwachen" || i < 0) return morgen(s);
-  return { ...s, schritt: l[i + 1] };
+  return { ...s, schritt: l[i + 1], erledigt: false };
 }
 
 /** Stirbt jemand: als tot markieren, Jäger und Bürgermeister lösen Pflichtaktionen aus. */
@@ -133,7 +153,10 @@ function morgen(s: Spiel): Spiel {
   return gewinnerPruefen(t);
 }
 
-export const seherSieht = (s: Spiel, id: number) => mit({ ...s, seherZiel: id }, `Der Seher sieht sich ${name(s, id)} an (${ROLLEN[s.spieler.find((p) => p.id === id)!.rolle].name}).`);
+export const seherSieht = (s: Spiel, id: number) => mit({
+  ...s, seherZiel: id,
+  seherWissen: [...s.seherWissen.filter((w) => w.runde !== s.runde), { id, werwolf: s.spieler.find((p) => p.id === id)?.rolle === "werwolf", runde: s.runde }],
+}, `Der Seher sieht sich ${name(s, id)} an (${ROLLEN[s.spieler.find((p) => p.id === id)!.rolle].name}).`);
 export const woelfeWaehlen = (s: Spiel, id: number) => ({ ...s, opfer: id });
 export const heilen = (s: Spiel, an: boolean): Spiel => ({ ...s, geheilt: an, heiltrank: an ? false : s.heiltrank || s.geheilt });
 export const vergiften = (s: Spiel, id: number | null): Spiel => ({ ...s, giftZiel: id, gifttrank: id === null ? s.gifttrank || s.giftZiel !== null : false });
@@ -167,7 +190,10 @@ export type Oeffentlich = {
   /** Nur während Werwolf- bzw. Hexen-Schritt: Wahl zum Prüfen für die, die gerade die Augen offen haben. */
   nachtwahl: { art: "wolf" | "hexe"; opfer: string | null; gerettet: boolean; gift: string | null } | null;
   stimmen: { name: string; anzahl: number }[];
-  abstimmung: "wolf" | "bm" | "tag" | null;
+  abstimmung: string | null;
+  modus: Spiel["modus"];
+  antiCheat: boolean;
+  thema: Spiel["thema"];
   raum?: string;
   offen: "jaeger" | "nachfolger" | null;
   gewinner: Spiel["gewinner"];
@@ -177,14 +203,15 @@ export type Oeffentlich = {
 };
 
 export function oeffentlich(s: Spiel, stimmen: { uid: string; ziel: number | null }[] = [], raum?: string): Oeffentlich {
-  const art = (abstimmung(s)?.split("-")[0] ?? null) as Oeffentlich["abstimmung"];
-  const zahl = zaehlen(s, art === "wolf" ? [] : stimmen); // Nachtstimmen der Wölfe nie öffentlich
+  const art = abstimmung(s)?.split("-")[0] ?? null;
+  const zahl = zaehlen(s, art === "tag" || art === "bm" ? stimmen : []); // nur Tagesstimmen sind öffentlich
   const zeigen = (p: Spieler) => s.phase === "ende" || (!p.lebt && s.rolleZeigen);
   const anzahl: Partial<Record<Rolle, number>> = {};
   for (const p of s.spieler) anzahl[p.rolle] = (anzahl[p.rolle] ?? 0) + 1;
   return {
     phase: s.phase, runde: s.runde, schritt: s.schritt, gewinner: s.gewinner, bmGewaehlt: s.bmGewaehlt, abgestimmt: s.abgestimmt, anzahl, raum, abstimmung: art,
-    nachtwahl: s.phase === "nacht" && (s.schritt === "werwolf" || s.schritt === "hexe")
+    modus: s.modus, antiCheat: s.antiCheat, thema: s.thema,
+    nachtwahl: !s.antiCheat && s.phase === "nacht" && (s.schritt === "werwolf" || s.schritt === "hexe")
       ? { art: s.schritt === "werwolf" ? "wolf" : "hexe", opfer: s.opfer ? name(s, s.opfer) : null, gerettet: s.geheilt, gift: s.schritt === "hexe" && s.giftZiel ? name(s, s.giftZiel) : null }
       : null,
     stimmen: [...zahl].sort((a, b) => b[1] - a[1]).map(([id, anzahl]) => ({ name: id ? name(s, id) : "Niemand", anzahl })),
@@ -233,3 +260,100 @@ export const spielerEntfernen = (s: Spiel, id: number): Spiel =>
 
 export const siegerSetzen = (s: Spiel, g: NonNullable<Spiel["gewinner"]>): Spiel =>
   mit({ ...s, phase: "ende", gewinner: g, offen: [] }, `Spielleitung beendet das Spiel: ${g === "wolf" ? "Werwölfe gewinnen" : g === "dorf" ? "Dorf gewinnt" : "niemand gewinnt"}.`);
+
+/* ---------- Private Infos fürs eigene Handy ---------- */
+export type Geheim = { gesehen?: { name: string; werwolf: boolean; runde: number }[]; opfer?: string | null; heiltrank?: boolean; gifttrank?: boolean } | null;
+export function geheimFuer(s: Spiel, p: Spieler): Geheim {
+  if (p.rolle === "seher") return { gesehen: s.seherWissen.map((w) => ({ name: name(s, w.id), werwolf: w.werwolf, runde: w.runde })) };
+  if (p.rolle === "hexe") {
+    const jetzt = s.phase === "nacht" && s.schritt === "hexe";
+    return { heiltrank: s.heiltrank || (jetzt && s.geheilt), gifttrank: s.gifttrank || (jetzt && s.giftZiel !== null), ...(jetzt ? { opfer: s.opfer ? name(s, s.opfer) : null } : {}) };
+  }
+  return null;
+}
+
+/* ---------- Automatik: Spiel läuft von selbst, Rollen handeln am Handy ---------- */
+export type Stimme = { uid: string; ziel: number | null; daten?: { heilen?: boolean; gift?: number | null } | null };
+
+/** Feste Pseudo-Dauer für Schritte toter Rollen (6–12 s), damit Länge nichts verrät. */
+const tarnung = (s: Spiel) => (s.antiCheat ? 6000 + ((s.runde * 7919 + s.schritt.length * 104729) % 6000) : 1500);
+
+function mehrheit(m: Map<number, number>, bmZiel: number | null | undefined, zufall: () => number): { id: number | null; gleich: boolean } {
+  const l = [...m].sort((a, b) => b[1] - a[1]);
+  if (!l.length) return { id: null, gleich: false };
+  const vorn = l.filter(([, n]) => n === l[0][1]).map(([id]) => id);
+  if (vorn.length === 1) return { id: vorn[0] || null, gleich: false };
+  if (bmZiel !== undefined) return { id: bmZiel !== null && vorn.includes(bmZiel) ? bmZiel || null : null, gleich: true };
+  return { id: vorn[Math.floor(zufall() * vorn.length)] || null, gleich: true };
+}
+
+/** Abstimmung jetzt auswerten (auch wenn nicht alle abgestimmt haben). Am Tag entscheidet bei Gleichstand der Bürgermeister, sonst stirbt niemand; beim Bürgermeister und bei Wölfen entscheidet das Los. */
+export function auswerten(s: Spiel, stimmen: Stimme[], zufall: () => number = Math.random): Spiel | null {
+  const key = abstimmung(s);
+  if (!key) return null;
+  const m = zaehlen(s, stimmen);
+  if (key.startsWith("bm")) { const r = mehrheit(m, undefined, zufall); return r.id ? bmWaehlen(s, r.id) : null; }
+  if (key.startsWith("tag")) {
+    const bm = s.spieler.find((p) => p.bm && p.lebt);
+    const bmStimme = bm ? stimmen.find((v) => v.uid === bm.uid)?.ziel ?? null : null;
+    return hinrichten(s, mehrheit(m, bm?.uid ? bmStimme : null, zufall).id);
+  }
+  if (key.startsWith("wolf")) { const r = mehrheit(m, undefined, zufall); return r.id ? woelfeWaehlen(s, r.id) : null; }
+  return null;
+}
+
+/**
+ * Ein Schritt der Automatik. `ms` = Zeit seit dem letzten Wechsel. Gibt den neuen Stand zurück oder null (noch warten).
+ * Hängt etwas an jemandem ohne Handy, passiert nichts: dann entscheidet die Spielleitung.
+ */
+export function autoWeiter(s: Spiel, stimmen: Stimme[], ms: number, zufall: () => number = Math.random): Spiel | null {
+  if (s.modus !== "auto" || s.phase === "aufbau" || s.phase === "verteilen" || s.phase === "ende") return null;
+  const lebende = s.spieler.filter((p) => p.lebt);
+  const von = (uid?: string) => stimmen.find((v) => v.uid === uid);
+  const o = s.offen[0];
+  if (o && (s.phase === "morgen" || s.phase === "tag")) {
+    const p = s.spieler.find((x) => x.id === o.von);
+    const v = p?.uid ? von(p.uid) : undefined;
+    return v ? offenErledigen(s, v.ziel) : null;
+  }
+  if (s.phase === "nacht") {
+    if (s.schritt === "schlafen") return ms >= 5000 ? weiter(s) : null;
+    if (s.schritt === "aufwachen") return ms >= 4000 ? weiter(s) : null;
+    if (s.schritt === "seher") {
+      const seher = lebende.find((p) => p.rolle === "seher");
+      if (!seher) return ms >= tarnung(s) ? weiter(s) : null;
+      if (s.seherZiel) return ms >= 6000 ? weiter(s) : null; // Zeit zum Lesen
+      const v = seher.uid ? von(seher.uid) : undefined;
+      return v?.ziel ? seherSieht(s, v.ziel) : null;
+    }
+    if (s.schritt === "werwolf") {
+      if (s.opfer) return ms >= 2500 ? weiter(s) : null;
+      const woelfe = lebende.filter((p) => p.rolle === "werwolf");
+      if (!woelfe.length || woelfe.some((w) => !w.uid)) return null;
+      const ziele = woelfe.map((w) => von(w.uid)?.ziel ?? null);
+      return ziele.every((z) => z !== null && z === ziele[0]) ? woelfeWaehlen(s, ziele[0]!) : null; // einstimmig
+    }
+    if (s.schritt === "hexe") {
+      const hexe = lebende.find((p) => p.rolle === "hexe");
+      if (!hexe || !(s.heiltrank || s.gifttrank || s.geheilt || s.giftZiel)) return ms >= tarnung(s) ? weiter(s) : null;
+      if (s.erledigt) return ms >= 2000 ? weiter(s) : null;
+      const v = hexe.uid ? von(hexe.uid) : undefined;
+      if (!v?.daten) return null;
+      let t = s;
+      if (v.daten.heilen && s.opfer && (s.heiltrank || s.geheilt)) t = heilen(t, true);
+      if (v.daten.gift && (s.gifttrank || s.giftZiel)) t = vergiften(t, v.daten.gift);
+      return { ...t, erledigt: true };
+    }
+  }
+  if (s.phase === "morgen") return s.gewinner ? null : ms >= 8000 ? tagBeginnen(s) : null;
+  if (s.phase === "tag") {
+    if (s.abgestimmt) return ms >= 8000 ? nachtBeginnen(s) : null;
+    if (lebende.some((p) => !p.uid)) return null; // Leute ohne Handy: Spielleitung schließt die Abstimmung
+    return lebende.every((p) => von(p.uid)) ? auswerten(s, stimmen, zufall) : null;
+  }
+  return null;
+}
+
+/** Kennung des aktuellen Schritts: wechselt sie, beginnt die Zeitmessung der Automatik neu. */
+export const schrittKennung = (s: Spiel) =>
+  [s.phase, s.runde, s.schritt, s.offen.length, s.abgestimmt, s.bmGewaehlt, s.seherZiel, s.opfer, s.erledigt].join("|");

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import type { Json } from "@/lib/database.types";
@@ -9,9 +9,10 @@ import { cn } from "@/lib/utils";
 import {
   abstimmung, ANSAGE, bmWaehlen, heilen, hinrichten, nachtBeginnen, nachtSchritte, neuesSpiel, oeffentlich, offenErledigen, ROLLEN,
   seherSieht, siegerSetzen, spielerAendern, spielerEntfernen, spielerHinzu, tagBeginnen, verteilen, vergiften, vorschlag, weiter, woelfeWaehlen, zaehlen,
-  gewinnerPruefen, type Rolle, type Spiel, type Spieler,
+  gewinnerPruefen, autoWeiter, auswerten, geheimFuer, schrittKennung, type Rolle, type Spiel, type Spieler, type Stimme,
 } from "@/lib/werwolf";
 import { useWerwolfKanal } from "@/lib/werwolf-kanal";
+import { Buehne } from "@/components/werwolf/buehne";
 
 const SPEICHER = "werwolf-spiel", RAUM = "werwolf-raum";
 const REIHE: Rolle[] = ["werwolf", "seher", "hexe", "jaeger", "buerger"];
@@ -77,7 +78,13 @@ export function WerwolfLeitung() {
   const [wahl, setWahl] = useState<number | null>(null);
   const [meldung, setMeldung] = useState("");
   const [handys, setHandys] = useState<{ uid: string; name: string }[]>([]);
-  const [stimmen, setStimmen] = useState<{ uid: string; ziel: number | null }[]>([]);
+  const [stimmen, setStimmen] = useState<Stimme[]>([]);
+  const [stimmenFuer, setStimmenFuer] = useState<string | null>(null);
+  const [autoPause, setAutoPause] = useState(false);
+  const [eingreifen, setEingreifen] = useState(false);
+  const [einladen, setEinladen] = useState("");
+  const [tick, setTick] = useState(0);
+  const seit = useRef<{ k: string; t: number }>({ k: "", t: 0 });
   const [raumOk, setRaumOk] = useState(false);
   const [umbenennen, setUmbenennen] = useState<{ uid: string; name: string } | null>(null);
   const [neuName, setNeuName] = useState("");
@@ -88,7 +95,7 @@ export function WerwolfLeitung() {
   useEffect(() => {
     const t = setTimeout(() => {
       const s = laden<Spiel>(SPEICHER, neuesSpiel());
-      setSpiel({ ...neuesSpiel(), ...s });
+      setSpiel({ ...neuesSpiel(), ...s, ...(s.phase === "aufbau" && !("thema" in s) ? { thema: neuesSpiel().thema } : {}) });
       setNamenText(s.spieler.map((p) => p.name).join("\n"));
       let r = laden<string | null>(RAUM, null);
       if (!r) { r = String(Math.floor(1000 + Math.random() * 9000)); speichern(RAUM, r); }
@@ -118,8 +125,8 @@ export function WerwolfLeitung() {
     if (!raum || !raumOk) return;
     let aus = false;
     const holen = () => db.rpc("werwolf_teilnehmer", { raum }).then(({ data }) => {
-      const r = data as { ok: boolean; spieler?: { uid: string; name: string }[]; stimmen?: { uid: string; ziel: number | null }[] } | null;
-      if (!aus && r?.ok) { setHandys(r.spieler ?? []); setStimmen(r.stimmen ?? []); }
+      const r = data as { ok: boolean; abstimmung?: string | null; spieler?: { uid: string; name: string }[]; stimmen?: Stimme[] } | null;
+      if (!aus && r?.ok) { setHandys(r.spieler ?? []); setStimmen(r.stimmen ?? []); setStimmenFuer(r.abstimmung ?? null); }
     });
     holen();
     const t = setInterval(holen, 3000);
@@ -128,14 +135,15 @@ export function WerwolfLeitung() {
 
   // Stand an Beamer (Kanal) und Handys (Datenbank) geben
   const offeneAbstimmung = spiel ? abstimmung(spiel) : null;
-  const zaehlbar = offeneAbstimmung ? stimmen : [];
+  // Nur Stimmen der gerade offenen Abstimmung zählen (die Datenbank kann kurz hinterherhängen)
+  const zaehlbar = offeneAbstimmung && stimmenFuer === offeneAbstimmung ? stimmen : [];
   useEffect(() => { if (spiel) senden({ typ: "stand", daten: oeffentlich(spiel, zaehlbar, raum ?? undefined) }); }, [spiel, verbunden, anfrage, stimmen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!spiel || !raum || !raumOk) return;
     const t = setTimeout(() => {
       void db.rpc("werwolf_sync", {
         raum, stand: oeffentlich(spiel, [], raum) as unknown as Json, abstimmung: (abstimmung(spiel) ?? null) as unknown as string,
-        spieler: spiel.phase === "aufbau" ? [] : spiel.spieler.filter((p) => p.uid).map((p) => ({ uid: p.uid, id: p.id, name: p.name, rolle: p.rolle, lebt: p.lebt, bm: p.bm })),
+        spieler: spiel.phase === "aufbau" ? [] : spiel.spieler.filter((p) => p.uid).map((p) => ({ uid: p.uid, id: p.id, name: p.name, rolle: p.rolle, lebt: p.lebt, bm: p.bm, geheim: geheimFuer(spiel, p) })) as unknown as Json,
       }).then(() => senden({ typ: "ping" }));
     }, 150);
     return () => clearTimeout(t);
@@ -154,6 +162,20 @@ export function WerwolfLeitung() {
     setVerlauf((v) => v.slice(0, -1)); setSpiel(alt); speichern(SPEICHER, alt); setWahl(null);
   };
 
+  // Automatik: jede Sekunde prüfen, ob es weitergeht
+  useEffect(() => {
+    if (!spiel || spiel.modus !== "auto" || autoPause || ["aufbau", "verteilen", "ende"].includes(spiel.phase)) return;
+    const t = setInterval(() => setTick((x) => x + 1), 1000);
+    return () => clearInterval(t);
+  }, [spiel, autoPause]);
+  useEffect(() => {
+    if (!spiel || spiel.modus !== "auto" || autoPause) return;
+    const k = schrittKennung(spiel);
+    if (seit.current.k !== k) { seit.current = { k, t: Date.now() }; return; }
+    const neu = autoWeiter(spiel, zaehlbar, Date.now() - seit.current.t);
+    if (neu) setze(neu);
+  }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!spiel || !raum) return <p className="text-muted">Lädt …</p>;
 
   const manuell = [...new Set(namenText.split("\n").map((n) => n.trim()).filter(Boolean))]
@@ -165,7 +187,7 @@ export function WerwolfLeitung() {
   const buerger = namen.length - sonder;
   const beamerLink = `${location.origin}${location.pathname}?beamer=${raum}`;
   const handyLink = `${location.origin}${location.pathname}?spielen=${raum}`;
-  const zahl = offeneAbstimmung ? zaehlen(spiel, stimmen) : undefined;
+  const zahl = offeneAbstimmung ? zaehlen(spiel, zaehlbar) : undefined;
 
   async function ausAnwesenheit() {
     const gt = anwesenheitsGt();
@@ -233,7 +255,17 @@ export function WerwolfLeitung() {
                 </ul>
               </div>
             )}
-            <p className="mb-1 text-sm text-muted">Handys treten über „Mitspielen“ mit Raum {raum} bei. Wer ohne Handy spielt, kommt hier dazu:</p>
+            <form className="mb-3 flex flex-wrap gap-2" onSubmit={async (e) => {
+              e.preventDefault();
+              const r = (await db.rpc("werwolf_einladen", { raum, email: einladen })).data as { ok: boolean; fehler?: string; name?: string } | null;
+              setMeldung(r?.ok ? `${r.name ?? "Mitglied"} ist eingeladen und sieht den Raum beim Öffnen von Werwolf.` : r?.fehler ?? "Einladen hat nicht geklappt");
+              if (r?.ok) { setEinladen(""); setPing((x) => x + 1); }
+            }}>
+              <input type="email" value={einladen} onChange={(e) => setEinladen(e.target.value)} placeholder="Per E-Mail einladen" aria-label="Mitglied per E-Mail einladen"
+                className="h-10 min-w-0 flex-1 border-b-2 border-border bg-foreground/[.04] px-3 outline-none focus:border-primary" />
+              <Button size="sm" className="h-10" disabled={!einladen.includes("@")}>Einladen</Button>
+            </form>
+            <p className="mb-1 text-sm text-muted">Handys treten über „Mitspielen“ mit Raum {raum} bei oder werden per E-Mail eingeladen. Wer ohne Handy spielt, kommt hier dazu:</p>
             <textarea value={namenText} onChange={(e) => { setNamenText(e.target.value); setAnzahl(null); }} rows={8} placeholder={"Ein Name pro Zeile"} aria-label="Mitspieler, ein Name pro Zeile"
               className="w-full border-b-2 border-border bg-foreground/[.04] p-3 text-base outline-none focus:border-primary" />
           </div>
@@ -254,13 +286,41 @@ export function WerwolfLeitung() {
               ))}
             </ul>
             <p className="mt-3 text-sm text-muted">Bürger füllen den Rest auf. Der Bürgermeister wird am ersten Tag gewählt.</p>
-            <label className="mt-4 flex items-center gap-2 text-sm font-semibold">
-              <input type="checkbox" checked={spiel.rolleZeigen} onChange={(e) => aendern({ ...spiel, rolleZeigen: e.target.checked })} className="size-4 accent-[#d40000]" />
-              Rolle beim Tod am Beamer zeigen
-            </label>
+            <div className="mt-5 grid gap-3 border-t border-border pt-4">
+              <div>
+                <p className="mb-1.5 text-sm font-semibold">Ablauf</p>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Ablauf">
+                  {([["leitung", "Mit Spielleitung", "Du liest vor und trägst ein, Handys schlagen vor."], ["auto", "Automatisch", "Rollen handeln am Handy, das Spiel läuft von selbst."]] as const).map(([m, t, x]) => (
+                    <button key={m} type="button" role="radio" aria-checked={spiel.modus === m} onClick={() => aendern({ ...spiel, modus: m, antiCheat: m === "auto" ? true : spiel.antiCheat })}
+                      className={cn("kante kante-s p-3 text-left", spiel.modus === m ? "brand text-white" : "bg-foreground/[.06] hover:bg-foreground/[.1]")}>
+                      <span className="block font-semibold">{t}</span><span className="block text-xs opacity-85">{x}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="mb-1.5 text-sm font-semibold">Aussehen</p>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Aussehen">
+                  {([["silvester", "Silvester", "Feuerwerk, Konfetti, Countdown"], ["klassisch", "Klassisch", "Mond und Sonne"]] as const).map(([th, t, x]) => (
+                    <button key={th} type="button" role="radio" aria-checked={spiel.thema === th} onClick={() => aendern({ ...spiel, thema: th })}
+                      className={cn("kante kante-s p-3 text-left", spiel.thema === th ? "bg-foreground text-background" : "bg-foreground/[.06] hover:bg-foreground/[.1]")}>
+                      <span className="block font-semibold">{t}</span><span className="block text-xs opacity-85">{x}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="flex items-start gap-2 text-sm font-semibold">
+                <input type="checkbox" checked={spiel.antiCheat} onChange={(e) => aendern({ ...spiel, antiCheat: e.target.checked })} className="mt-0.5 size-4 accent-[#d40000]" />
+                <span>Anti-Schummeln<span className="block font-normal text-muted">Bühne zeigt nichts Geheimes aus der Nacht, Schritte toter Rollen dauern trotzdem. Für alle, die nur wach sind, wenn sie dran sind.</span></span>
+              </label>
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" checked={spiel.rolleZeigen} onChange={(e) => aendern({ ...spiel, rolleZeigen: e.target.checked })} className="size-4 accent-[#d40000]" />
+                Rolle beim Tod auf der Bühne zeigen
+              </label>
+            </div>
             {buerger < 0 && <p role="alert" className="mt-3 text-sm font-semibold text-primary">Mehr Sonderrollen als Mitspieler.</p>}
             {namen.length < 4 && <p className="mt-3 text-sm text-muted">Mindestens 4 Mitspieler.</p>}
-            <Button className="mt-5 w-full" disabled={!ok} onClick={() => { setGesehen([]); setze(verteilen(leute, { ...rollen, buerger }, spiel.rolleZeigen)); }}>Rollen zufällig verteilen</Button>
+            <Button className="mt-5 w-full" disabled={!ok} onClick={() => { setGesehen([]); setze(verteilen(leute, { ...rollen, buerger }, spiel.rolleZeigen, { modus: spiel.modus, antiCheat: spiel.antiCheat, thema: spiel.thema })); }}>Rollen zufällig verteilen</Button>
           </div>
         </div>
         {meldung && <p role="status" className="mt-3 text-sm font-semibold text-primary">{meldung}</p>}
@@ -297,7 +357,7 @@ export function WerwolfLeitung() {
         <ol className="mt-3 grid gap-1 text-sm">{spiel.protokoll.map((z, i) => <li key={i}>{z}</li>)}</ol>
       </details>
       <Bestaetigen titel="Spiel beenden" frage="Das laufende Spiel wird verworfen. Die Namen bleiben für ein neues Spiel." aktion="Beenden"
-        onBestaetigt={() => { setVerlauf([]); setze({ ...neuesSpiel(), rolleZeigen: spiel.rolleZeigen, spieler: spiel.spieler }); }}
+        onBestaetigt={() => { setVerlauf([]); setze({ ...neuesSpiel(), rolleZeigen: spiel.rolleZeigen, modus: spiel.modus, antiCheat: spiel.antiCheat, thema: spiel.thema, spieler: spiel.spieler }); }}
         ausloeser={(auf) => <Button variant="outline" onClick={auf}>Spiel beenden</Button>} />
     </aside>
   );
@@ -420,14 +480,13 @@ export function WerwolfLeitung() {
       <div className="grid gap-4">
         <h2 className="breit text-3xl">{spiel.gewinner === "wolf" ? "Die Werwölfe gewinnen" : spiel.gewinner === "dorf" ? "Das Dorf gewinnt" : "Niemand überlebt"}</h2>
         <p className="text-muted">Der Beamer zeigt jetzt alle Rollen.</p>
-        <Button onClick={() => { setVerlauf([]); setze({ ...neuesSpiel(), rolleZeigen: spiel.rolleZeigen, spieler: spiel.spieler }); }}>Neues Spiel mit denselben Leuten</Button>
+        <Button onClick={() => { setVerlauf([]); setze({ ...neuesSpiel(), rolleZeigen: spiel.rolleZeigen, modus: spiel.modus, antiCheat: spiel.antiCheat, thema: spiel.thema, spieler: spiel.spieler }); }}>Neues Spiel mit denselben Leuten</Button>
       </div>
     );
   }
 
-  return (
-    <div>
-      {kopf}
+  const geheimTeil = (
+    <>
       {/* Beim Herumgeben zum Rollen-Zeigen keine Übersicht mit allen Rollen */}
       <div className={cn("grid gap-6", spiel.phase !== "verteilen" && "lg:grid-cols-[minmax(0,1fr)_320px]")}>
         <div className="kante bg-card p-5">{inhalt}</div>
@@ -522,6 +581,37 @@ export function WerwolfLeitung() {
           </div>
         </details>
       )}
+    </>
+  );
+
+  return (
+    <div>
+      {kopf}
+      {spiel.modus === "auto" && spiel.phase !== "verteilen" ? (
+        <>
+          <Buehne stand={oeffentlich(spiel, zaehlbar, raum)} raum={raum} verbunden={verbunden} eingebettet />
+          <div className="kante mt-4 flex flex-wrap items-center justify-between gap-3 bg-card p-4">
+            <p className="text-sm">
+              <b>{spiel.phase === "ende" ? "Spiel vorbei" : autoPause ? "Automatik pausiert" : "Automatik läuft"}</b>
+              {offeneAbstimmung && ` · ${zaehlbar.length} ${zaehlbar.length === 1 ? "Eingabe" : "Eingaben"} von Handys`}
+              <span className="block text-muted">Diese Ansicht zeigt nichts Geheimes und kann auf den Beamer. Hängt es, weil jemand ohne Handy dran ist: „Eingreifen“.</span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {spiel.phase !== "ende" && <Button size="sm" variant="outline" onClick={() => setAutoPause(!autoPause)}>{autoPause ? "Weiterlaufen lassen" : "Pause"}</Button>}
+              {offeneAbstimmung && /^(bm|tag|wolf)-/.test(offeneAbstimmung) && (
+                <Button size="sm" variant="outline" onClick={() => { const n = auswerten(spiel, zaehlbar); if (n) setze(n); else setMeldung("Noch keine Stimmen zum Auswerten"); }}>Abstimmung jetzt auswerten</Button>
+              )}
+              {spiel.phase === "nacht" && <Button size="sm" variant="outline" onClick={() => setze(weiter(spiel))}>Nächster Schritt</Button>}
+              {eingreifen ? <Button size="sm" onClick={() => setEingreifen(false)}>Rollen wieder verbergen</Button> : (
+                <Bestaetigen titel="Eingreifen" frage="Dann siehst du auf diesem Bildschirm alle Rollen. Nicht auf dem Beamer öffnen." aktion="Rollen zeigen" onBestaetigt={() => setEingreifen(true)}
+                  ausloeser={(auf) => <Button size="sm" onClick={auf}>Eingreifen</Button>} />
+              )}
+              {spiel.phase === "ende" && <Button size="sm" onClick={() => { setVerlauf([]); setze({ ...neuesSpiel(), rolleZeigen: spiel.rolleZeigen, modus: spiel.modus, antiCheat: spiel.antiCheat, thema: spiel.thema, spieler: spiel.spieler }); }}>Neues Spiel</Button>}
+            </div>
+          </div>
+          {eingreifen && <div className="mt-6">{geheimTeil}</div>}
+        </>
+      ) : geheimTeil}
       {meldung && <p role="status" className="mt-3 text-sm font-semibold text-primary">{meldung}</p>}
       {aufgedeckt && (
         <div role="dialog" aria-modal aria-label={`Rolle von ${aufgedeckt.name}`} className="fixed inset-0 z-[80] grid place-items-center bg-black p-6 text-white" onClick={() => setAufgedeckt(null)}>
