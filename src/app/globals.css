@@ -39,4 +39,5 @@ body{background:var(--background);color:var(--foreground);overflow-wrap:anywhere
 @keyframes ww-rettung{0%{box-shadow:0 0 0 0 rgba(255,255,255,.8)}100%{box-shadow:0 0 0 3vh rgba(255,255,255,0)}}
 @keyframes ww-tropfen{0%{transform:translateY(-30%);opacity:0}30%{opacity:1}100%{transform:translateY(160%);opacity:0}}
 @keyframes ww-heulen{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes ww-konfetti{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110cqh) rotate(540deg)}}
 @media (prefers-reduced-motion:reduce){[class*="ww-"]{animation:none!important}}
