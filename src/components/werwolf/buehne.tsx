@@ -27,7 +27,7 @@ export function buehnenText(stand: Oeffentlich | null, verbunden: boolean) {
 }
 
 /** Feuerwerk auf einer Leinwand: wenige Raketen, die in Rot und Weiß zerplatzen. Ruht bei reduzierter Bewegung. */
-function Feuerwerk({ an }: { an: boolean }) {
+export function Feuerwerk({ an }: { an: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current;

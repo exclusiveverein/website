@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Flunkyball } from "@/components/flunkyball";
 import { RageCage } from "@/components/rage-cage";
 import { Regeln } from "@/components/regeln";
+import { AblaufUndRegeln, Busfahren, KingsCup } from "@/components/regel-karten";
+import { INHALT } from "@/lib/inhalte";
 import { WerwolfRollen } from "@/components/werwolf/rollen";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +13,11 @@ const SPIELE = {
   flunkyball: { name: "Flunkyball", text: <>Unser Klassiker beim Camping und im Herbst. Turniere mit Auslosung und Ergebnissen gibt es bei den <Link href="/turniere" className="font-semibold text-primary underline underline-offset-4">Turnieren</Link>, die Sieger <a href="#sieger" className="font-semibold text-primary underline underline-offset-4">bei den ewigen Siegern</a>.</> },
   beerpong: { name: "Beerpong", text: <>So spielen wir an Silvester. Auslosung, Spielplan und Ergebnisse gibt es bei den <Link href="/turniere" className="font-semibold text-primary underline underline-offset-4">Turnieren</Link>.</> },
   ragecage: { name: "Rage Cage", text: <>Schnell, laut und für alle gleichzeitig. Kein Turnier, sondern eine Runde für zwischendurch.</> },
-  werwolf: { name: "Werwolf", text: <>Für den Abend in großer Runde. Die Spielleitung führt am Handy durch das Spiel, der Beamer zeigt Tag und Nacht: <Link href="/werwolf" className="font-semibold text-primary underline underline-offset-4">Werwolf spielen</Link>.</> },
+  werwolf: { name: "Werwolf", text: <>Für den Abend in großer Runde. Mit Spielleitung oder automatisch über die Handys, der Beamer zeigt Tag und Nacht: <Link href="/werwolf" className="font-semibold text-primary underline underline-offset-4">Werwolf spielen</Link>.</> },
+  montagsmaler: { name: "Montagsmaler", text: <>Eine Person malt am Handy, alle anderen raten, der Beamer zeigt die Tafel live: <Link href="/montagsmaler" className="font-semibold text-primary underline underline-offset-4">Montagsmaler spielen</Link>.</> },
+  werbinich: { name: "Wer bin ich", text: <>Jeder bekommt einen Zettel, den alle sehen außer einem selbst. Läuft am Handy, auch wenn nicht alle am selben Ort sind: <Link href="/wer-bin-ich" className="font-semibold text-primary underline underline-offset-4">Wer bin ich spielen</Link>.</> },
+  kingscup: { name: "Kings Cup", text: <>Kartenspiel für den Tisch. Ihr braucht ein Kartenspiel mit 52 Karten und einen großen Becher.</> },
+  busfahren: { name: "Busfahren", text: <>Kartenspiel in drei Teilen: vier Fragen, die Pyramide und am Ende die Busfahrt für den, der die meisten Karten übrig hat.</> },
 } as const;
 type Spiel = keyof typeof SPIELE;
 
@@ -50,7 +56,10 @@ export function SpieleRegeln() {
       </div>
       <p className="mb-8 mt-4 max-w-prose text-muted">{SPIELE[spiel].text}</p>
       <div id="spiel-regeln" role="tabpanel" aria-labelledby={`tab-${spiel}`}>
-        {spiel === "flunkyball" ? <Flunkyball /> : spiel === "beerpong" ? <Regeln /> : spiel === "werwolf" ? <WerwolfRollen /> : <RageCage />}
+        {spiel === "flunkyball" ? <Flunkyball /> : spiel === "beerpong" ? <Regeln /> : spiel === "werwolf" ? <WerwolfRollen />
+          : spiel === "montagsmaler" ? <AblaufUndRegeln {...INHALT.regeln.montagsmaler} />
+          : spiel === "werbinich" ? <AblaufUndRegeln {...INHALT.regeln.werbinich} />
+          : spiel === "kingscup" ? <KingsCup /> : spiel === "busfahren" ? <Busfahren /> : <RageCage />}
       </div>
     </div>
   );
