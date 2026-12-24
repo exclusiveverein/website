@@ -357,3 +357,42 @@ export function autoWeiter(s: Spiel, stimmen: Stimme[], ms: number, zufall: () =
 /** Kennung des aktuellen Schritts: wechselt sie, beginnt die Zeitmessung der Automatik neu. */
 export const schrittKennung = (s: Spiel) =>
   [s.phase, s.runde, s.schritt, s.offen.length, s.abgestimmt, s.bmGewaehlt, s.seherZiel, s.opfer, s.erledigt].join("|");
+
+/** Bots: Mitspieler ohne Mensch dahinter (uid „bot-…“), zum Ausprobieren mit wenigen Leuten. */
+export const istBot = (p?: { uid?: string } | null) => !!p?.uid?.startsWith("bot-");
+/** Fester Zufall je Text, damit ein Bot im selben Schritt nicht ständig umentscheidet. */
+function wuerfel(text: string) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 10000) / 10000;
+}
+
+/** Stimmen der Bots zur offenen Abstimmung. Wolf-Bots schließen sich der Wahl eines menschlichen Werwolfs an. */
+export function botStimmen(s: Spiel, menschen: Stimme[]): Stimme[] {
+  const key = abstimmung(s);
+  if (!key) return [];
+  const lebende = s.spieler.filter((p) => p.lebt);
+  const wahl = (salz: string, kandidaten: Spieler[]) => (kandidaten.length ? kandidaten[Math.floor(wuerfel(`${key}|${salz}`) * kandidaten.length)].id : null);
+  const andere = (p: Spieler) => lebende.filter((x) => x.id !== p.id);
+  const o = s.offen[0];
+  if (o && (s.phase === "morgen" || s.phase === "tag")) {
+    const p = s.spieler.find((x) => x.id === o.von);
+    return p && istBot(p) ? [{ uid: p.uid!, ziel: wahl(String(p.id), andere(p)) }] : [];
+  }
+  if (key.startsWith("tag") || key.startsWith("bm")) return lebende.filter(istBot).map((p) => ({ uid: p.uid!, ziel: wahl(String(p.id), andere(p)) }));
+  if (key.startsWith("wolf")) {
+    const woelfe = lebende.filter((p) => p.rolle === "werwolf");
+    const mensch = woelfe.map((w) => menschen.find((v) => v.uid === w.uid)?.ziel).find((z) => z);
+    const ziel = mensch ?? wahl("rudel", lebende.filter((x) => x.rolle !== "werwolf"));
+    return woelfe.filter(istBot).map((w) => ({ uid: w.uid!, ziel }));
+  }
+  if (key.startsWith("seher")) {
+    const p = lebende.find((x) => x.rolle === "seher");
+    return p && istBot(p) ? [{ uid: p.uid!, ziel: wahl("seher", andere(p)) }] : [];
+  }
+  if (key.startsWith("hexe")) {
+    const p = lebende.find((x) => x.rolle === "hexe");
+    return p && istBot(p) ? [{ uid: p.uid!, ziel: null, daten: { heilen: s.heiltrank && !!s.opfer && wuerfel(`${key}|heilen`) < 0.5, gift: null } }] : [];
+  }
+  return [];
+}

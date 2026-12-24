@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import {
   abstimmung, ANSAGE, bmWaehlen, heilen, hinrichten, nachtBeginnen, nachtSchritte, neuesSpiel, oeffentlich, offenErledigen, ROLLEN,
   seherSieht, siegerSetzen, spielerAendern, spielerEntfernen, spielerHinzu, tagBeginnen, verteilen, vergiften, vorschlag, weiter, woelfeWaehlen, zaehlen,
-  gewinnerPruefen, autoWeiter, auswerten, geheimFuer, schrittKennung, type Rolle, type Spiel, type Spieler, type Stimme,
+  gewinnerPruefen, autoWeiter, auswerten, botStimmen, geheimFuer, istBot, schrittKennung, type Rolle, type Spiel, type Spieler, type Stimme,
 } from "@/lib/werwolf";
 import { useWerwolfKanal } from "@/lib/werwolf-kanal";
 import { Buehne } from "@/components/werwolf/buehne";
@@ -72,6 +72,7 @@ export function WerwolfLeitung() {
   const [verlauf, setVerlauf] = useState<Spiel[]>([]);
   const [raum, setRaum] = useState<string | null>(null);
   const [namenText, setNamenText] = useState("");
+  const [bots, setBots] = useState(0);
   const [anzahl, setAnzahl] = useState<Record<Rolle, number> | null>(null);
   const [aufgedeckt, setAufgedeckt] = useState<Spieler | null>(null);
   const [gesehen, setGesehen] = useState<number[]>([]);
@@ -136,14 +137,15 @@ export function WerwolfLeitung() {
   // Stand an Beamer (Kanal) und Handys (Datenbank) geben
   const offeneAbstimmung = spiel ? abstimmung(spiel) : null;
   // Nur Stimmen der gerade offenen Abstimmung zählen (die Datenbank kann kurz hinterherhängen)
-  const zaehlbar = offeneAbstimmung && stimmenFuer === offeneAbstimmung ? stimmen : [];
+  const vonHandys = offeneAbstimmung && stimmenFuer === offeneAbstimmung ? stimmen : [];
+  const zaehlbar = spiel && offeneAbstimmung ? [...vonHandys, ...botStimmen(spiel, vonHandys)] : [];
   useEffect(() => { if (spiel) senden({ typ: "stand", daten: oeffentlich(spiel, zaehlbar, raum ?? undefined) }); }, [spiel, verbunden, anfrage, stimmen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!spiel || !raum || !raumOk) return;
     const t = setTimeout(() => {
       void db.rpc("werwolf_sync", {
         raum, stand: oeffentlich(spiel, [], raum) as unknown as Json, abstimmung: (abstimmung(spiel) ?? null) as unknown as string,
-        spieler: spiel.phase === "aufbau" ? [] : spiel.spieler.filter((p) => p.uid).map((p) => ({ uid: p.uid, id: p.id, name: p.name, rolle: p.rolle, lebt: p.lebt, bm: p.bm, geheim: geheimFuer(spiel, p) })) as unknown as Json,
+        spieler: spiel.phase === "aufbau" ? [] : spiel.spieler.filter((p) => p.uid && !istBot(p)).map((p) => ({ uid: p.uid, id: p.id, name: p.name, rolle: p.rolle, lebt: p.lebt, bm: p.bm, geheim: geheimFuer(spiel, p) })) as unknown as Json,
       }).then(() => senden({ typ: "ping" }));
     }, 150);
     return () => clearTimeout(t);
@@ -180,7 +182,8 @@ export function WerwolfLeitung() {
 
   const manuell = [...new Set(namenText.split("\n").map((n) => n.trim()).filter(Boolean))]
     .filter((n) => !handys.some((h) => h.name.toLowerCase() === n.toLowerCase()));
-  const leute = [...handys.map((h) => ({ name: h.name, uid: h.uid })), ...manuell.map((name) => ({ name }))];
+  const leute = [...handys.map((h) => ({ name: h.name, uid: h.uid })), ...manuell.map((name) => ({ name })),
+    ...Array.from({ length: bots }, (_, i) => ({ name: `Bot ${i + 1}`, uid: `bot-${i + 1}` }))];
   const namen = leute.map((l) => l.name);
   const rollen = anzahl ?? vorschlag(namen.length);
   const sonder = REIHE.filter((r) => r !== "buerger").reduce((a, r) => a + rollen[r], 0);
@@ -268,6 +271,15 @@ export function WerwolfLeitung() {
             <p className="mb-1 text-sm text-muted">Handys treten über „Mitspielen“ mit Raum {raum} bei oder werden per E-Mail eingeladen. Wer ohne Handy spielt, kommt hier dazu:</p>
             <textarea value={namenText} onChange={(e) => { setNamenText(e.target.value); setAnzahl(null); }} rows={8} placeholder={"Ein Name pro Zeile"} aria-label="Mitspieler, ein Name pro Zeile"
               className="w-full border-b-2 border-border bg-foreground/[.04] p-3 text-base outline-none focus:border-primary" />
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <span className="text-sm font-semibold">Bots</span>
+              <div className="flex items-center gap-1">
+                <Button size="sm" variant="outline" aria-label="Einen Bot weniger" disabled={bots === 0} onClick={() => { setBots(bots - 1); setAnzahl(null); }}>−</Button>
+                <span className="w-8 text-center font-semibold tabular-nums">{bots}</span>
+                <Button size="sm" variant="outline" aria-label="Einen Bot mehr" disabled={bots >= 12} onClick={() => { setBots(bots + 1); setAnzahl(null); }}>+</Button>
+              </div>
+              <span className="text-sm text-muted">Bots spielen mit, stimmen zufällig und handeln nachts selbst. Gut zum Ausprobieren mit wenigen Leuten.</span>
+            </div>
           </div>
           <div className="kante bg-card p-5">
             <h2 className="breit mb-3 text-xl">Rollen</h2>

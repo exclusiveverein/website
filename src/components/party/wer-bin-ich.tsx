@@ -136,12 +136,22 @@ function ZettelPhase({ stand, uid, raum, zettel, beamer, onGeschrieben }: { stan
   const [aendern, setAendern] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const fertig = stand.fertig.length, alle = stand.spieler.length;
+  const alleine = alle === 1 && stand.spieler[0].uid === uid && !stand.fertig.length;
   const vorschlag = () => setText(zufall(RATEN[stand.kategorie].woerter.filter((w) => w !== text)));
   return (
     <div className="my-auto grid gap-[2.5cqw] @3xl:grid-cols-[1fr_minmax(0,38%)] @3xl:items-center">
       <div>
         <p className={cn("breit leading-[.95]", beamer ? "text-[clamp(30px,6cqw,130px)]" : "text-[clamp(26px,5cqw,52px)]")}>Zettel schreiben</p>
-        {beamer || !ziel ? (
+        {!beamer && alleine ? (
+          <div className="mt-4 grid max-w-xl gap-3">
+            <p className="text-lg font-semibold">Du spielst alleine. Die Seite zieht einen geheimen Zettel für dich aus „{RATEN[stand.kategorie].name}“.</p>
+            {fehler && <p role="alert" className="font-semibold text-[#ff8a8a]">{fehler}</p>}
+            <Button className="justify-self-start" onClick={async () => {
+              const res = (await db.rpc("wbi_zufall", { raum, fuer: uid!, auswahl: [...RATEN[stand.kategorie].woerter] })).data as { ok: boolean; fehler?: string } | null;
+              if (res?.ok) { setFehler(null); onGeschrieben(); } else setFehler(res?.fehler ?? "Ziehen hat nicht geklappt");
+            }}>Zettel ziehen</Button>
+          </div>
+        ) : beamer || !ziel ? (
           <p className="mt-3 text-[max(15px,1.9cqw)] font-semibold">{!beamer && !ziel ? "Diese Runde läuft schon. Bei der nächsten bist du dabei." : "Jeder schreibt am Handy einen Begriff für die Person nach sich."}</p>
         ) : mein && !aendern ? (
           <div className="mt-4">
@@ -177,7 +187,7 @@ function ZettelPhase({ stand, uid, raum, zettel, beamer, onGeschrieben }: { stan
             const ok = stand.fertig.includes(p.uid);
             return (
               <li key={p.uid} className={cn("kante kante-s flex justify-between gap-3 px-3 py-1.5 text-[max(14px,1.35cqw)]", ok ? "bg-[#0f5a2c]" : "bg-white/10")}>
-                <span className="font-semibold">{schreiber.name} → {p.name}</span><span>{ok ? "fertig" : "schreibt …"}</span>
+                <span className="font-semibold">{alle === 1 ? "Zufall" : schreiber.name} → {p.name}</span><span>{ok ? "fertig" : "schreibt …"}</span>
               </li>
             );
           })}
@@ -304,7 +314,8 @@ function Leitung({ stand, raum, schicke, anzahl }: { stand: WStand; raum: string
           ))}
         </div>
         <p className="text-sm text-muted">Die Reihenfolge wird beim Start gemischt. Jeder schreibt den Zettel für die Person nach sich, eigene Ideen oder ein Vorschlag aus der Liste.</p>
-        <Button disabled={anzahl < 2 || laeuft} onClick={() => void starten()}>{anzahl < 2 ? "Mindestens zwei Leute nötig" : `Spiel starten mit ${anzahl}`}</Button>
+        <Button disabled={anzahl < 1 || laeuft} onClick={() => void starten()}>{anzahl === 1 ? "Alleine ausprobieren" : `Spiel starten mit ${anzahl}`}</Button>
+        {anzahl === 1 && <p className="text-sm text-muted">Alleine zieht die Seite einen geheimen Zettel für dich. Es fehlt dann zwar jemand, der mit Ja oder Nein antwortet, aber den Ablauf und den Beamer kannst du so testen.</p>}
       </div>
     </div>
   );
