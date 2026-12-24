@@ -16,6 +16,7 @@ const SPIELE = {
   werwolf: { name: "Werwolf", text: <>Für den Abend in großer Runde. Mit Spielleitung oder automatisch über die Handys, der Beamer zeigt Tag und Nacht: <Link href="/werwolf" className="font-semibold text-primary underline underline-offset-4">Werwolf spielen</Link>.</> },
   montagsmaler: { name: "Montagsmaler", text: <>Eine Person malt am Handy, alle anderen raten, der Beamer zeigt die Tafel live: <Link href="/montagsmaler" className="font-semibold text-primary underline underline-offset-4">Montagsmaler spielen</Link>.</> },
   werbinich: { name: "Wer bin ich", text: <>Jeder bekommt einen Zettel, den alle sehen außer einem selbst. Läuft am Handy, auch wenn nicht alle am selben Ort sind: <Link href="/wer-bin-ich" className="font-semibold text-primary underline underline-offset-4">Wer bin ich spielen</Link>.</> },
+  stadtlandfluss: { name: "Stadt Land Fluss", text: <>Der Klassiker mit eigenen Kategorien. Das Spiel prüft vor und zählt die Punkte, ihr könnt Antworten ablehnen, Bots spielen auf Wunsch mit: <Link href="/stadt-land-fluss" className="font-semibold text-primary underline underline-offset-4">Stadt Land Fluss spielen</Link>.</> },
   kingscup: { name: "Kings Cup", text: <>Kartenspiel für den Tisch. Ihr braucht ein Kartenspiel mit 52 Karten und einen großen Becher.</> },
   busfahren: { name: "Busfahren", text: <>Kartenspiel in drei Teilen: vier Fragen, die Pyramide und am Ende die Busfahrt für den, der die meisten Karten übrig hat. Wer austeilt, bestimmt den Multiplikator.</> },
 } as const;
@@ -24,7 +25,7 @@ type Spiel = keyof typeof SPIELE;
 /** Oben die Trinkspiele, darunter die Spiele ohne Trinken. */
 const ZEILEN: [string, Spiel[]][] = [
   ["Trinkspiele", ["flunkyball", "beerpong", "ragecage", "kingscup", "busfahren"]],
-  ["Spiele", ["werwolf", "montagsmaler", "werbinich"]],
+  ["Spiele", ["werwolf", "montagsmaler", "werbinich", "stadtlandfluss"]],
 ];
 
 /** Regeln aller Spiele an einer Stelle: oben das Spiel wählen, darunter die Regeln. #regeln-beerpong usw. öffnet direkt das Spiel. */
@@ -72,6 +73,7 @@ export function SpieleRegeln() {
         {spiel === "flunkyball" ? <Flunkyball /> : spiel === "beerpong" ? <Regeln /> : spiel === "werwolf" ? <WerwolfRollen />
           : spiel === "montagsmaler" ? <AblaufUndRegeln {...INHALT.regeln.montagsmaler} />
           : spiel === "werbinich" ? <AblaufUndRegeln {...INHALT.regeln.werbinich} />
+          : spiel === "stadtlandfluss" ? <AblaufUndRegeln {...INHALT.regeln.stadtlandfluss} />
           : spiel === "kingscup" ? <KingsCup /> : spiel === "busfahren" ? <Busfahren /> : <RageCage />}
       </div>
     </div>

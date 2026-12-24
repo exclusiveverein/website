@@ -35,6 +35,7 @@ export type Database = {
       werwolf_einladen: { Args: { raum: string; email: string }; Returns: Json };
       werwolf_meine_raeume: { Args: Record<string, never>; Returns: Json };
       wbi_schreiben: { Args: { raum: string; fuer: string; begriff: string }; Returns: Json };
+      wbi_zufall: { Args: { raum: string; fuer: string; auswahl: string[] }; Returns: Json };
       wbi_laden: { Args: { raum: string }; Returns: Json };
       wbi_erraten: { Args: { raum: string; fuer: string; wert?: boolean }; Returns: Json };
       wbi_zuruecksetzen: { Args: { raum: string }; Returns: Json };

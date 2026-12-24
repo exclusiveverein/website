@@ -52,7 +52,7 @@ export function wAktion(s: WStand, a: WAktion, von: string, jetzt: number, da: s
     case "start": {
       if (!leitung || (s.phase !== "warten" && s.phase !== "ende")) return null;
       const spieler = mischen(s.spieler.filter((p) => da.includes(p.uid)));
-      if (spieler.length < 2) return null;
+      if (!spieler.length) return null;
       return { ...s, phase: "zettel", spieler, dran: null, zuege: 0, erraten: [], fertig: [], bis: null, spiel: s.spiel + 1 };
     }
     case "neu":
@@ -73,7 +73,7 @@ export function wAktion(s: WStand, a: WAktion, von: string, jetzt: number, da: s
       const db = a.erraten.filter((u) => uids.includes(u));
       const erraten = [...s.erraten.filter((u) => db.includes(u)), ...db.filter((u) => !s.erraten.includes(u))];
       if (gleich(erraten, s.erraten)) return null;
-      if (erraten.length >= uids.length - 1) return { ...s, erraten, phase: "ende", dran: null, bis: null };
+      if (uids.length === 1 ? erraten.length === 1 : erraten.length >= uids.length - 1) return { ...s, erraten, phase: "ende", dran: null, bis: null };
       return s.dran && erraten.includes(s.dran) ? weiter(s, jetzt, erraten) : { ...s, erraten };
     }
   }
