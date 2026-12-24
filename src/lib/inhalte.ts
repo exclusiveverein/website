@@ -24,6 +24,10 @@ export const INHALT = {
     beerpong: { ablauf: [] as Paare, regeln: [] as Paare },
     flunkyball: { ablauf: [] as Paare, strafen: [] as Paare },
     ragecage: { ablauf: [] as Paare, regeln: [] as Paare },
+    kingscup: { ablauf: [] as Paare, karten: [] as [string, string, string][], regeln: [] as Paare },
+    busfahren: { ablauf: [] as Paare, regeln: [] as Paare },
+    montagsmaler: { ablauf: [] as Paare, regeln: [] as Paare },
+    werbinich: { ablauf: [] as Paare, regeln: [] as Paare },
   },
 };
 
@@ -51,7 +55,7 @@ export async function inhalteLaden() {
   ueberschreiben(INHALT.orte, d.orte);
   ersetzen(INHALT.termine, (d.termine ?? []).map((t) => ({ ...t, start: datum(t.start), ende: datum(t.ende), ort: INHALT.orte[t.ort] ?? { name: t.ort, link: "" } })));
   ueberschreiben(INHALT.treffen, d.treffen);
-  for (const s of ["beerpong", "flunkyball", "ragecage"] as const) Object.assign(INHALT.regeln[s], d.regeln?.[s] ?? {});
+  for (const s of ["beerpong", "flunkyball", "ragecage", "kingscup", "busfahren", "montagsmaler", "werbinich"] as const) Object.assign(INHALT.regeln[s], d.regeln?.[s] ?? {});
   geladen = true;
   return true;
 }

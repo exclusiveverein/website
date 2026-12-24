@@ -25,7 +25,7 @@ export function WerwolfSeite() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 md:px-8">
       <h1 className="breit text-[clamp(36px,6vw,64px)] leading-none">Werwolf</h1>
-      <p className="mt-3 max-w-prose text-muted">Alle treten mit dem Handy bei, sehen dort ihre Rolle und stimmen ab. Die Spielleitung führt durch Nacht und Tag und kann alles auch ohne Handys eintragen. Der Beamer zeigt allen, was gerade passiert, aber nie die Rollen der Lebenden.</p>
+      <p className="mt-3 max-w-prose text-muted">Alle treten mit dem Handy bei und sehen dort ihre Rolle. Entweder führt eine Spielleitung durch Nacht und Tag, oder das Spiel läuft automatisch und jede Rolle handelt an ihrem eigenen Handy. Der Beamer zeigt allen, was gerade passiert, aber nie die Rollen der Lebenden.</p>
       <div role="tablist" aria-label="Ansicht" className="mb-8 mt-6 flex flex-wrap gap-2">
         {(Object.keys(NAMEN) as Ansicht[]).map((a) => (
           <button key={a} role="tab" type="button" aria-selected={ansicht === a} onClick={() => setAnsicht(a)}
