@@ -301,7 +301,7 @@ export function WerwolfLeitung() {
               <div>
                 <p className="mb-1.5 text-sm font-semibold">Aussehen</p>
                 <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Aussehen">
-                  {([["silvester", "Silvester", "Feuerwerk, Konfetti, Countdown"], ["klassisch", "Klassisch", "Mond und Sonne"]] as const).map(([th, t, x]) => (
+                  {([["silvester", "Silvester", "Winterbild mit Rakete, Countdown"], ["klassisch", "Klassisch", "Mond und Sonne"]] as const).map(([th, t, x]) => (
                     <button key={th} type="button" role="radio" aria-checked={spiel.thema === th} onClick={() => aendern({ ...spiel, thema: th })}
                       className={cn("kante kante-s p-3 text-left", spiel.thema === th ? "bg-foreground text-background" : "bg-foreground/[.06] hover:bg-foreground/[.1]")}>
                       <span className="block font-semibold">{t}</span><span className="block text-xs opacity-85">{x}</span>

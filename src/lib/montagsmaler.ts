@@ -63,7 +63,7 @@ const leer = (s: MStand): MStand => ({ ...s, pruef: null, hinweis: null, erraten
 function naechster(s: MStand, jetzt: number, da: string[]): MStand {
   const gezeichnet = s.zeichner ? [...new Set([...s.gezeichnet, s.zeichner])] : s.gezeichnet;
   const kandidaten = (g: string[]) => s.spieler.filter((p) => da.includes(p.uid) && !g.includes(p.uid));
-  if (s.spieler.filter((p) => da.includes(p.uid)).length < 2) return { ...leer(s), phase: "warten", zeichner: null, bis: null };
+  if (!s.spieler.some((p) => da.includes(p.uid))) return { ...leer(s), phase: "warten", zeichner: null, bis: null };
   let k = kandidaten(gezeichnet), runde = s.runde, g = gezeichnet;
   if (!k.length) {
     if (runde >= s.runden) return { ...leer(s), phase: "ende", zeichner: null, bis: null, gezeichnet };
@@ -90,7 +90,7 @@ export function mAktion(s: MStand, a: MAktion, von: string, name: string, jetzt:
     case "start": {
       if (!leitung || (s.phase !== "warten" && s.phase !== "ende")) return null;
       const dabei = s.spieler.filter((p) => da.includes(p.uid));
-      if (dabei.length < 2) return null;
+      if (!dabei.length) return null;
       const spieler = mischen(dabei).map((p) => ({ ...p, punkte: 0 }));
       return naechster({ ...s, spieler, runde: 1, gezeichnet: [], zeichner: null }, jetzt, da);
     }
