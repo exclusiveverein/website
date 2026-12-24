@@ -21,6 +21,12 @@ const SPIELE = {
 } as const;
 type Spiel = keyof typeof SPIELE;
 
+/** Oben die Trinkspiele, darunter die Spiele ohne Trinken. */
+const ZEILEN: [string, Spiel[]][] = [
+  ["Trinkspiele", ["flunkyball", "beerpong", "ragecage", "kingscup", "busfahren"]],
+  ["Spiele", ["werwolf", "montagsmaler", "werbinich"]],
+];
+
 /** Regeln aller Spiele an einer Stelle: oben das Spiel wählen, darunter die Regeln. #regeln-beerpong usw. öffnet direkt das Spiel. */
 export function SpieleRegeln() {
   const [spiel, setSpiel] = useState<Spiel>("flunkyball");
@@ -32,10 +38,10 @@ export function SpieleRegeln() {
     window.addEventListener("regeln-zeigen", zeigen);
     return () => { clearTimeout(t); window.removeEventListener("hashchange", ausHash); window.removeEventListener("regeln-zeigen", zeigen); };
   }, []);
-  const namen = Object.keys(SPIELE) as Spiel[];
+  const namen = ZEILEN.flatMap(([, l]) => l);
   return (
     <div>
-      <div role="tablist" aria-label="Spiel wählen" className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-x-1 sm:gap-y-2"
+      <div role="tablist" aria-label="Spiel wählen" className="grid gap-4"
         onKeyDown={(e) => {
           const i = namen.indexOf(spiel);
           if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -43,15 +49,22 @@ export function SpieleRegeln() {
             setSpiel(n); document.getElementById(`tab-${n}`)?.focus();
           }
         }}>
-        {namen.map((k, i) => (
-          <span key={k} className="flex items-center sm:gap-1">
-            {i > 0 && <span aria-hidden className="breit hidden px-1 text-[clamp(18px,2.2vw,30px)] text-foreground/25 sm:inline">|</span>}
-            <button id={`tab-${k}`} role="tab" type="button" aria-selected={spiel === k} aria-controls="spiel-regeln" tabIndex={spiel === k ? 0 : -1} onClick={() => setSpiel(k)}
-              className={cn("breit kante kante-s w-full px-1 py-2.5 text-sm leading-tight transition-colors sm:w-auto sm:bg-transparent sm:p-0 sm:whitespace-nowrap sm:text-[clamp(18px,2.2vw,30px)] sm:underline-offset-8 sm:[clip-path:none]",
-                spiel === k ? "max-sm:bg-linear-to-r max-sm:from-[#7a0006] max-sm:to-[#e30009] text-white sm:text-primary sm:underline sm:decoration-4" : "bg-foreground/[.07] text-foreground/60 hover:text-foreground")}>
-              {SPIELE[k].name}
-            </button>
-          </span>
+        {ZEILEN.map(([titel, liste]) => (
+          <div key={titel} role="presentation">
+            <p role="presentation" className="mb-1.5 text-sm font-semibold text-muted">{titel}</p>
+            <div role="presentation" className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-x-1 sm:gap-y-2">
+              {liste.map((k, i) => (
+                <span key={k} role="presentation" className="flex items-center sm:gap-1">
+                  {i > 0 && <span aria-hidden className="breit hidden px-1 text-[clamp(18px,2.2vw,30px)] text-foreground/25 sm:inline">|</span>}
+                  <button id={`tab-${k}`} role="tab" type="button" aria-selected={spiel === k} aria-controls="spiel-regeln" tabIndex={spiel === k ? 0 : -1} onClick={() => setSpiel(k)}
+                    className={cn("breit kante kante-s w-full px-1 py-2.5 text-sm leading-tight transition-colors sm:w-auto sm:bg-transparent sm:p-0 sm:whitespace-nowrap sm:text-[clamp(18px,2.2vw,30px)] sm:underline-offset-8 sm:[clip-path:none]",
+                      spiel === k ? "max-sm:bg-linear-to-r max-sm:from-[#7a0006] max-sm:to-[#e30009] text-white sm:text-primary sm:underline sm:decoration-4" : "bg-foreground/[.07] text-foreground/60 hover:text-foreground")}>
+                    {SPIELE[k].name}
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
       <p className="mb-8 mt-4 max-w-prose text-muted">{SPIELE[spiel].text}</p>
