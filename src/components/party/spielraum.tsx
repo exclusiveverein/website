@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Feuerwerk } from "@/components/werwolf/buehne";
+import { WinterBild } from "@/components/winter-bild";
 import { mitspieler, neuerRaum, useParty, type Anwesend } from "@/lib/party-kanal";
 import { cn } from "@/lib/utils";
 
@@ -57,11 +57,11 @@ export function useSpielraum<S extends Basis, A, X = never>(opt: {
   // Beim Betreten: eigenen gespeicherten Stand als Leitung fortsetzen, sonst nach dem Stand fragen
   useEffect(() => {
     standRef.current = null;
-    const t0 = setTimeout(() => setStand(null), 0);
+    const t0 = setTimeout(() => { if (!standRef.current) setStand(null); }, 0);
     if (!speicher || !uid) return () => clearTimeout(t0);
     let alt: S | null = null;
     try { alt = JSON.parse(localStorage.getItem(speicher) ?? "null") as S | null; } catch { /* egal */ }
-    const t1 = setTimeout(() => { if (alt && alt.host === uid && Date.now() - alt.jetzt < 12 * 3600e3 && rolle === "spieler") setzenRef.current(alt); }, 0);
+    const t1 = setTimeout(() => { if (!standRef.current && alt && alt.host === uid && Date.now() - alt.jetzt < 12 * 3600e3 && rolle === "spieler") setzenRef.current(alt); }, 0);
     return () => { clearTimeout(t0); clearTimeout(t1); };
   }, [speicher, uid, rolle]);
   useEffect(() => {
@@ -80,6 +80,15 @@ export function useSpielraum<S extends Basis, A, X = never>(opt: {
     return () => { clearInterval(i); clearInterval(t); };
   }, [host]);
 
+  // Kommt nach 6 Sekunden kein Stand, leitet niemand den Raum
+  const [ohneLeitung, setOhneLeitung] = useState(false);
+  useEffect(() => {
+    const t0 = setTimeout(() => setOhneLeitung(false), 0);
+    if (stand || !raum) return () => clearTimeout(t0);
+    const t = setTimeout(() => setOhneLeitung(true), 6000);
+    return () => { clearTimeout(t0); clearTimeout(t); };
+  }, [stand, raum]);
+
   const [hostWeg, setHostWeg] = useState(false);
   useEffect(() => {
     if (!stand || host) { const t = setTimeout(() => setHostWeg(false), 0); return () => clearTimeout(t); }
@@ -90,7 +99,7 @@ export function useSpielraum<S extends Basis, A, X = never>(opt: {
   }, [stand, host, anwesend]);
 
   return {
-    stand, host, uid, name, anwesend, verbunden, hostWeg, setzen,
+    stand, host, uid, name, anwesend, verbunden, hostWeg, ohneLeitung, setzen,
     jetzt: () => Date.now() + (host ? 0 : versatz.current),
     schicke: (a: A) => {
       const s = standRef.current;
@@ -170,14 +179,14 @@ export function RaumLeiste({ raum, anwesend, verbunden, hostWeg, onUebernehmen, 
  * Dunkle Bühne für Beamer und Spielansicht (gleiche Regeln wie beim Werwolf: keine weißen Flächen, kräftige Schrift).
  * Am Beamer füllt sie den ganzen Bildschirm.
  */
-export function PartyBuehne({ beamer = false, feuerwerk = false, oben, children, className }: {
-  beamer?: boolean; feuerwerk?: boolean; oben?: React.ReactNode; children: React.ReactNode; className?: string;
+export function PartyBuehne({ beamer = false, winter = false, oben, children, className }: {
+  beamer?: boolean; winter?: boolean; oben?: React.ReactNode; children: React.ReactNode; className?: string;
 }) {
   const flaeche = useRef<HTMLDivElement>(null);
   return (
     <div ref={flaeche} className={cn("@container relative isolate flex flex-col overflow-hidden bg-black text-white", beamer ? "fixed inset-0 z-[70]" : "kante min-h-[420px] w-full", className)}>
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_50%_0%,#3a0004_0%,#000_62%)]" />
-      {feuerwerk && <div aria-hidden className="pointer-events-none absolute inset-0 -z-10"><Feuerwerk an /></div>}
+      {winter && <div aria-hidden className="pointer-events-none absolute inset-0 -z-10"><WinterBild /></div>}
       <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-[max(16px,3cqw)] pt-[max(12px,2cqw)] text-[max(13px,1.2cqw)] font-semibold">
         <span className="min-w-0">{oben}</span>
         <button type="button" className="underline decoration-2 underline-offset-4" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void flaeche.current?.requestFullscreen(); }}>Vollbild</button>

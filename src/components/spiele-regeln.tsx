@@ -17,7 +17,7 @@ const SPIELE = {
   montagsmaler: { name: "Montagsmaler", text: <>Eine Person malt am Handy, alle anderen raten, der Beamer zeigt die Tafel live: <Link href="/montagsmaler" className="font-semibold text-primary underline underline-offset-4">Montagsmaler spielen</Link>.</> },
   werbinich: { name: "Wer bin ich", text: <>Jeder bekommt einen Zettel, den alle sehen außer einem selbst. Läuft am Handy, auch wenn nicht alle am selben Ort sind: <Link href="/wer-bin-ich" className="font-semibold text-primary underline underline-offset-4">Wer bin ich spielen</Link>.</> },
   kingscup: { name: "Kings Cup", text: <>Kartenspiel für den Tisch. Ihr braucht ein Kartenspiel mit 52 Karten und einen großen Becher.</> },
-  busfahren: { name: "Busfahren", text: <>Kartenspiel in drei Teilen: vier Fragen, die Pyramide und am Ende die Busfahrt für den, der die meisten Karten übrig hat.</> },
+  busfahren: { name: "Busfahren", text: <>Kartenspiel in drei Teilen: vier Fragen, die Pyramide und am Ende die Busfahrt für den, der die meisten Karten übrig hat. Wer austeilt, bestimmt den Multiplikator.</> },
 } as const;
 type Spiel = keyof typeof SPIELE;
 

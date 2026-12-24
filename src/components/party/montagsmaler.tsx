@@ -88,11 +88,12 @@ function MSpiel({ raum, beamer, neu, onVerlassen }: { raum: string; beamer: bool
     : <>Raum {raum}{stand && stand.runde > 0 && stand.phase !== "ende" && <> · Runde {stand.runde} von {stand.runden}</>}</>;
 
   const buehne = (
-    <PartyBuehne beamer={beamer} feuerwerk={silvester && (!stand || ["warten", "aufloesung", "ende"].includes(stand.phase))} oben={oben}>
+    <PartyBuehne beamer={beamer} winter={silvester && (!stand || ["warten", "ende"].includes(stand.phase))} oben={oben}>
       {!stand ? (
         <div className="m-auto text-center">
           <p className="breit text-[clamp(28px,6cqw,110px)]">Montagsmaler</p>
-          <p className="mt-3 text-[max(15px,1.8cqw)] font-semibold">{r.verbunden ? "Warte auf die Leitung des Raums …" : "Verbinde …"}</p>
+          <p className="mt-3 text-[max(15px,1.8cqw)] font-semibold">{r.ohneLeitung ? "In diesem Raum ist gerade niemand, der ihn leitet." : r.verbunden ? "Warte auf die Leitung des Raums …" : "Verbinde …"}</p>
+          {r.ohneLeitung && !beamer && <Button className="mt-5" onClick={() => r.eroeffnen({ ...anfang(), thema: rundUmSilvester() ? "silvester" : "klassisch" })}>Raum selbst leiten</Button>}
         </div>
       ) : stand.phase === "warten" ? (
         <Warteraum stand={stand} raum={raum} beamer={beamer} />
@@ -120,7 +121,7 @@ function Warteraum({ stand, raum, beamer }: { stand: MStand; raum: string; beame
   return (
     <div className="my-auto grid gap-[3cqw] @3xl:grid-cols-[1fr_auto] @3xl:items-end">
       <div>
-        <p className="breit text-[clamp(32px,7cqw,150px)] leading-[.92]">{stand.thema === "silvester" ? "Silvester-Montagsmaler" : "Montagsmaler"}</p>
+        <p className="breit text-[clamp(30px,5cqw,120px)] leading-[.92]">Montagsmaler</p>
         <p className="mt-[1.5cqw] max-w-[60ch] text-[max(15px,1.9cqw)] font-semibold leading-snug">
           {beamer ? "Handy raus, Montagsmaler öffnen und mit dem Code beitreten." : "Gleich geht es los. Wer malt, sieht das Wort auf dem Handy. Alle anderen raten."}
         </p>
@@ -300,7 +301,16 @@ function Raten({ stand, uid, schicke, onRichtig }: { stand: MStand; uid: string 
 
 /** Für die Runde ohne Handys: wer laut richtig ruft, bekommt hier seine Punkte. */
 function ErratenVon({ stand, schicke }: { stand: MStand; schicke: (a: MAktion) => void }) {
-  const offen = stand.spieler.filter((p) => p.uid !== stand.zeichner && !stand.erraten.some((e) => e.uid === p.uid));
+  const andere = stand.spieler.filter((p) => p.uid !== stand.zeichner);
+  const offen = andere.filter((p) => !stand.erraten.some((e) => e.uid === p.uid));
+  if (!andere.length) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span>Du spielst alleine. Die Runde endet nach Ablauf der Zeit.</span>
+        <button type="button" onClick={() => schicke({ a: "aufgeben" })} className="ml-auto font-semibold underline underline-offset-4">Runde jetzt beenden</button>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="font-semibold">Laut erraten von</span>
@@ -498,7 +508,8 @@ function Leitung({ stand, schicke, anzahl }: { stand: MStand; schicke: (a: MAkti
             ))}
           </div>
         </fieldset>
-        <Button className="mt-2" disabled={anzahl < 2} onClick={() => schicke({ a: "start" })}>{anzahl < 2 ? "Mindestens zwei Leute nötig" : `Spiel starten mit ${anzahl}`}</Button>
+        <Button className="mt-2" disabled={anzahl < 1} onClick={() => schicke({ a: "start" })}>{anzahl === 1 ? "Alleine ausprobieren" : `Spiel starten mit ${anzahl}`}</Button>
+        {anzahl === 1 && <p className="text-sm text-muted">Du malst jede Runde selbst. Öffne „Beamer öffnen“ in einem zweiten Fenster oder auf einem zweiten Gerät, dann siehst du, wie die Tafel bei den anderen ankommt.</p>}
       </div>
     </div>
   );

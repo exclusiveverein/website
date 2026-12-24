@@ -78,11 +78,12 @@ function WSpiel({ raum, beamer, neu, onVerlassen }: { raum: string; beamer: bool
     : <>Raum {raum}</>;
 
   const buehne = (
-    <PartyBuehne beamer={beamer} feuerwerk={stand?.thema === "silvester" && (!stand || stand.phase === "warten" || stand.phase === "ende")} oben={oben}>
+    <PartyBuehne beamer={beamer} winter={stand?.thema === "silvester" && (stand.phase === "warten" || stand.phase === "zettel" || stand.phase === "ende")} oben={oben}>
       {!stand ? (
         <div className="m-auto text-center">
           <p className="breit text-[clamp(28px,6cqw,110px)]">Wer bin ich?</p>
-          <p className="mt-3 text-[max(15px,1.8cqw)] font-semibold">{r.verbunden ? "Warte auf die Leitung des Raums …" : "Verbinde …"}</p>
+          <p className="mt-3 text-[max(15px,1.8cqw)] font-semibold">{r.ohneLeitung ? "In diesem Raum ist gerade niemand, der ihn leitet." : r.verbunden ? "Warte auf die Leitung des Raums …" : "Verbinde …"}</p>
+          {r.ohneLeitung && !beamer && <Button className="mt-5" onClick={() => r.eroeffnen({ ...anfang(), thema: rundUmSilvester() ? "silvester" : "klassisch" })}>Raum selbst leiten</Button>}
         </div>
       ) : stand.phase === "warten" ? (
         <Warteraum stand={stand} raum={raum} beamer={beamer} />
@@ -109,7 +110,7 @@ function Warteraum({ stand, raum, beamer }: { stand: WStand; raum: string; beame
   return (
     <div className="my-auto grid gap-[3cqw] @3xl:grid-cols-[1fr_auto] @3xl:items-end">
       <div>
-        <p className="breit text-[clamp(32px,7cqw,150px)] leading-[.92]">{stand.thema === "silvester" ? "Silvester: Wer bin ich?" : "Wer bin ich?"}</p>
+        <p className="breit text-[clamp(32px,7cqw,150px)] leading-[.92]">Wer bin ich?</p>
         <p className="mt-[1.5cqw] max-w-[60ch] text-[max(15px,1.9cqw)] font-semibold leading-snug">
           {beamer ? "Handy raus, Wer bin ich öffnen und mit dem Code beitreten." : "Gleich schreibt jeder einen Zettel für die Person nach sich. Danach seht ihr die Begriffe der anderen, nur den eigenen nicht."}
         </p>

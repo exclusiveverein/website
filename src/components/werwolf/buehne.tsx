@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { WinterBild } from "@/components/winter-bild";
 import { cn } from "@/lib/utils";
 import { ANSAGE, ROLLEN, type Oeffentlich, type Rolle } from "@/lib/werwolf";
 
 const REIHE: Rolle[] = ["werwolf", "seher", "hexe", "jaeger", "buerger"];
 const STERNE = Array.from({ length: 46 }, (_, i) => [((i * 37) % 100), ((i * 53) % 62), 1 + (i % 3), (i % 7) * 0.7] as const);
-const KONFETTI = Array.from({ length: 28 }, (_, i) => [((i * 41) % 100), (i % 5) * 1.1, 5 + (i % 4) * 1.5, i % 3] as const);
 
 /** Text, Titel und Hinweise aus dem öffentlichen Stand. */
 export function buehnenText(stand: Oeffentlich | null, verbunden: boolean) {
@@ -26,54 +26,7 @@ export function buehnenText(stand: Oeffentlich | null, verbunden: boolean) {
   return { titel, zeile };
 }
 
-/** Feuerwerk auf einer Leinwand: wenige Raketen, die in Rot und Weiß zerplatzen. Ruht bei reduzierter Bewegung. */
-export function Feuerwerk({ an }: { an: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current;
-    if (!c || !an || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const g = c.getContext("2d")!;
-    type Teil = { x: number; y: number; vx: number; vy: number; leben: number; farbe: string; rakete?: boolean; ziel?: number };
-    let teile: Teil[] = [], naechste = 0, raf = 0;
-    const FARBEN = ["#ffffff", "#e30009", "#ff4d4f", "#ffd9a0"];
-    const groesse = () => { c.width = c.clientWidth * devicePixelRatio; c.height = c.clientHeight * devicePixelRatio; };
-    groesse();
-    const ro = new ResizeObserver(groesse); ro.observe(c);
-    const schritt = (t: number) => {
-      const w = c.width, h = c.height;
-      if (t > naechste) {
-        teile.push({ x: w * (0.15 + Math.random() * 0.7), y: h, vx: (Math.random() - 0.5) * w * 0.0012, vy: -h * (0.012 + Math.random() * 0.004), leben: 1, farbe: "#fff", rakete: true, ziel: h * (0.12 + Math.random() * 0.3) });
-        naechste = t + 900 + Math.random() * 1600;
-      }
-      g.globalCompositeOperation = "destination-out"; g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(0, 0, w, h);
-      g.globalCompositeOperation = "lighter";
-      const neu: Teil[] = [];
-      for (const p of teile) {
-        p.x += p.vx; p.y += p.vy;
-        if (p.rakete) {
-          p.vy *= 0.985;
-          if (p.y <= (p.ziel ?? 0) || p.vy > -1) {
-            const farbe = FARBEN[Math.floor(Math.random() * FARBEN.length)], n = 46, v = h * 0.006;
-            for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, s = v * (0.6 + Math.random() * 0.5); neu.push({ x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, leben: 1, farbe: Math.random() < 0.25 ? "#ffffff" : farbe }); }
-            continue;
-          }
-        } else { p.vy += h * 0.00012; p.vx *= 0.985; p.vy *= 0.985; p.leben -= 0.012; }
-        if (p.leben > 0) {
-          g.globalAlpha = Math.max(0, p.leben); g.fillStyle = p.farbe;
-          g.beginPath(); g.arc(p.x, p.y, (p.rakete ? 2.2 : 2.6) * devicePixelRatio, 0, Math.PI * 2); g.fill();
-          neu.push(p);
-        }
-      }
-      teile = neu; g.globalAlpha = 1;
-      raf = requestAnimationFrame(schritt);
-    };
-    raf = requestAnimationFrame(schritt);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); g.clearRect(0, 0, c.width, c.height); };
-  }, [an]);
-  return <canvas ref={ref} aria-hidden className={cn("pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-1000", an ? "opacity-100" : "opacity-0")} />;
-}
-
-/** Hintergrund: Nacht schwarz, Tag tiefrot; klassisch mit Mond und Sonne, Silvester mit Feuerwerk und Konfetti. Keine hellen Flächen (Beamer). */
+/** Hintergrund: Nacht schwarz, Tag tiefrot; klassisch mit Mond und Sonne, Silvester mit ruhigem Winterbild und Rakete (ohne Bewegung). Keine hellen Flächen (Beamer). */
 function Himmel({ nacht, woelfe, silvester }: { nacht: boolean; woelfe: boolean; silvester: boolean }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -81,19 +34,13 @@ function Himmel({ nacht, woelfe, silvester }: { nacht: boolean; woelfe: boolean;
       <div className={cn("absolute inset-0 transition-opacity duration-[1500ms]", nacht ? "opacity-0" : "opacity-100")} style={{ background: "radial-gradient(120% 100% at 85% 0%, #e30009 0%, #9a0008 45%, #4a0004 100%)" }} />
       <div className={cn("absolute inset-0 transition-opacity duration-1000", nacht ? "opacity-100" : "opacity-0")}>
         {STERNE.map(([x, y, g, d], i) => (
-          <span key={i} className="absolute rounded-full bg-white" style={{ left: `${x}%`, top: `${y}%`, width: g * 2, height: g * 2, animation: `ww-funkeln ${2.5 + (i % 4)}s ${d}s ease-in-out infinite` }} />
+          <span key={i} className="absolute rounded-full bg-white" style={{ left: `${x}%`, top: `${y}%`, width: g * 2, height: g * 2, animation: silvester ? undefined : `ww-funkeln ${2.5 + (i % 4)}s ${d}s ease-in-out infinite` }} />
         ))}
       </div>
       {silvester ? (
         <>
-          <Feuerwerk an={nacht} />
-          <span className={cn("breit absolute -bottom-[4cqw] right-[2cqw] select-none text-[24cqw] leading-none text-white/[.06] transition-opacity duration-1000")}>2027</span>
-          <div className={cn("absolute inset-0 transition-opacity duration-1000", nacht ? "opacity-0" : "opacity-100")}>
-            {KONFETTI.map(([x, d, dauer, art], i) => (
-              <span key={i} className={cn("absolute -top-[3%] block", art === 0 ? "h-[1.6cqw] w-[.7cqw] bg-white" : art === 1 ? "h-[.9cqw] w-[.9cqw] rounded-full bg-white/80" : "h-[1.4cqw] w-[.5cqw] bg-black/60")}
-                style={{ left: `${x}%`, animation: `ww-konfetti ${dauer}s ${d}s linear infinite` }} />
-            ))}
-          </div>
+          <span className="breit absolute -bottom-[4cqw] right-[2cqw] select-none text-[24cqw] leading-none text-white/[.06]">2027</span>
+          <WinterBild />
         </>
       ) : (
         <>
@@ -163,8 +110,7 @@ export function Buehne({ stand, raum, verbunden = true, eingebettet = false, rec
   const silvester = stand?.thema === "silvester";
   const ende = stand?.phase === "ende";
   const nacht = !stand || ["aufbau", "verteilen", "nacht"].includes(stand.phase) || (ende && stand.gewinner === "wolf");
-  const { titel: t0, zeile } = buehnenText(stand, verbunden);
-  const titel = silvester && t0 === "Werwolf" ? "Silvester-Werwolf" : t0;
+  const { titel, zeile } = buehnenText(stand, verbunden);
   const tote = stand && stand.phase !== "nacht" && !ende ? stand.neueTote : [];
   useVorlesen([zeile, tote.length ? tote.map((x) => x.name).join(", ") : ""].filter(Boolean).join(" "), vorlesen);
   const mitternacht = useBisMitternacht(silvester);
@@ -193,7 +139,6 @@ export function Buehne({ stand, raum, verbunden = true, eingebettet = false, rec
       </div>
 
       <div key={schluessel} className="relative max-w-[70cqw] px-[4cqw] pt-[3.5cqw]" style={{ animation: "ww-auf .9s ease-out both" }}>
-        {silvester && offenAm && <p className="mb-[1cqw] text-[max(14px,1.6cqw)] font-semibold tracking-wide text-white/90">Exclusive. Silvester-Spezial</p>}
         <h1 className="breit text-[clamp(30px,7.5cqw,160px)] leading-[.92] [text-shadow:0_.4cqw_2cqw_rgba(0,0,0,.45)]" style={ende ? { animation: "ww-heulen 2.4s ease-in-out infinite" } : undefined}>{titel}</h1>
         <p className="mt-[1.6cqw] text-[clamp(17px,2.6cqw,56px)] font-semibold leading-tight">{zeile}</p>
       </div>
