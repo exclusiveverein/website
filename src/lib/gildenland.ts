@@ -45,6 +45,8 @@ export type GAktion =
   | { a: "handelAntwort"; id: string; ja: boolean } | { a: "handelZurueck"; id: string };
 
 export const START_BONUS = 200, ZELLE_PREIS = 50, ZELLE_FELD = 8;
+/** „Ohne Zeit“ endet trotzdem nach drei Stunden: reine Bot-Partien können sonst ewig laufen, wenn keiner eine Farbe komplett bekommt. */
+export const OHNE_ZEIT_MAX = 180;
 export const WAEHRUNG = "Gulden";
 export const istBot = (uid: string) => uid.startsWith("bot-");
 export const FARBEN = ["#e30009", "#ffffff", "#ffd23f", "#4da3ff", "#3ddc84", "#ff8ad8", "#ff9f43", "#b18cff"] as const;
@@ -184,7 +186,11 @@ function pleite(s: GStand, i: number, an: string | null): GStand {
   for (const f of felder) { if (an) besitz[f] = { von: an, stufe: 0 }; else delete besitz[f]; }
   n = { ...n, besitz };
   if (an) { const j = idx(n, an); n = mitSpieler(n, j, (q) => ({ ...q, geld: q.geld + p.geld + erloes, freikarten: q.freikarten + p.freikarten })); }
+  else if (p.freikarten) n = { ...n, stapel: [...n.stapel, ...Array<number>(p.freikarten).fill(FREIKARTE)] };
   n = mitSpieler(n, i, (q) => ({ ...q, geld: 0, pleite: true, freikarten: 0, zelle: 0 }));
+  // Wer pleite ist, kann weder eine Versteigerung gewinnen noch Geld bekommen
+  if (n.auktion?.hoechst?.uid === p.uid) n = { ...n, auktion: { ...n.auktion, hoechst: null } };
+  if (n.schuld?.an === p.uid) n = { ...n, schuld: { ...n.schuld, an: null } };
   n = { ...n, handel: n.handel.filter((h) => h.von !== p.uid && h.an !== p.uid) };
   n = notiz(n, `${p.name} ist pleite${an ? `, alles geht an ${n.spieler[idx(n, an)].name}` : ""}.`);
   if (n.spieler.filter((q) => !q.pleite).length <= 1) return beenden(n);
@@ -311,17 +317,24 @@ export function kannAbreissen(s: GStand, uid: string, feld: number): boolean {
 }
 export const kannVerkaufen = (s: GStand, uid: string, feld: number) => s.besitz[feld]?.von === uid && !bebautImUmfeld(s, feld);
 
+/** Aktionen kommen über den Kanal von anderen Geräten: nur echte Zahlen und gültige Feldnummern annehmen. */
+const zahl = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+const feldNr = (s: GStand, x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) < s.felder.length;
+const feldListe = (s: GStand, x: unknown): x is number[] => Array.isArray(x) && x.length <= s.felder.length && x.every((f) => feldNr(s, f)) && new Set(x).size === x.length;
+
 export function gAktion(s: GStand, a: GAktion, von: string, jetzt: number, da: string[], z: () => number = Math.random): GStand | null {
+  if (!a || typeof a !== "object" || typeof von !== "string") return null;
   const leitung = von === s.host, i = idx(s, von), ich = s.spieler[i], dran = s.phase === "spiel" && i === s.dran && !!ich && !ich.pleite;
   const n0 = { ...s, jetzt };
   switch (a.a) {
     case "einstellen":
       if (!leitung || s.phase !== "warten") return null;
       return {
-        ...s, minuten: a.minuten ?? s.minuten, thema: a.thema ?? s.thema,
-        bots: a.bots === undefined ? s.bots : Math.min(5, Math.max(0, a.bots)),
-        botStufe: a.botStufe ?? s.botStufe ?? "mittel",
-        startgeld: a.startgeld ? Math.min(3000, Math.max(500, a.startgeld)) : s.startgeld,
+        ...s, minuten: zahl(a.minuten) ? Math.min(240, Math.max(0, Math.round(a.minuten))) : s.minuten,
+        thema: a.thema === "silvester" || a.thema === "klassisch" ? a.thema : s.thema,
+        bots: zahl(a.bots) ? Math.min(5, Math.max(0, Math.round(a.bots))) : s.bots,
+        botStufe: a.botStufe === "leicht" || a.botStufe === "mittel" || a.botStufe === "schwer" ? a.botStufe : s.botStufe ?? "mittel",
+        startgeld: zahl(a.startgeld) && a.startgeld ? Math.min(3000, Math.max(500, Math.round(a.startgeld))) : s.startgeld,
       };
     case "start": {
       if (!leitung || (s.phase !== "warten" && s.phase !== "ende")) return null;
@@ -332,7 +345,7 @@ export function gAktion(s: GStand, a: GAktion, von: string, jetzt: number, da: s
       const spieler = alle.map((p, k): GSpieler => ({ ...p, farbe: k, geld: s.startgeld, pos: 0, zelle: 0, freikarten: 0, pleite: false, aussetzen: false }));
       const st: GStand = {
         ...s, phase: "spiel", spieler, besitz: {}, dran: 0, schritt: "wuerfeln", wurf: null, paschs: 0, nochmal: false, auktion: null, schuld: null, handel: [], karte: null,
-        log: [], stapel: mischen(KARTEN.map((_, k) => k), z), ende: s.minuten ? jetzt + s.minuten * 60000 : null, runde: 1, botBis: jetzt + 1500, zugSeit: jetzt,
+        log: [], stapel: mischen(KARTEN.map((_, k) => k), z), ende: jetzt + (s.minuten || OHNE_ZEIT_MAX) * 60000, runde: 1, botBis: jetzt + 1500, zugSeit: jetzt,
       };
       return notiz(st, `Los geht's. ${spieler[0].name} fängt an.`);
     }
@@ -362,24 +375,24 @@ export function gAktion(s: GStand, a: GAktion, von: string, jetzt: number, da: s
       return notiz({ ...n0, schritt: "auktion", auktion: { feld: ich.pos, hoechst: null, bis: jetzt + 15000 } }, `${s.felder[ich.pos].name} wird versteigert.`);
     case "bieten": {
       const au = s.auktion;
-      if (s.schritt !== "auktion" || !au || !ich || ich.pleite) return null;
+      if (s.schritt !== "auktion" || !au || !ich || ich.pleite || !zahl(a.betrag)) return null;
       const min = (au.hoechst?.betrag ?? 0) + (au.hoechst ? 10 : 10);
       if (a.betrag < min || a.betrag > ich.geld || au.hoechst?.uid === von) return null;
       return notiz({ ...n0, auktion: { ...au, hoechst: { uid: von, betrag: Math.round(a.betrag) }, bis: Math.max(au.bis, jetzt + 6000) } }, `${ich.name} bietet ${Math.round(a.betrag)}.`);
     }
     case "bauen": {
-      if (!ich || s.phase !== "spiel" || !kannBauen(s, von, a.feld)) return null;
+      if (!ich || s.phase !== "spiel" || !feldNr(s, a.feld) || !kannBauen(s, von, a.feld)) return null;
       if (!(dran && (s.schritt === "wuerfeln" || s.schritt === "fertig"))) return null;
       const f = s.felder[a.feld], st = s.besitz[a.feld].stufe + 1;
       return notiz({ ...geldAn(n0, i, -f.haus!), besitz: { ...s.besitz, [a.feld]: { von, stufe: st } } }, `${ich.name} baut ${st === 5 ? "eine Hütte" : "ein Zelt"} auf ${f.name}.`);
     }
     case "abreissen": {
-      if (!ich || s.phase !== "spiel" || !kannAbreissen(s, von, a.feld)) return null;
+      if (!ich || s.phase !== "spiel" || !feldNr(s, a.feld) || !kannAbreissen(s, von, a.feld)) return null;
       const f = s.felder[a.feld], st = s.besitz[a.feld].stufe;
       return notiz({ ...geldAn(n0, i, Math.floor(f.haus! / 2)), besitz: { ...s.besitz, [a.feld]: { von, stufe: st - 1 } } }, `${ich.name} baut auf ${f.name} ab.`);
     }
     case "verkaufen": {
-      if (!ich || s.phase !== "spiel" || !kannVerkaufen(s, von, a.feld)) return null;
+      if (!ich || s.phase !== "spiel" || !feldNr(s, a.feld) || !kannVerkaufen(s, von, a.feld)) return null;
       const f = s.felder[a.feld], besitz = { ...s.besitz };
       delete besitz[a.feld];
       const handel = s.handel.filter((h) => !h.gibFelder.includes(a.feld) && !h.nimmFelder.includes(a.feld));
@@ -399,7 +412,8 @@ export function gAktion(s: GStand, a: GAktion, von: string, jetzt: number, da: s
       if (!dran || s.schritt !== "fertig") return null;
       return naechster(n0, jetzt);
     case "handel": {
-      if (!ich || ich.pleite || s.phase !== "spiel" || a.an === von) return null;
+      if (!ich || ich.pleite || s.phase !== "spiel" || typeof a.an !== "string" || a.an === von) return null;
+      if (!feldListe(s, a.gibFelder) || !feldListe(s, a.nimmFelder) || !zahl(a.gibGeld) || !zahl(a.nimmGeld)) return null;
       const b = idx(s, a.an);
       if (b < 0 || s.spieler[b].pleite) return null;
       if (!kannGeben(s, von, a.gibFelder) || !kannGeben(s, a.an, a.nimmFelder)) return null;
@@ -411,7 +425,7 @@ export function gAktion(s: GStand, a: GAktion, von: string, jetzt: number, da: s
     }
     case "handelAntwort": {
       const h = s.handel.find((x) => x.id === a.id);
-      if (!h || h.an !== von) return null;
+      if (!h || h.an !== von || typeof a.ja !== "boolean") return null;
       const rest = { ...n0, handel: s.handel.filter((x) => x.id !== a.id) };
       if (!a.ja) return notiz(rest, `${ich.name} lehnt den Handel ab.`);
       return handelAusfuehren(rest, h) ?? notiz(rest, "Der Handel geht nicht mehr auf.");
@@ -437,7 +451,7 @@ function feldWert(s: GStand, uid: string, feld: number, ohne: number[] = []): nu
 export function botZug(s: GStand, uid: string, z: () => number = Math.random): GAktion | null {
   const i = idx(s, uid), p = s.spieler[i];
   // Stärke: leicht lässt Felder liegen, baut höchstens zwei Zelte und nimmt fast jeden Handel an;
-  // schwer kauft und baut mutig, rechnet die Reserve nach den Mieten auf dem Brett und kauft fehlende Felder einer Farbe gezielt zu
+  // mittel tauscht ab und zu Felder, die beiden eine Farbe komplett machen; schwer kauft und baut mutig, rechnet die Reserve nach den Mieten und kauft fehlende Felder gezielt zu
   const st = s.botStufe ?? "mittel";
   // Reserve richtet sich nach der höchsten Miete, die auf dem Brett droht (schwere Bots rechnen genauer und behalten so viel wie nötig)
   const gefahr = Math.max(0, ...Object.keys(s.besitz).map(Number).filter((f) => s.besitz[f].von !== uid).map((f) => miete(s, f, 8)));
@@ -460,7 +474,9 @@ export function botZug(s: GStand, uid: string, z: () => number = Math.random): G
   const h = s.handel.find((x) => x.an === uid);
   if (h) {
     const bekomme = h.gibFelder.reduce((a, f) => a + feldWert(s, uid, f), 0) + h.gibGeld;
-    const gebe = h.nimmFelder.reduce((a, f) => a + feldWert(s, uid, f) + (feldWertFuer(s, h.von, f, h.gibFelder) > s.felder[f].preis! * 2 ? s.felder[f].preis! : 0), 0) + h.nimmGeld;
+    // Macht der Handel der anderen Person eine Farbe komplett, kostet das einen Aufschlag, außer ich bekomme selbst eine komplette Farbe
+    const ichKomplett = h.gibFelder.some((f) => feldWertFuer(s, uid, f, h.gibFelder) > s.felder[f].preis! * 2);
+    const gebe = h.nimmFelder.reduce((a, f) => a + feldWert(s, uid, f) + (!ichKomplett && feldWertFuer(s, h.von, f, h.gibFelder) > s.felder[f].preis! * 2 ? s.felder[f].preis! : 0), 0) + h.nimmGeld;
     return { a: "handelAntwort", id: h.id, ja: bekomme >= gebe * HANDEL && p.geld >= h.nimmGeld };
   }
   if (s.schritt === "auktion" && s.auktion && s.auktion.hoechst?.uid !== uid) {
@@ -489,7 +505,7 @@ export function botZug(s: GStand, uid: string, z: () => number = Math.random): G
       const bau = besitzVon(s, uid).filter((f) => kannBauen(s, uid, f) && p.geld - s.felder[f].haus! >= BAU_RESERVE && (st !== "leicht" || s.besitz[f].stufe < 2)).sort((a, b) => s.besitz[a].stufe - s.besitz[b].stufe || s.felder[b].preis! - s.felder[a].preis!)[0];
       if (bau !== undefined) return { a: "bauen", feld: bau };
       if (s.schritt === "fertig") return { a: "zugEnde" };
-      const angebot = st === "schwer" && (s.runde + i) % 4 === 0 ? zukauf(s, uid) : null;
+      const angebot = st !== "leicht" && (s.runde + i) % (st === "schwer" ? 4 : 6) === 0 ? zukauf(s, uid, st) : null;
       if (angebot) return angebot;
       if (p.zelle > 0 && p.freikarten > 0) return { a: "zelleKarte" };
       if (p.zelle > 0 && p.geld > jeStufe(st, 99999, 400, 300)) return { a: "zelleZahlen" };
@@ -498,23 +514,35 @@ export function botZug(s: GStand, uid: string, z: () => number = Math.random): G
   }
   return null;
 }
-/** Schwere Bots: fehlt genau ein Feld zu einer Farbe und gehört es jemand anderem (unbebaut), Geld dafür anbieten. Höchstens ein offenes Angebot. */
-function zukauf(s: GStand, uid: string): GAktion | null {
+/** Bots ab mittel: fehlt genau ein Feld zu einer Farbe und gehört es jemand anderem (unbebaut), erst einen Tausch versuchen,
+ *  der beiden eine Farbe komplett macht, sonst Geld anbieten (schwer mehr als mittel). Höchstens ein offenes Angebot. */
+function zukauf(s: GStand, uid: string, st: Stufe): GAktion | null {
   const p = s.spieler[idx(s, uid)];
   // höchstens ein Angebot je Zug; ein altes, auf das niemand geantwortet hat, zurückziehen und neu rechnen
   if (s.botAngebot?.[uid] === s.runde) return null;
   const alt = s.handel.find((h) => h.von === uid);
   if (alt) return { a: "handelZurueck", id: alt.id };
-  for (const g of [...new Set(s.felder.filter((f) => f.art === "ort").map((f) => f.gruppe!))]) {
-    const felder = gruppeFelder(s, g), fremd = felder.filter((f) => s.besitz[f]?.von !== uid);
-    if (fremd.length !== 1) continue;
-    const feld = fremd[0], b = s.besitz[feld];
-    if (!b || b.stufe > 0) continue;
-    const besitzer = s.spieler[idx(s, b.von)];
-    if (!besitzer || besitzer.pleite || felder.some((f) => s.besitz[f]?.stufe)) continue;
-    const betrag = Math.round(Math.min(p.geld - 150, s.felder[feld].preis! * 2.2) / 10) * 10;
-    if (betrag < s.felder[feld].preis! * 1.3) continue;
-    return { a: "handel", an: b.von, gibFelder: [], gibGeld: betrag, nimmFelder: [feld], nimmGeld: 0 };
+  const gruppen = [...new Set(s.felder.filter((f) => f.art === "ort").map((f) => f.gruppe!))];
+  /** Das eine fehlende Feld einer Farbe für `wer`, wenn die Farbe unbebaut ist und es jemand anderem gehört. */
+  const fehlt = (wer: string, g: number) => {
+    const felder = gruppeFelder(s, g), fremd = felder.filter((f) => s.besitz[f]?.von !== wer);
+    if (fremd.length !== 1 || felder.some((f) => s.besitz[f]?.stufe)) return null;
+    const b = s.besitz[fremd[0]];
+    return b && b.von !== wer && !s.spieler[idx(s, b.von)]?.pleite ? { feld: fremd[0], von: b.von } : null;
+  };
+  const ziele = gruppen.map((g) => fehlt(uid, g)).filter((x) => x !== null);
+  for (const z of ziele) {
+    // Tausch: ein Feld von mir, das der anderen Person ihre Farbe komplett macht
+    const gegen = gruppen.map((g) => fehlt(z.von, g)).find((x) => x && x.von === uid);
+    if (gegen) {
+      const aus = Math.max(0, Math.round((s.felder[z.feld].preis! * 1.2 - s.felder[gegen.feld].preis!) / 10) * 10);
+      if (aus <= p.geld - 100) return { a: "handel", an: z.von, gibFelder: [gegen.feld], gibGeld: aus, nimmFelder: [z.feld], nimmGeld: 0 };
+    }
+  }
+  for (const z of ziele) {
+    const preis = s.felder[z.feld].preis!;
+    const betrag = Math.round(Math.min(p.geld - 150, preis * jeStufe(st, 0, 1.8, 2.2)) / 10) * 10;
+    if (betrag >= preis * 1.3) return { a: "handel", an: z.von, gibFelder: [], gibGeld: betrag, nimmFelder: [z.feld], nimmGeld: 0 };
   }
   return null;
 }
@@ -546,7 +574,11 @@ export function gTakt(s: GStand, jetzt: number, anwesend: Anwesend[], tempo = BO
   if (s.schritt === "auktion" && s.auktion && jetzt > s.auktion.bis) {
     const au = s.auktion, f = s.felder[au.feld];
     let n: GStand = { ...s, auktion: null, jetzt };
-    if (au.hoechst) {
+    const sieger = au.hoechst ? n.spieler[idx(n, au.hoechst.uid)] : undefined;
+    if (au.hoechst && (!sieger || sieger.pleite || sieger.geld < au.hoechst.betrag)) {
+      // Geld seit dem Gebot ausgegeben (Miete, Handel): das Gebot gilt nicht, der Ort bleibt frei
+      n = notiz(n, `${sieger?.name ?? "Jemand"} kann ${au.hoechst.betrag} nicht mehr bezahlen, ${f.name} bleibt frei.`);
+    } else if (au.hoechst) {
       const j = idx(n, au.hoechst.uid);
       n = notiz({ ...geldAn(n, j, -au.hoechst.betrag), besitz: { ...n.besitz, [au.feld]: { von: au.hoechst.uid, stufe: 0 } } }, `${n.spieler[j].name} ersteigert ${f.name} für ${au.hoechst.betrag}.`);
     } else n = notiz(n, `Niemand bietet für ${f.name}.`);
@@ -555,7 +587,10 @@ export function gTakt(s: GStand, jetzt: number, anwesend: Anwesend[], tempo = BO
   if (jetzt < s.botBis) return null;
   // Wer handelt für Bots und Abwesende?
   const vertreten = (uid: string) => istBot(uid) || (!da.includes(uid) && da.length > 0);
-  const kandidaten = s.spieler.filter((p) => !p.pleite && vertreten(p.uid));
+  const alle = s.spieler.filter((p) => !p.pleite && vertreten(p.uid));
+  // Reihenfolge jedes Mal zufällig drehen, sonst bieten in Versteigerungen immer die vorderen Plätze zuerst und gewinnen
+  const ab = alle.length ? Math.floor(z() * alle.length) : 0;
+  const kandidaten = [...alle.slice(ab), ...alle.slice(0, ab)];
   for (const p of kandidaten) {
     const istDran = s.spieler[s.dran].uid === p.uid;
     if (!istBot(p.uid) && istDran && jetzt - s.zugSeit < ABWESEND_MS) continue;
