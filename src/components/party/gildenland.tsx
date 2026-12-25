@@ -504,7 +504,7 @@ function Leitung({ stand, schicke, anzahl }: { stand: GStand; schicke: (a: GAkti
           <label className="grid gap-1 text-sm font-semibold">Spielzeit
             <select value={stand.minuten} onChange={(e) => schicke({ a: "einstellen", minuten: Number(e.target.value) })} className="h-10 border-b-2 border-border bg-foreground/[.04] px-2">
               {[30, 45, 60, 90, 120].map((n) => <option key={n} value={n}>{n} Minuten</option>)}
-              <option value={0}>ohne Zeit, bis einer übrig ist</option>
+              <option value={0}>bis einer übrig ist, höchstens 3 Stunden</option>
             </select>
           </label>
           <label className="grid gap-1 text-sm font-semibold">Startgeld
