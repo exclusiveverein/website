@@ -1,4 +1,4 @@
-import { FARBE, kante, text, type Automat, type Eingabe, type Zufall } from "./typen";
+import { FARBE, jeStufe, kante, text, type Automat, type Eingabe, type Stufe, type Zufall } from "./typen";
 
 /**
  * Kellerlabyrinth: rundenbasiertes Erkunden in fünf Kellergeschossen. Jede Bewegung ist ein Zug, danach ziehen die Viecher.
@@ -26,7 +26,10 @@ export class Keller implements Automat {
   meldungen: string[] = [];
   private halten = 0;
   /** koeder: das goldene Fass rollt immer wieder davon, der Fassgeist ist nicht zu besiegen (für die öffentliche Fehlerseite). */
-  constructor(private z: Zufall = Math.random, readonly koeder = false) { this.geschoss(); }
+  constructor(private z: Zufall = Math.random, readonly stufeWahl: Stufe = "mittel", readonly koeder = false) {
+    this.maxLp = this.lp = jeStufe(stufeWahl, 22, 16, 12);
+    this.geschoss();
+  }
 
   private zw(a: number, b: number) { return a + Math.floor(this.z() * (b - a + 1)); }
   melden(t: string) { this.meldungen = [...this.meldungen, t].slice(-3); }
@@ -56,9 +59,9 @@ export class Keller implements Automat {
     if (this.tiefe < TIEFE) this.karte[ly][lx] = 2;
     else { this.dinge.push({ x: lx, y: ly, art: "fass", wert: 2000 }); this.viecher.push({ x: Math.max(letzter.x, lx - 1), y: ly, art: 3, lp: this.koeder ? 9999 : ARTEN[3].lp }); }
     const frei = () => { for (let v = 0; v < 500; v++) { const r = raeume[this.zw(1, raeume.length - 1)], xx = this.zw(r.x, r.x + r.b - 1), yy = this.zw(r.y, r.y + r.h - 1); if (this.karte[yy][xx] === 1 && !this.belegt(xx, yy) && !this.dinge.some((d) => d.x === xx && d.y === yy)) return [xx, yy]; } return null; };
-    for (let i = 0; i < 2 + this.tiefe * 2; i++) { const p = frei(); if (p) { const art = Math.min(2, Math.floor(this.z() * (1 + this.tiefe * 0.6))); this.viecher.push({ x: p[0], y: p[1], art, lp: ARTEN[art].lp }); } }
+    for (let i = 0; i < Math.round((2 + this.tiefe * 2) * jeStufe(this.stufeWahl, 0.7, 1, 1.3)); i++) { const p = frei(); if (p) { const art = Math.min(2, Math.floor(this.z() * (1 + this.tiefe * 0.6))); this.viecher.push({ x: p[0], y: p[1], art, lp: ARTEN[art].lp }); } }
     for (let i = 0; i < this.zw(3, 5); i++) { const p = frei(); if (p) this.dinge.push({ x: p[0], y: p[1], art: "gold", wert: this.zw(5, 15) * this.tiefe }); }
-    for (let i = 0; i < 2; i++) { const p = frei(); if (p) this.dinge.push({ x: p[0], y: p[1], art: "brezel", wert: 6 }); }
+    for (let i = 0; i < jeStufe(this.stufeWahl, 3, 2, 1); i++) { const p = frei(); if (p) this.dinge.push({ x: p[0], y: p[1], art: "brezel", wert: 6 }); }
     if (this.z() < 0.6) { const p = frei(); if (p) this.dinge.push({ x: p[0], y: p[1], art: "krug", wert: 3 }); }
     this.gesehen = Array.from({ length: H }, () => Array(W).fill(false));
     this.sehen();
@@ -92,7 +95,7 @@ export class Keller implements Automat {
       if (v.lp <= 0) {
         this.viecher = this.viecher.filter((q) => q !== v); this.erlegt++; this.punkte += 10 * (v.art + 1); this.ep += a.ep;
         this.melden(`${a.name} erledigt.`);
-        while (this.ep >= this.stufe * 10) { this.ep -= this.stufe * 10; this.stufe++; this.maxLp += 4; this.angriff++; this.lp = this.maxLp; this.melden(`Stufe ${this.stufe}: mehr Kraft und Lebenspunkte.`); }
+        while (this.ep >= this.stufe * 10) { this.ep -= this.stufe * 10; this.stufe++; this.maxLp += 4; this.angriff++; this.lp = this.maxLp; this.melden(`Level ${this.stufe}: mehr Kraft und Lebenspunkte.`); }
       } else this.melden(`Du triffst die ${a.name} (${s}).`);
     } else if ((dx || dy) && this.frei(nx, ny)) {
       this.x = nx; this.y = ny;
@@ -172,7 +175,7 @@ export class Keller implements Automat {
     text(g, "@", this.x * Z + Z / 2, this.y * Z + Z / 2 + 1, 12, FARBE.weiss, "center", 900);
     const ly = H * Z;
     g.fillStyle = "#141414"; g.fillRect(0, ly, this.breite, LEISTE);
-    text(g, `Geschoss ${this.tiefe}/${TIEFE}  LP ${this.lp}/${this.maxLp}  Stufe ${this.stufe}  Gulden ${this.gold}`, 8, ly + 11, 12);
+    text(g, `Geschoss ${this.tiefe}/${TIEFE}  LP ${this.lp}/${this.maxLp}  Level ${this.stufe}  Gulden ${this.gold}`, 8, ly + 11, 12);
     text(g, this.meldungen[this.meldungen.length - 1] ?? "", 8, ly + 31, 12, FARBE.hellgrau, "left", 600);
     g.fillStyle = this.lp / this.maxLp < 0.3 ? FARBE.rot : FARBE.gruen; g.fillRect(this.breite - 108, ly + 6, (100 * this.lp) / this.maxLp, 8);
     g.strokeStyle = FARBE.weiss; g.lineWidth = 1; g.strokeRect(this.breite - 108.5, ly + 5.5, 101, 9);

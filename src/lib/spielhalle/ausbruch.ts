@@ -1,7 +1,7 @@
-import { FARBE, kante, klemm, text, type Automat, type Eingabe, type Zufall } from "./typen";
+import { FARBE, jeStufe, kante, klemm, text, type Automat, type Eingabe, type Stufe, type Zufall } from "./typen";
 
 /** Kronkorken-Ausbruch: mit dem Brett den Kronkorken gegen die Kistenwand spielen, bis alle Kisten weg sind. */
-const B = 400, H = 480, KB = 46, KH = 18, OBEN = 56, R = 7, BRETT = 70;
+const B = 400, H = 480, KB = 46, KH = 18, OBEN = 56, R = 7;
 const REIHEN = [FARBE.rot, "#ff4d2e", FARBE.bier, "#ffd23f", "#d9d9d9", FARBE.dunkelrot];
 const MUSTER: string[][] = [
   ["########", "########", "########", "########", "########", "########"],
@@ -19,7 +19,11 @@ export class Ausbruch implements Automat {
   ball = { x: B / 2, y: H - 60, vx: 0, vy: 0 };
   klebt = true;
   kisten: { x: number; y: number; reihe: number; harte: number }[] = [];
-  constructor(private z: Zufall = Math.random) { this.aufbauen(); }
+  readonly brettBreite: number; private tempo: number;
+  constructor(private z: Zufall = Math.random, readonly stufeWahl: Stufe = "mittel") {
+    [this.brettBreite, this.tempo, this.leben] = jeStufe(stufeWahl, [92, 250, 5], [70, 300, 3], [54, 350, 3]);
+    this.aufbauen();
+  }
 
   private aufbauen() {
     const m = MUSTER[(this.stufe - 1) % MUSTER.length];
@@ -27,18 +31,18 @@ export class Ausbruch implements Automat {
     m.forEach((zeile, r) => [...zeile].forEach((c, k) => { if (c === "#") this.kisten.push({ x: 8 + k * (KB + 2), y: OBEN + r * (KH + 4), reihe: r, harte: this.stufe > 2 && r === 0 ? 2 : 1 }); }));
     this.klebt = true;
   }
-  status() { return `${this.leben} Leben, Stufe ${this.stufe}`; }
+  status() { return `${this.leben} Leben, Level ${this.stufe}`; }
 
   schritt(dt: number, e: Eingabe) {
     if (this.vorbei) return;
     if (e.zeiger) this.brett += klemm(e.zeiger.x - this.brett, -700 * dt, 700 * dt);
     else this.brett += ((e.rechts ? 1 : 0) - (e.links ? 1 : 0)) * 420 * dt;
-    this.brett = klemm(this.brett, BRETT / 2, B - BRETT / 2);
+    this.brett = klemm(this.brett, this.brettBreite / 2, B - this.brettBreite / 2);
     const b = this.ball;
     if (this.klebt) {
       b.x = this.brett; b.y = H - 40 - R;
       if (e.neu.aktion || e.neu.hoch) {
-        const v = 300 + (this.stufe - 1) * 30, w = (this.z() - 0.5) * 0.8;
+        const v = this.tempo + (this.stufe - 1) * 30, w = (this.z() - 0.5) * 0.8;
         b.vx = Math.sin(w) * v; b.vy = -Math.cos(w) * v; this.klebt = false;
       }
       return;
@@ -55,8 +59,8 @@ export class Ausbruch implements Automat {
     if (b.x > B - R) { b.x = B - R; b.vx = -Math.abs(b.vx); }
     if (b.y < OBEN - 24 + R) { b.y = OBEN - 24 + R; b.vy = Math.abs(b.vy); }
     const by = H - 40;
-    if (b.vy > 0 && b.y + R >= by && b.y + R <= by + 12 && Math.abs(b.x - this.brett) <= BRETT / 2 + R) {
-      const versatz = (b.x - this.brett) / (BRETT / 2), v = Math.min(620, Math.hypot(b.vx, b.vy) * 1.01);
+    if (b.vy > 0 && b.y + R >= by && b.y + R <= by + 12 && Math.abs(b.x - this.brett) <= this.brettBreite / 2 + R) {
+      const versatz = (b.x - this.brett) / (this.brettBreite / 2), v = Math.min(620, Math.hypot(b.vx, b.vy) * 1.01);
       b.vx = Math.sin(versatz * 1.05) * v; b.vy = -Math.cos(versatz * 1.05) * v; b.y = by - R;
     }
     if (b.y > H + R) {
@@ -80,14 +84,14 @@ export class Ausbruch implements Automat {
     g.fillStyle = FARBE.grund; g.fillRect(0, 0, B, H);
     g.fillStyle = "#141414"; g.fillRect(0, 0, B, OBEN - 24);
     text(g, `Punkte ${this.punkte}`, 10, 16, 13);
-    text(g, `${"♥".repeat(Math.max(0, this.leben))}  Stufe ${this.stufe}`, B - 10, 16, 13, FARBE.weiss, "right");
+    text(g, `${"♥".repeat(Math.max(0, this.leben))}  Level ${this.stufe}`, B - 10, 16, 13, FARBE.weiss, "right");
     for (const k of this.kisten) {
       g.fillStyle = REIHEN[k.reihe]; kante(g, k.x, k.y, KB, KH, 5); g.fill();
       g.strokeStyle = "rgba(0,0,0,.4)"; g.lineWidth = 2;
       g.beginPath(); g.moveTo(k.x + KB / 3, k.y + 3); g.lineTo(k.x + KB / 3, k.y + KH - 3); g.moveTo(k.x + (2 * KB) / 3, k.y + 3); g.lineTo(k.x + (2 * KB) / 3, k.y + KH - 3); g.stroke();
       if (k.harte > 1) { g.strokeStyle = FARBE.weiss; g.strokeRect(k.x + 2, k.y + 2, KB - 4, KH - 4); }
     }
-    g.fillStyle = FARBE.weiss; kante(g, this.brett - BRETT / 2, H - 40, BRETT, 10, 4); g.fill();
+    g.fillStyle = FARBE.weiss; kante(g, this.brett - this.brettBreite / 2, H - 40, this.brettBreite, 10, 4); g.fill();
     // Kronkorken: gezackter Rand
     const b = this.ball;
     g.fillStyle = FARBE.bier; g.beginPath();

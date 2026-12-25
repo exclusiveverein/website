@@ -23,6 +23,10 @@ export interface Automat {
 export const FARBE = { grund: "#000000", weiss: "#ffffff", rot: "#e30009", dunkelrot: "#7a0006", bier: "#ffb000", grau: "#3a3a3a", hellgrau: "#9a9a9a", gruen: "#3ddc84" } as const;
 export const SCHRIFT = '"Archivo Variable", Archivo, system-ui, sans-serif';
 export type Zufall = () => number;
+export type Stufe = "leicht" | "mittel" | "schwer";
+export const STUFEN: Stufe[] = ["leicht", "mittel", "schwer"];
+/** Wert je nach Stufe wählen. */
+export const jeStufe = <T,>(s: Stufe, leicht: T, mittel: T, schwer: T) => (s === "leicht" ? leicht : s === "schwer" ? schwer : mittel);
 export const zwischen = (z: Zufall, a: number, b: number) => a + Math.floor(z() * (b - a + 1));
 export const klemm = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 

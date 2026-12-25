@@ -1,4 +1,4 @@
-import { FARBE, kante, klemm, text, type Automat, type Eingabe, type Zufall } from "./typen";
+import { FARBE, jeStufe, kante, klemm, text, type Automat, type Eingabe, type Stufe, type Zufall } from "./typen";
 
 /**
  * Wespen-Abwehr: Die Wespen wollen ans Bier. Mit dem Korkenschießer unten links und rechts fahren und abwehren.
@@ -20,7 +20,11 @@ export class Wespen implements Automat {
   deckung: { x: number; y: number }[] = [];
   hornisse: { x: number; vx: number } | null = null;
   private richtung = 1; private takt = 0; private flug = 0; private getroffen = 0; private abkuehlen = 0;
-  constructor(private z: Zufall = Math.random) { this.welleStarten(); this.deckungBauen(); }
+  private stachelRate: number; private marsch: number;
+  constructor(private z: Zufall = Math.random, readonly stufeWahl: Stufe = "mittel") {
+    [this.stachelRate, this.marsch, this.leben] = jeStufe(stufeWahl, [0.18, 1.25, 5], [0.3, 1, 3], [0.45, 0.8, 3]);
+    this.welleStarten(); this.deckungBauen();
+  }
 
   private welleStarten() {
     this.wespen = [];
@@ -44,7 +48,7 @@ export class Wespen implements Automat {
     if ((e.aktion || e.neu.aktion || e.zeiger) && !this.korken && this.abkuehlen <= 0) { this.korken = { x: this.x, y: H - 54, vy: -520 }; this.abkuehlen = 0.25; }
     // Schwarm
     const lebende = this.wespen.filter((w) => w.lebt);
-    const tempo = 0.55 - Math.min(0.42, (SPALTEN * ZEILEN - lebende.length) * 0.012 + (this.welle - 1) * 0.04);
+    const tempo = (0.55 - Math.min(0.42, (SPALTEN * ZEILEN - lebende.length) * 0.012 + (this.welle - 1) * 0.04)) * this.marsch;
     this.takt += dt;
     if (this.takt >= tempo) {
       this.takt = 0;
@@ -55,7 +59,7 @@ export class Wespen implements Automat {
       const schuetzen = new Map<number, Wespe>();
       for (const w of lebende) { const k = Math.round(w.x); const alt = schuetzen.get(k); if (!alt || w.y > alt.y) schuetzen.set(k, w); }
       const liste = [...schuetzen.values()];
-      if (liste.length && this.z() < 0.3 + this.welle * 0.05 && this.stachel.length < 2 + this.welle) {
+      if (liste.length && this.z() < this.stachelRate + this.welle * 0.05 && this.stachel.length < 2 + this.welle) {
         const w = liste[Math.floor(this.z() * liste.length)];
         this.stachel.push({ x: w.x + WB / 2, y: w.y + WH, vy: 170 + this.welle * 15 });
       }

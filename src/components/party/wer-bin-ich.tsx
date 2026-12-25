@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import { mitspieler, rundUmSilvester } from "@/lib/party-kanal";
-import { RATEN, zufall, type RatKategorie } from "@/lib/partywoerter";
+import { RATEN, ratWoerter, zufall, type RatKategorie } from "@/lib/partywoerter";
+import { StufeWahl } from "@/components/stufe-wahl";
 import { db } from "@/lib/supabase";
 import { anfang, wAktion, wTakt, zielVon, type WAktion, type WExtra, type WStand, type Zettel } from "@/lib/wer-bin-ich";
 import { cn } from "@/lib/utils";
@@ -137,7 +138,7 @@ function ZettelPhase({ stand, uid, raum, zettel, beamer, onGeschrieben }: { stan
   const [fehler, setFehler] = useState<string | null>(null);
   const fertig = stand.fertig.length, alle = stand.spieler.length;
   const alleine = alle === 1 && stand.spieler[0].uid === uid && !stand.fertig.length;
-  const vorschlag = () => setText(zufall(RATEN[stand.kategorie].woerter.filter((w) => w !== text)));
+  const vorschlag = () => setText(zufall(ratWoerter(stand.kategorie, stand.stufe).filter((w) => w !== text)));
   return (
     <div className="my-auto grid gap-[2.5cqw] @3xl:grid-cols-[1fr_minmax(0,38%)] @3xl:items-center">
       <div>
@@ -147,7 +148,7 @@ function ZettelPhase({ stand, uid, raum, zettel, beamer, onGeschrieben }: { stan
             <p className="text-lg font-semibold">Du spielst alleine. Die Seite zieht einen geheimen Zettel für dich aus „{RATEN[stand.kategorie].name}“.</p>
             {fehler && <p role="alert" className="font-semibold text-[#ff8a8a]">{fehler}</p>}
             <Button className="justify-self-start" onClick={async () => {
-              const res = (await db.rpc("wbi_zufall", { raum, fuer: uid!, auswahl: [...RATEN[stand.kategorie].woerter] })).data as { ok: boolean; fehler?: string } | null;
+              const res = (await db.rpc("wbi_zufall", { raum, fuer: uid!, auswahl: [...ratWoerter(stand.kategorie, stand.stufe)] })).data as { ok: boolean; fehler?: string } | null;
               if (res?.ok) { setFehler(null); onGeschrieben(); } else setFehler(res?.fehler ?? "Ziehen hat nicht geklappt");
             }}>Zettel ziehen</Button>
           </div>
@@ -305,6 +306,8 @@ function Leitung({ stand, raum, schicke, anzahl }: { stand: WStand; raum: string
             {[30, 45, 60, 90].map((n) => <option key={n} value={n}>{n} Sekunden</option>)}
           </select>
         </label>
+        <StufeWahl wert={stand.stufe ?? "mittel"} setzen={(stufe) => schicke({ a: "einstellen", stufe })}
+          text={{ leicht: "Vorschläge und gezogene Zettel, die jeder kennt.", mittel: "Die ganze Liste, bekannt bis knifflig.", schwer: "Eigene, kniffligere Begriffe." }[stand.stufe ?? "mittel"]} />
       </div>
       <div className="grid content-start gap-3">
         <div role="radiogroup" aria-label="Aussehen" className="flex gap-2">

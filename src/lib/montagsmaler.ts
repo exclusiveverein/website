@@ -1,6 +1,7 @@
 import type { Anwesend } from "./party-kanal";
 import { mitspieler } from "./party-kanal";
 import { mischen, type MalKategorie } from "./partywoerter";
+import type { Stufe } from "./spielhalle/typen";
 
 export type MSpieler = { uid: string; name: string; punkte: number };
 export type MStand = {
@@ -8,6 +9,8 @@ export type MStand = {
   phase: "warten" | "waehlen" | "malen" | "aufloesung" | "ende";
   spieler: MSpieler[];
   runde: number; runden: number; dauer: number; kategorien: MalKategorie[]; thema: "silvester" | "klassisch";
+  /** Stufe: leicht zeigt Lücken und drei Buchstaben, mittel Lücken und zwei, schwer gar keinen Hinweis (fehlt in alten Ständen: mittel) */
+  stufe?: Stufe;
   zug: number; zeichner: string | null; gezeichnet: string[];
   /** Ende der Phase in Uhrzeit der Leitung */
   bis: number | null;
@@ -20,7 +23,7 @@ export type MStand = {
   gewesen: string[];
 };
 export type MAktion =
-  | { a: "einstellen"; runden?: number; dauer?: number; kategorien?: MalKategorie[]; thema?: MStand["thema"] }
+  | { a: "einstellen"; runden?: number; dauer?: number; kategorien?: MalKategorie[]; thema?: MStand["thema"]; stufe?: Stufe }
   | { a: "start" } | { a: "neu" } | { a: "weiter" }
   | { a: "gewaehlt"; salz: string; hash: string; hinweis: string }
   | { a: "hinweis"; text: string }
@@ -42,7 +45,7 @@ export const BREITEN = [5, 12, 28] as const;
 export const WAEHLEN_MS = 25000, AUFLOESUNG_MS = 7000;
 
 export const anfang = (): Omit<MStand, "host" | "seq" | "jetzt"> => ({
-  phase: "warten", spieler: [], runde: 0, runden: 2, dauer: 80, kategorien: ["silvester", "allgemein", "tiere"], thema: "klassisch",
+  phase: "warten", spieler: [], runde: 0, runden: 2, dauer: 80, kategorien: ["silvester", "allgemein", "tiere"], thema: "klassisch", stufe: "mittel",
   zug: 0, zeichner: null, gezeichnet: [], bis: null, pruef: null, hinweis: null, erraten: [], tipps: [], wort: null, gewesen: [],
 });
 
@@ -86,6 +89,7 @@ export function mAktion(s: MStand, a: MAktion, von: string, name: string, jetzt:
         dauer: a.dauer ? Math.min(180, Math.max(30, a.dauer)) : s.dauer,
         kategorien: a.kategorien?.length ? a.kategorien : s.kategorien,
         thema: a.thema ?? s.thema,
+        stufe: a.stufe ?? s.stufe ?? "mittel",
       };
     case "start": {
       if (!leitung || (s.phase !== "warten" && s.phase !== "ende")) return null;
@@ -145,4 +149,11 @@ export function mTakt(s: MStand, jetzt: number, anwesend: Anwesend[]): MStand | 
   if (n.phase === "malen" && (weg || (n.bis && jetzt > n.bis))) return aufloesen(n, jetzt);
   if (n.phase === "aufloesung" && n.bis && jetzt > n.bis) return naechster(n, jetzt, da);
   return geaendert ? n : null;
+}
+
+/** Wie viele Buchstaben bei noch `anteil` (1 → 0) verbleibender Zeit aufgedeckt sind. Nie das ganze Wort. */
+export function aufgedeckt(stufe: Stufe, anteil: number, buchstaben: number) {
+  const n = stufe === "leicht" ? (anteil < 0.25 ? 3 : anteil < 0.5 ? 2 : anteil < 0.75 ? 1 : 0)
+    : stufe === "mittel" ? (anteil < 0.25 && buchstaben >= 5 ? 2 : anteil < 0.5 && buchstaben >= 3 ? 1 : 0) : 0;
+  return Math.max(0, Math.min(n, buchstaben - 2));
 }

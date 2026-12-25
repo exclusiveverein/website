@@ -198,14 +198,15 @@ export function PartyBuehne({ beamer = false, winter = false, oben, children, cl
 
 /** Restzeit in Sekunden, jede Viertelsekunde neu. */
 export function useRestzeit(bis: number | null, jetzt: () => number) {
-  const [rest, setRest] = useState<number | null>(null);
+  // Restzeit gehört immer zu einem bestimmten Ende: nach einem Wechsel gibt es null, bis neu gerechnet ist (nie die alte Zahl)
+  const [rest, setRest] = useState<{ bis: number; s: number } | null>(null);
   const uhr = useRef(jetzt);
   useEffect(() => { uhr.current = jetzt; });
   useEffect(() => {
-    if (!bis) { const t = setTimeout(() => setRest(null), 0); return () => clearTimeout(t); }
-    const f = () => setRest(Math.max(0, Math.ceil((bis - uhr.current()) / 1000)));
+    if (!bis) return;
+    const f = () => setRest({ bis, s: Math.max(0, Math.ceil((bis - uhr.current()) / 1000)) });
     const t = setTimeout(f, 0), i = setInterval(f, 250);
     return () => { clearTimeout(t); clearInterval(i); };
   }, [bis]);
-  return rest;
+  return bis && rest?.bis === bis ? rest.s : null;
 }

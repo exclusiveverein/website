@@ -13,6 +13,7 @@ import {
 } from "@/lib/werwolf";
 import { useWerwolfKanal } from "@/lib/werwolf-kanal";
 import { Buehne } from "@/components/werwolf/buehne";
+import { StufeWahl } from "@/components/stufe-wahl";
 
 const SPEICHER = "werwolf-spiel", RAUM = "werwolf-raum";
 const REIHE: Rolle[] = ["werwolf", "seher", "hexe", "jaeger", "buerger"];
@@ -278,8 +279,14 @@ export function WerwolfLeitung() {
                 <span className="w-8 text-center font-semibold tabular-nums">{bots}</span>
                 <Button size="sm" variant="outline" aria-label="Einen Bot mehr" disabled={bots >= 12} onClick={() => { setBots(bots + 1); setAnzahl(null); }}>+</Button>
               </div>
-              <span className="text-sm text-muted">Bots spielen mit, stimmen zufällig und handeln nachts selbst. Gut zum Ausprobieren mit wenigen Leuten.</span>
+              <span className="text-sm text-muted">Bots spielen mit, stimmen ab und handeln nachts selbst. Gut zum Ausprobieren mit wenigen Leuten.</span>
             </div>
+            {bots > 0 && (
+              <div className="mt-3">
+                <StufeWahl titel="Stärke der Bots" wert={spiel.botStufe ?? "mittel"} setzen={(v) => aendern({ ...spiel, botStufe: v })}
+                  text={{ leicht: "Bots stimmen rein zufällig ab, auch Werwölfe gegeneinander.", mittel: "Werwölfe halten zusammen, der Seher prüft niemanden doppelt.", schwer: "Dazu folgen Bots der Mehrheit, der Seher stimmt gegen erkannte Werwölfe, die Hexe heilt immer und das Rudel jagt den Bürgermeister." }[spiel.botStufe ?? "mittel"]} />
+              </div>
+            )}
           </div>
           <div className="kante bg-card p-5">
             <h2 className="breit mb-3 text-xl">Rollen</h2>
@@ -332,7 +339,7 @@ export function WerwolfLeitung() {
             </div>
             {buerger < 0 && <p role="alert" className="mt-3 text-sm font-semibold text-primary">Mehr Sonderrollen als Mitspieler.</p>}
             {namen.length < 4 && <p className="mt-3 text-sm text-muted">Mindestens 4 Mitspieler.</p>}
-            <Button className="mt-5 w-full" disabled={!ok} onClick={() => { setGesehen([]); setze(verteilen(leute, { ...rollen, buerger }, spiel.rolleZeigen, { modus: spiel.modus, antiCheat: spiel.antiCheat, thema: spiel.thema })); }}>Rollen zufällig verteilen</Button>
+            <Button className="mt-5 w-full" disabled={!ok} onClick={() => { setGesehen([]); setze(verteilen(leute, { ...rollen, buerger }, spiel.rolleZeigen, { modus: spiel.modus, antiCheat: spiel.antiCheat, thema: spiel.thema, botStufe: spiel.botStufe })); }}>Rollen zufällig verteilen</Button>
           </div>
         </div>
         {meldung && <p role="status" className="mt-3 text-sm font-semibold text-primary">{meldung}</p>}
@@ -369,7 +376,7 @@ export function WerwolfLeitung() {
         <ol className="mt-3 grid gap-1 text-sm">{spiel.protokoll.map((z, i) => <li key={i}>{z}</li>)}</ol>
       </details>
       <Bestaetigen titel="Spiel beenden" frage="Das laufende Spiel wird verworfen. Die Namen bleiben für ein neues Spiel." aktion="Beenden"
-        onBestaetigt={() => { setVerlauf([]); setze({ ...neuesSpiel(), rolleZeigen: spiel.rolleZeigen, modus: spiel.modus, antiCheat: spiel.antiCheat, thema: spiel.thema, spieler: spiel.spieler }); }}
+        onBestaetigt={() => { setVerlauf([]); setze({ ...neuesSpiel(), rolleZeigen: spiel.rolleZeigen, modus: spiel.modus, antiCheat: spiel.antiCheat, thema: spiel.thema, botStufe: spiel.botStufe, spieler: spiel.spieler }); }}
         ausloeser={(auf) => <Button variant="outline" onClick={auf}>Spiel beenden</Button>} />
     </aside>
   );
@@ -492,7 +499,7 @@ export function WerwolfLeitung() {
       <div className="grid gap-4">
         <h2 className="breit text-3xl">{spiel.gewinner === "wolf" ? "Die Werwölfe gewinnen" : spiel.gewinner === "dorf" ? "Das Dorf gewinnt" : "Niemand überlebt"}</h2>
         <p className="text-muted">Der Beamer zeigt jetzt alle Rollen.</p>
-        <Button onClick={() => { setVerlauf([]); setze({ ...neuesSpiel(), rolleZeigen: spiel.rolleZeigen, modus: spiel.modus, antiCheat: spiel.antiCheat, thema: spiel.thema, spieler: spiel.spieler }); }}>Neues Spiel mit denselben Leuten</Button>
+        <Button onClick={() => { setVerlauf([]); setze({ ...neuesSpiel(), rolleZeigen: spiel.rolleZeigen, modus: spiel.modus, antiCheat: spiel.antiCheat, thema: spiel.thema, botStufe: spiel.botStufe, spieler: spiel.spieler }); }}>Neues Spiel mit denselben Leuten</Button>
       </div>
     );
   }
@@ -618,7 +625,7 @@ export function WerwolfLeitung() {
                 <Bestaetigen titel="Eingreifen" frage="Dann siehst du auf diesem Bildschirm alle Rollen. Nicht auf dem Beamer öffnen." aktion="Rollen zeigen" onBestaetigt={() => setEingreifen(true)}
                   ausloeser={(auf) => <Button size="sm" onClick={auf}>Eingreifen</Button>} />
               )}
-              {spiel.phase === "ende" && <Button size="sm" onClick={() => { setVerlauf([]); setze({ ...neuesSpiel(), rolleZeigen: spiel.rolleZeigen, modus: spiel.modus, antiCheat: spiel.antiCheat, thema: spiel.thema, spieler: spiel.spieler }); }}>Neues Spiel</Button>}
+              {spiel.phase === "ende" && <Button size="sm" onClick={() => { setVerlauf([]); setze({ ...neuesSpiel(), rolleZeigen: spiel.rolleZeigen, modus: spiel.modus, antiCheat: spiel.antiCheat, thema: spiel.thema, botStufe: spiel.botStufe, spieler: spiel.spieler }); }}>Neues Spiel</Button>}
             </div>
           </div>
           {eingreifen && <div className="mt-6">{geheimTeil}</div>}

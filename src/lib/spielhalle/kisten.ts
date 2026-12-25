@@ -1,4 +1,4 @@
-import { FARBE, kante, text, type Automat, type Eingabe, type Zufall } from "./typen";
+import { FARBE, jeStufe, kante, text, type Automat, type Eingabe, type Stufe, type Zufall } from "./typen";
 
 /** Kistenstapler: fallende Bierkisten-Formen so stapeln, dass Reihen voll werden. Feld 9 × 16. */
 const B = 9, H = 16, Z = 28, SEITE = 124;
@@ -23,7 +23,7 @@ export class Kisten implements Automat {
   feld: (number | null)[][] = Array.from({ length: H }, () => Array(B).fill(null));
   teil!: Teil; naechste: number; reihen = 0; stufe = 1;
   private fall = 0; private wiederholen = 0; private beutel: number[] = [];
-  constructor(private z: Zufall = Math.random) { this.naechste = this.ziehen(); this.neuesTeil(); }
+  constructor(private z: Zufall = Math.random, readonly stufeWahl: Stufe = "mittel") { this.naechste = this.ziehen(); this.neuesTeil(); }
 
   private ziehen() {
     if (!this.beutel.length) { this.beutel = [0, 1, 2, 3, 4, 5, 6]; for (let i = 6; i > 0; i--) { const j = Math.floor(this.z() * (i + 1)); [this.beutel[i], this.beutel[j]] = [this.beutel[j], this.beutel[i]]; } }
@@ -60,7 +60,7 @@ export class Kisten implements Automat {
     return true;
   }
   fallenLassen() { let n = 0; while (!this.fallen()) n++; this.punkte += n * 2; }
-  status() { return `Stufe ${this.stufe}, ${this.reihen} Reihen`; }
+  status() { return `Level ${this.stufe}, ${this.reihen} Reihen`; }
 
   schritt(dt: number, e: Eingabe) {
     if (this.vorbei) return;
@@ -69,7 +69,8 @@ export class Kisten implements Automat {
     if (e.neu.links) { this.bewegen(-1); this.wiederholen = -0.18; }
     else if (e.neu.rechts) { this.bewegen(1); this.wiederholen = -0.18; }
     else if (e.links || e.rechts) { this.wiederholen += dt; while (this.wiederholen > 0.06) { this.wiederholen -= 0.06; this.bewegen(e.links ? -1 : 1); } }
-    const tempo = Math.max(0.07, 0.8 - (this.stufe - 1) * 0.07);
+    const [start, schritt] = jeStufe(this.stufeWahl, [1.05, 0.06], [0.8, 0.07], [0.55, 0.08]);
+    const tempo = Math.max(0.06, start - (this.stufe - 1) * schritt);
     this.fall += dt * (e.runter ? 12 : 1);
     while (this.fall >= tempo && !this.vorbei) { this.fall -= tempo; if (e.runter) this.punkte += 1; this.fallen(); }
   }
@@ -98,6 +99,6 @@ export class Kisten implements Automat {
     for (const [cx, cy] of FORMEN[this.naechste]) this.kiste(g, sx + 16 + cx * 22, 40 + cy * 22, FARBEN[this.naechste]);
     text(g, "Punkte", sx + 16, 130, 13, FARBE.hellgrau); text(g, String(this.punkte), sx + 16, 152, 22);
     text(g, "Reihen", sx + 16, 190, 13, FARBE.hellgrau); text(g, String(this.reihen), sx + 16, 212, 22);
-    text(g, "Stufe", sx + 16, 250, 13, FARBE.hellgrau); text(g, String(this.stufe), sx + 16, 272, 22);
+    text(g, "Level", sx + 16, 250, 13, FARBE.hellgrau); text(g, String(this.stufe), sx + 16, 272, 22);
   }
 }

@@ -4,6 +4,7 @@
  * Ortsnamen kommen zur Laufzeit aus der Chronik (Datenbank), hier stehen nur allgemeine Vereinsbegriffe.
  */
 import { mitspieler, type Anwesend } from "./party-kanal";
+import { jeStufe, type Stufe } from "./spielhalle/typen";
 
 export type FeldArt = "start" | "ort" | "anreise" | "werk" | "karte" | "steuer" | "zelle" | "frei" | "inzelle";
 export type Feld = { art: FeldArt; name: string; gruppe?: number; preis?: number; haus?: number; betrag?: number };
@@ -25,7 +26,9 @@ export type GStand = {
   karte: { text: string; uid: string } | null;
   log: string[];
   stapel: number[];
-  bots: number; minuten: number; startgeld: number; thema: "silvester" | "klassisch";
+  bots: number; botStufe: Stufe; minuten: number; startgeld: number; thema: "silvester" | "klassisch";
+  /** Runde, in der ein Bot zuletzt einen Handel angeboten hat (damit er nicht nach jeder Ablehnung neu fragt) */
+  botAngebot?: Record<string, number>;
   ende: number | null; runde: number;
   /** frühester Zeitpunkt für die nächste Bot-Aktion, damit man mitlesen kann */
   botBis: number;
@@ -33,7 +36,7 @@ export type GStand = {
   zugSeit: number;
 };
 export type GAktion =
-  | { a: "einstellen"; minuten?: number; bots?: number; startgeld?: number; thema?: GStand["thema"] }
+  | { a: "einstellen"; minuten?: number; bots?: number; botStufe?: Stufe; startgeld?: number; thema?: GStand["thema"] }
   | { a: "start" } | { a: "neu" } | { a: "abrechnen" }
   | { a: "wuerfeln" } | { a: "kaufen" } | { a: "versteigern" } | { a: "bieten"; betrag: number }
   | { a: "bauen"; feld: number } | { a: "abreissen"; feld: number } | { a: "verkaufen"; feld: number }
@@ -317,6 +320,7 @@ export function gAktion(s: GStand, a: GAktion, von: string, jetzt: number, da: s
       return {
         ...s, minuten: a.minuten ?? s.minuten, thema: a.thema ?? s.thema,
         bots: a.bots === undefined ? s.bots : Math.min(5, Math.max(0, a.bots)),
+        botStufe: a.botStufe ?? s.botStufe ?? "mittel",
         startgeld: a.startgeld ? Math.min(3000, Math.max(500, a.startgeld)) : s.startgeld,
       };
     case "start": {
@@ -421,7 +425,6 @@ export function gAktion(s: GStand, a: GAktion, von: string, jetzt: number, da: s
 }
 
 /* ---------- Bots ---------- */
-const RESERVE = 150;
 /** Wert eines Felds für jemanden: mehr, wenn es eine Gruppe vervollständigt oder dazu beiträgt. */
 function feldWert(s: GStand, uid: string, feld: number, ohne: number[] = []): number {
   const f = s.felder[feld];
@@ -431,18 +434,37 @@ function feldWert(s: GStand, uid: string, feld: number, ohne: number[] = []): nu
 }
 
 /** Eine Bot-Entscheidung für den Spieler uid, oder null, wenn er gerade nichts tun muss. */
-export function botZug(s: GStand, uid: string): GAktion | null {
+export function botZug(s: GStand, uid: string, z: () => number = Math.random): GAktion | null {
   const i = idx(s, uid), p = s.spieler[i];
+  // Stärke: leicht lässt Felder liegen, baut höchstens zwei Zelte und nimmt fast jeden Handel an;
+  // schwer kauft und baut mutig, rechnet die Reserve nach den Mieten auf dem Brett und kauft fehlende Felder einer Farbe gezielt zu
+  const st = s.botStufe ?? "mittel";
+  // Reserve richtet sich nach der höchsten Miete, die auf dem Brett droht (schwere Bots rechnen genauer und behalten so viel wie nötig)
+  const gefahr = Math.max(0, ...Object.keys(s.besitz).map(Number).filter((f) => s.besitz[f].von !== uid).map((f) => miete(s, f, 8)));
+  const RESERVE = Math.max(jeStufe(st, 350, 150, 60), gefahr * jeStufe(st, 0.3, 0.5, 0.9));
+  const BAU_RESERVE = Math.max(jeStufe(st, 600, 200, 100), gefahr * jeStufe(st, 0.5, 0.7, 1.0));
+  const HANDEL = jeStufe(st, 1.0, 1.15, 1.3);
+  // Höchstgebot in Versteigerungen als Anteil vom Listenpreis: über Preis nur, wenn es eine Farbe komplett macht
+  // Sperre: würde das Feld einer anderen Person eine Farbe komplett machen?
+  const sperrt = (feld: number) => {
+    const f = s.felder[feld]; if (f.art !== "ort") return false;
+    const rest = gruppeFelder(s, f.gruppe!).filter((x) => x !== feld), von = s.besitz[rest[0]]?.von;
+    return !!von && von !== uid && rest.every((x) => s.besitz[x]?.von === von);
+  };
+  const bietenBis = (feld: number) => {
+    const f = s.felder[feld], komplett = feldWert(s, uid, feld) >= f.preis! * 2;
+    return f.preis! * (komplett ? jeStufe(st, 0.8, 1.1, 1.4) : sperrt(feld) ? jeStufe(st, 0.55, 0.9, 1.2) : jeStufe(st, 0.55, 0.8, 0.95));
+  };
   if (!p || p.pleite || s.phase !== "spiel") return null;
   // Handel, der an mich geht
   const h = s.handel.find((x) => x.an === uid);
   if (h) {
     const bekomme = h.gibFelder.reduce((a, f) => a + feldWert(s, uid, f), 0) + h.gibGeld;
     const gebe = h.nimmFelder.reduce((a, f) => a + feldWert(s, uid, f) + (feldWertFuer(s, h.von, f, h.gibFelder) > s.felder[f].preis! * 2 ? s.felder[f].preis! : 0), 0) + h.nimmGeld;
-    return { a: "handelAntwort", id: h.id, ja: bekomme >= gebe * 1.15 && p.geld >= h.nimmGeld };
+    return { a: "handelAntwort", id: h.id, ja: bekomme >= gebe * HANDEL && p.geld >= h.nimmGeld };
   }
   if (s.schritt === "auktion" && s.auktion && s.auktion.hoechst?.uid !== uid) {
-    const au = s.auktion, max = Math.min(p.geld - 60, feldWert(s, uid, au.feld) * 0.95);
+    const au = s.auktion, max = Math.min(p.geld - jeStufe(st, 200, 100, 40), bietenBis(au.feld));
     const gebot = (au.hoechst?.betrag ?? 0) + (au.hoechst ? 10 : Math.max(10, Math.round(s.felder[au.feld].preis! * 0.4 / 10) * 10));
     if (gebot <= max) return { a: "bieten", betrag: gebot };
   }
@@ -459,16 +481,40 @@ export function botZug(s: GStand, uid: string): GAktion | null {
     case "kaufen": {
       const f = s.felder[p.pos];
       const wert = feldWert(s, uid, p.pos);
-      return p.geld >= f.preis! && (p.geld - f.preis! >= RESERVE || wert > f.preis! * 2) ? { a: "kaufen" } : { a: "versteigern" };
+      const komplett = wert > f.preis! * 2;
+      if (st === "leicht" && !komplett && z() < 0.35) return { a: "versteigern" };
+      return p.geld >= f.preis! && (p.geld - f.preis! >= RESERVE || komplett || (st === "schwer" && sperrt(p.pos) && p.geld - f.preis! >= 40)) ? { a: "kaufen" } : { a: "versteigern" };
     }
     case "wuerfeln": case "fertig": {
-      const bau = besitzVon(s, uid).filter((f) => kannBauen(s, uid, f) && p.geld - s.felder[f].haus! >= RESERVE + 50).sort((a, b) => s.besitz[a].stufe - s.besitz[b].stufe)[0];
+      const bau = besitzVon(s, uid).filter((f) => kannBauen(s, uid, f) && p.geld - s.felder[f].haus! >= BAU_RESERVE && (st !== "leicht" || s.besitz[f].stufe < 2)).sort((a, b) => s.besitz[a].stufe - s.besitz[b].stufe || s.felder[b].preis! - s.felder[a].preis!)[0];
       if (bau !== undefined) return { a: "bauen", feld: bau };
       if (s.schritt === "fertig") return { a: "zugEnde" };
+      const angebot = st === "schwer" && (s.runde + i) % 4 === 0 ? zukauf(s, uid) : null;
+      if (angebot) return angebot;
       if (p.zelle > 0 && p.freikarten > 0) return { a: "zelleKarte" };
-      if (p.zelle > 0 && p.geld > 400) return { a: "zelleZahlen" };
+      if (p.zelle > 0 && p.geld > jeStufe(st, 99999, 400, 300)) return { a: "zelleZahlen" };
       return { a: "wuerfeln" };
     }
+  }
+  return null;
+}
+/** Schwere Bots: fehlt genau ein Feld zu einer Farbe und gehört es jemand anderem (unbebaut), Geld dafür anbieten. Höchstens ein offenes Angebot. */
+function zukauf(s: GStand, uid: string): GAktion | null {
+  const p = s.spieler[idx(s, uid)];
+  // höchstens ein Angebot je Zug; ein altes, auf das niemand geantwortet hat, zurückziehen und neu rechnen
+  if (s.botAngebot?.[uid] === s.runde) return null;
+  const alt = s.handel.find((h) => h.von === uid);
+  if (alt) return { a: "handelZurueck", id: alt.id };
+  for (const g of [...new Set(s.felder.filter((f) => f.art === "ort").map((f) => f.gruppe!))]) {
+    const felder = gruppeFelder(s, g), fremd = felder.filter((f) => s.besitz[f]?.von !== uid);
+    if (fremd.length !== 1) continue;
+    const feld = fremd[0], b = s.besitz[feld];
+    if (!b || b.stufe > 0) continue;
+    const besitzer = s.spieler[idx(s, b.von)];
+    if (!besitzer || besitzer.pleite || felder.some((f) => s.besitz[f]?.stufe)) continue;
+    const betrag = Math.round(Math.min(p.geld - 150, s.felder[feld].preis! * 2.2) / 10) * 10;
+    if (betrag < s.felder[feld].preis! * 1.3) continue;
+    return { a: "handel", an: b.von, gibFelder: [], gibGeld: betrag, nimmFelder: [feld], nimmGeld: 0 };
   }
   return null;
 }
@@ -482,7 +528,7 @@ const feldWertFuer = (s: GStand, uid: string, feld: number, plus: number[]) => {
 
 export const anfang = (): Omit<GStand, "host" | "seq" | "jetzt"> => ({
   phase: "warten", felder: brett([]), spieler: [], besitz: {}, dran: 0, schritt: "wuerfeln", wurf: null, paschs: 0, nochmal: false,
-  auktion: null, schuld: null, handel: [], karte: null, log: [], stapel: [], bots: 0, minuten: 60, startgeld: 1500, thema: "klassisch",
+  auktion: null, schuld: null, handel: [], karte: null, log: [], stapel: [], bots: 0, botStufe: "mittel", minuten: 60, startgeld: 1500, thema: "klassisch",
   ende: null, runde: 0, botBis: 0, zugSeit: 0,
 });
 
@@ -514,10 +560,10 @@ export function gTakt(s: GStand, jetzt: number, anwesend: Anwesend[], tempo = BO
     const istDran = s.spieler[s.dran].uid === p.uid;
     if (!istBot(p.uid) && istDran && jetzt - s.zugSeit < ABWESEND_MS) continue;
     if (!istBot(p.uid) && !istDran) continue; // Abwesende bieten nicht und handeln nicht
-    const a = botZug(s, p.uid);
+    const a = botZug(s, p.uid, z);
     if (!a) continue;
     const n = gAktion(s, a, p.uid, jetzt, da, z);
-    if (n) return { ...n, botBis: jetzt + tempo };
+    if (n) return { ...n, botBis: jetzt + tempo, ...(a.a === "handel" ? { botAngebot: { ...n.botAngebot, [p.uid]: n.runde } } : {}) };
   }
   return null;
 }

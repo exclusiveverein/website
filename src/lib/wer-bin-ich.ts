@@ -1,5 +1,6 @@
 import { mitspieler, type Anwesend } from "./party-kanal";
 import { mischen, type RatKategorie } from "./partywoerter";
+import type { Stufe } from "./spielhalle/typen";
 
 export type WSpieler = { uid: string; name: string };
 export type WStand = {
@@ -14,17 +15,19 @@ export type WStand = {
   fertig: string[];
   zeit: number; bis: number | null;
   kategorie: RatKategorie; thema: "silvester" | "klassisch";
+  /** Stufe der Vorschläge und gezogenen Zettel (fehlt in alten Ständen: mittel) */
+  stufe?: Stufe;
   spiel: number;
 };
 export type WAktion =
-  | { a: "einstellen"; zeit?: number; kategorie?: RatKategorie; thema?: WStand["thema"] }
+  | { a: "einstellen"; zeit?: number; kategorie?: RatKategorie; thema?: WStand["thema"]; stufe?: Stufe }
   | { a: "start" } | { a: "neu" } | { a: "weiter" }
   | { a: "db"; fertig: string[]; erraten: string[] };
 export type WExtra = { x: "ping" };
 export type Zettel = { fuer: string; von: string; begriff: string | null; erraten: boolean };
 
 export const anfang = (): Omit<WStand, "host" | "seq" | "jetzt"> => ({
-  phase: "warten", spieler: [], dran: null, zuege: 0, erraten: [], fertig: [], zeit: 0, bis: null, kategorie: "figuren", thema: "klassisch", spiel: 0,
+  phase: "warten", spieler: [], dran: null, zuege: 0, erraten: [], fertig: [], zeit: 0, bis: null, kategorie: "figuren", thema: "klassisch", stufe: "mittel", spiel: 0,
 });
 
 /** Für wen schreibe ich? Die Person nach mir. */
@@ -48,7 +51,7 @@ export function wAktion(s: WStand, a: WAktion, von: string, jetzt: number, da: s
   switch (a.a) {
     case "einstellen":
       if (!leitung || s.phase !== "warten") return null;
-      return { ...s, zeit: a.zeit ?? s.zeit, kategorie: a.kategorie ?? s.kategorie, thema: a.thema ?? s.thema };
+      return { ...s, zeit: a.zeit ?? s.zeit, kategorie: a.kategorie ?? s.kategorie, thema: a.thema ?? s.thema, stufe: a.stufe ?? s.stufe ?? "mittel" };
     case "start": {
       if (!leitung || (s.phase !== "warten" && s.phase !== "ende")) return null;
       const spieler = mischen(s.spieler.filter((p) => da.includes(p.uid)));
