@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Ruhig } from "@/lib/bewegung";
 import { WinterBild } from "@/components/winter-bild";
 import { mitspieler, neuerRaum, useParty, type Anwesend } from "@/lib/party-kanal";
 import { cn } from "@/lib/utils";
@@ -184,6 +185,7 @@ export function PartyBuehne({ beamer = false, winter = false, oben, children, cl
 }) {
   const flaeche = useRef<HTMLDivElement>(null);
   return (
+    <Ruhig an={beamer}>
     <div ref={flaeche} className={cn("@container relative isolate flex flex-col overflow-hidden bg-black text-white", beamer ? "fixed inset-0 z-[70]" : "kante min-h-[420px] w-full", className)}>
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_50%_0%,#3a0004_0%,#000_62%)]" />
       {winter && <div aria-hidden className="pointer-events-none absolute inset-0 -z-10"><WinterBild /></div>}
@@ -193,6 +195,7 @@ export function PartyBuehne({ beamer = false, winter = false, oben, children, cl
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col px-[max(16px,3cqw)] pb-[max(16px,2.5cqw)] pt-[max(10px,1.5cqw)]">{children}</div>
     </div>
+    </Ruhig>
   );
 }
 

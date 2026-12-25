@@ -5,9 +5,11 @@ import { Button } from "@/components/ui/button";
 import { CHRONIK } from "@/lib/chronik";
 import {
   anfang, besitzVon, brett, bebautImUmfeld, FARBEN, gAktion, grundmiete, GRUPPEN_FARBEN, gruppeKomplett, gTakt, istBot, kannAbreissen, kannBauen,
-  kannVerkaufen, miete, orteAusChronik, ortMiete, vermoegen, WAEHRUNG, ZELLE_PREIS, type Feld, type GAktion, type GStand, type Handel,
+  kannVerkaufen, miete, orteAusChronik, ortMiete, vermoegen, WAEHRUNG, ZELLE_FELD, ZELLE_PREIS, type Feld, type GAktion, type GStand, type Handel,
 } from "@/lib/gildenland";
 import { mitspieler, rundUmSilvester } from "@/lib/party-kanal";
+import { useBewegung } from "@/lib/bewegung";
+import { FliegendeZahlen, Konfetti, ZaehlZahl } from "@/components/effekte";
 import { cn } from "@/lib/utils";
 import { StufeWahl } from "@/components/stufe-wahl";
 import { PartyBuehne, RaumLeiste, RaumWahl, useRaumAusAdresse, useRestzeit, useSpielraum } from "./spielraum";
@@ -23,7 +25,7 @@ export function GildenlandSeite() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 md:px-8">
       <h1 className="breit text-[clamp(36px,6vw,64px)] leading-none">Gildenland</h1>
-      <p className="mt-3 mb-8 max-w-prose text-muted">Würfeln, Orte eurer Treffen kaufen, Miete kassieren, Zelte und Hütten bauen. Gehandelt wird am Handy, wer nicht kauft, lässt versteigern. Nach der eingestellten Zeit gewinnt, wer das meiste Vermögen hat.</p>
+      <p className="mt-3 mb-8 max-w-prose text-muted">Spielt sich wie Monopoly, nur mit den Orten eurer Treffen: würfeln, kaufen, Miete kassieren, Zelte und Hütten bauen. Gehandelt wird am Handy, wer nicht kauft, lässt versteigern. Nach der eingestellten Zeit gewinnt, wer das meiste Vermögen hat.</p>
       {zustand.raum
         ? <GSpiel raum={zustand.raum} beamer={false} neu={neu} onVerlassen={() => { setNeu(false); wechseln(null); }} />
         : <RaumWahl spiel="gildenland" onRaum={(r, n) => { setNeu(n); wechseln(r); }} />}
@@ -99,6 +101,58 @@ function rasterPos(i: number): [number, number] {
   return [1 + (i - 24), 9];
 }
 
+/** Zwei Würfel. Bei jedem neuen Wurf (kennung) rollen sie kurz durch zufällige Augen, bevor das Ergebnis liegen bleibt. */
+function WuerfelPaar({ wurf, kennung }: { wurf: [number, number]; kennung: string }) {
+  const bewegt = useBewegung();
+  const [rollt, setRollt] = useState<[number, number] | null>(null);
+  const zuletzt = useRef(kennung);
+  useEffect(() => {
+    if (zuletzt.current === kennung) return;
+    zuletzt.current = kennung;
+    if (!bewegt) return;
+    const zufall = (): [number, number] => [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+    const t0 = setTimeout(() => setRollt(zufall()), 0);
+    const i = setInterval(() => setRollt(zufall()), 75);
+    const t1 = setTimeout(() => { clearInterval(i); setRollt(null); }, 560);
+    return () => { clearTimeout(t0); clearTimeout(t1); clearInterval(i); };
+  }, [kennung, bewegt]);
+  const zeige = rollt ?? wurf;
+  return (
+    <span className="flex items-center gap-[2cqw]">
+      <span key={`${kennung}-a`} className={cn(bewegt && "ani-wurf")}><Wuerfel augen={zeige[0]} /></span>
+      <span key={`${kennung}-b`} className={cn(bewegt && "ani-wurf")} style={{ animationDelay: "60ms" }}><Wuerfel augen={zeige[1]} /></span>
+    </span>
+  );
+}
+
+/** Angezeigte Positionen der Figuren: Sie laufen Feld für Feld zum neuen Platz, in die Zelle springen sie. */
+function useLaufwege(stand: GStand) {
+  const bewegt = useBewegung();
+  const gezeigt = useRef<Record<string, number>>({});
+  const [, neu] = useState(0);
+  const kennung = stand.spieler.map((p) => `${p.uid}:${p.pos}:${p.zelle}`).join("|");
+  useEffect(() => {
+    const uhr: number[] = [];
+    for (const p of stand.spieler) {
+      const von = gezeigt.current[p.uid];
+      if (von === undefined || !bewegt) { gezeigt.current[p.uid] = p.pos; continue; }
+      if (von === p.pos) continue;
+      const n = stand.felder.length, vor = (p.pos - von + n) % n, zurueck = (von - p.pos + n) % n;
+      const schritte = (start: number, anzahl: number, richtung: 1 | -1) => Array.from({ length: anzahl }, (_, k) => (start + richtung * (k + 1) + n) % n);
+      let weg: number[];
+      if (p.zelle > 0 && p.pos === ZELLE_FELD) {
+        const bisEcke = (24 - von + n) % n;
+        weg = bisEcke > 0 && bisEcke <= 12 ? [...schritte(von, bisEcke, 1), p.pos] : [p.pos];
+      } else weg = zurueck <= 3 ? schritte(von, zurueck, -1) : schritte(von, vor, 1);
+      const takt = Math.min(160, 1300 / weg.length);
+      weg.forEach((f, k) => uhr.push(window.setTimeout(() => { gezeigt.current[p.uid] = f; neu((x) => x + 1); }, takt * (k + 1))));
+    }
+    uhr.push(window.setTimeout(() => neu((x) => x + 1), 0));
+    return () => uhr.forEach(clearTimeout);
+  }, [kennung, bewegt]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (uid: string, echt: number) => gezeigt.current[uid] ?? echt;
+}
+
 function Wuerfel({ augen }: { augen: number }) {
   const punkte: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   return (
@@ -110,11 +164,13 @@ function Wuerfel({ augen }: { augen: number }) {
 
 function Brett({ stand, beamer, rest, auswahl, onFeld, uid }: { stand: GStand; beamer: boolean; rest: number | null; auswahl: number | null; onFeld: (f: number | null) => void; uid: string | null }) {
   const dran = stand.spieler[stand.dran];
+  const position = useLaufwege(stand);
   return (
     <div className={cn("@container relative grid aspect-square grid-cols-9 grid-rows-9 gap-px border border-white/30 bg-white/30", beamer ? "h-[min(calc(100svh-120px),62cqw)]" : "w-full")}>
+      <Konfetti an={stand.phase === "ende"} />
       {stand.felder.map((f, i) => {
         const [zeile, spalte] = rasterPos(i), b = stand.besitz[i], besitzer = b ? stand.spieler.find((p) => p.uid === b.von) : null;
-        const hier = stand.spieler.filter((p) => !p.pleite && p.pos === i);
+        const hier = stand.spieler.filter((p) => !p.pleite && position(p.uid, p.pos) === i);
         const ecke = i % 8 === 0;
         return (
           <button key={i} type="button" onClick={() => onFeld(auswahl === i ? null : i)} aria-label={`${f.name}${besitzer ? `, gehört ${besitzer.name}` : ""}`}
@@ -125,12 +181,13 @@ function Brett({ stand, beamer, rest, auswahl, onFeld, uid }: { stand: GStand; b
               {ecke ? ECKEN[f.art] ?? f.name : f.art === "anreise" ? `⇄ ${f.name}` : f.art === "werk" ? `◆ ${f.name}` : f.art === "karte" ? "? Gerücht" : f.name}
             </span>
             {f.preis && !b && <span className="px-[6%] pb-[3%] text-[1.35cqw] tabular-nums opacity-80">{f.preis}</span>}
-            {b && b.stufe > 0 && <span className="px-[6%] pb-[3%] text-[1.5cqw] font-bold">{b.stufe === 5 ? "⌂ Hütte" : "▲".repeat(b.stufe)}</span>}
-            {b && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[9%]" style={{ background: FARBEN[besitzer?.farbe ?? 0] }} />}
+            {b && b.stufe > 0 && <span key={b.stufe} className="ani-pop origin-left px-[6%] pb-[3%] text-[1.5cqw] font-bold">{b.stufe === 5 ? "⌂ Hütte" : "▲".repeat(b.stufe)}</span>}
+            {b && <span key={b.von} aria-hidden className="ani-balken absolute inset-x-0 bottom-0 h-[9%]" style={{ background: FARBEN[besitzer?.farbe ?? 0] }} />}
+            {b && <span key={`l-${b.von}`} aria-hidden className="nur-bewegt ani-leuchten pointer-events-none absolute inset-0" />}
             {hier.length > 0 && (
               <span className="absolute right-[4%] bottom-[12%] flex flex-wrap justify-end gap-[2px]">
                 {hier.map((p) => (
-                  <span key={p.uid} title={p.name} className={cn("grid size-[2.6cqw] place-items-center rounded-full border-2 border-black text-[1.4cqw] font-black text-black", p.uid === dran?.uid && "outline-2 outline-white")} style={{ background: FARBEN[p.farbe] }}>
+                  <span key={p.uid} title={p.name} className={cn("ani-hupf grid size-[2.6cqw] place-items-center rounded-full border-2 border-black text-[1.4cqw] font-black text-black", p.uid === dran?.uid && "outline-2 outline-white")} style={{ background: FARBEN[p.farbe] }}>
                     {p.name.charAt(0)}
                   </span>
                 ))}
@@ -144,12 +201,12 @@ function Brett({ stand, beamer, rest, auswahl, onFeld, uid }: { stand: GStand; b
         {stand.phase === "ende" ? <p className="text-[2.6cqw] font-semibold">{stand.log[stand.log.length - 1]}</p> : (
           <>
             <div className="flex items-center gap-[2cqw]">
-              {stand.wurf ? <><Wuerfel augen={stand.wurf[0]} /><Wuerfel augen={stand.wurf[1]} /></> : <span className="text-[2.2cqw] opacity-80">noch nicht gewürfelt</span>}
+              {stand.wurf ? <WuerfelPaar wurf={stand.wurf} kennung={`${stand.zugSeit}-${stand.wurf.join("")}`} /> : <span className="text-[2.2cqw] opacity-80">noch nicht gewürfelt</span>}
             </div>
             <p className="text-[2.6cqw] font-semibold">
               <span className="inline-block size-[2cqw] rounded-full align-middle" style={{ background: FARBEN[dran?.farbe ?? 0] }} /> {dran?.uid === uid ? "Du bist dran" : `${dran?.name} ist dran`}
             </p>
-            {stand.karte && <p className="kante kante-s max-w-[90%] bg-white/10 px-[2cqw] py-[1.2cqw] text-[2.2cqw]">{stand.karte.text}</p>}
+            {stand.karte && <p key={`${stand.zugSeit}-${stand.karte.text}`} className="ani-drehen kante kante-s max-w-[90%] bg-white/10 px-[2cqw] py-[1.2cqw] text-[2.2cqw]"><span className="mb-[.4cqw] block text-[1.6cqw] font-semibold opacity-80">Gerücht</span>{stand.karte.text}</p>}
             {stand.auktion && <p className="text-[2.4cqw] font-semibold">Versteigerung: {stand.felder[stand.auktion.feld].name}, {stand.auktion.hoechst ? `${stand.auktion.hoechst.betrag} ${G}` : "noch kein Gebot"}</p>}
             <ul className="w-full max-w-[90%] text-[1.9cqw] leading-snug opacity-90">
               {stand.log.slice(beamer ? -4 : -3).map((t, k) => <li key={k} className="truncate">{t}</li>)}
@@ -171,10 +228,10 @@ function Spielerliste({ stand, gross }: { stand: GStand; gross: boolean }) {
   return (
     <ul className={cn("grid gap-1", gross ? "text-[max(14px,1.3cqw)]" : "text-sm")}>
       {liste.map((p) => (
-        <li key={p.uid} className={cn("kante kante-s grid grid-cols-[auto_1fr_auto] items-center gap-x-2 px-2.5 py-1.5", stand.spieler[stand.dran]?.uid === p.uid && stand.phase === "spiel" ? "bg-white/20" : "bg-white/[.07]", p.pleite && "opacity-60")}>
+        <li key={`${p.uid}-${p.pleite}`} className={cn("kante kante-s relative grid grid-cols-[auto_1fr_auto] items-center gap-x-2 px-2.5 py-1.5", stand.spieler[stand.dran]?.uid === p.uid && stand.phase === "spiel" ? "bg-white/20" : "bg-white/[.07]", p.pleite && "ani-wackeln opacity-60")}>
           <span aria-hidden className="size-3 rounded-full" style={{ background: FARBEN[p.farbe] }} />
           <span className="min-w-0 truncate font-semibold">{p.name}{p.pleite ? " (pleite)" : p.zelle ? " (Zelle)" : ""}</span>
-          <span className="text-right tabular-nums"><b>{p.geld}</b> <span className="opacity-80">/ {vermoegen(stand, p.uid)}</span></span>
+          <span className="relative text-right tabular-nums"><b>{p.geld}</b> <span className="opacity-80">/ {vermoegen(stand, p.uid)}</span><FliegendeZahlen wert={p.geld} className="left-auto right-0 translate-x-0 text-sm" /></span>
         </li>
       ))}
       <li className="px-2.5 text-xs opacity-80">Bargeld / Vermögen in {G}. Vermögen heißt Geld plus Orte zum Kaufpreis plus Zelte und Hütten zum Baupreis. Der farbige Balken unter einem Ort zeigt, wem er gehört.</li>
@@ -274,7 +331,7 @@ function Aktionen({ stand, uid, dran, schicke }: { stand: GStand; uid: string; d
     <div className="kante grid gap-3 bg-white/[.06] p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold"><span aria-hidden className="mr-2 inline-block size-3 rounded-full align-middle" style={{ background: FARBEN[ich.farbe] }} />{ich.name}</p>
-        <p className="breit text-2xl tabular-nums">{ich.geld} <span className="text-sm font-semibold">{G}</span></p>
+        <p className="breit relative text-2xl tabular-nums"><ZaehlZahl wert={ich.geld} /> <span className="text-sm font-semibold">{G}</span><FliegendeZahlen wert={ich.geld} className="text-xl" /></p>
       </div>
       {ich.freikarten > 0 && <p className="text-sm">Du hast {ich.freikarten} Freikarte{ich.freikarten > 1 ? "n" : ""} aus der Zelle.</p>}
       {!dran ? (
@@ -282,7 +339,7 @@ function Aktionen({ stand, uid, dran, schicke }: { stand: GStand; uid: string; d
       ) : stand.schritt === "wuerfeln" ? (
         <div className="flex flex-wrap gap-2">
           {ich.zelle > 0 && <p className="w-full text-sm">Du sitzt in der Zelle (Versuch {ich.zelle} von 3). Mit einem Pasch kommst du raus.</p>}
-          <Button className="h-14 min-w-40 text-xl" onClick={() => schicke({ a: "wuerfeln" })}>{stand.nochmal ? "Pasch: noch mal würfeln" : "Würfeln"}</Button>
+          <Button key={`${stand.runde}-${stand.dran}-${stand.nochmal}`} className="ani-leuchten h-14 min-w-40 text-xl" onClick={() => schicke({ a: "wuerfeln" })}>{stand.nochmal ? "Pasch: noch mal würfeln" : "Würfeln"}</Button>
           {ich.zelle > 0 && ich.geld >= ZELLE_PREIS && <Button variant="outline" onClick={() => schicke({ a: "zelleZahlen" })}>{ZELLE_PREIS} zahlen und raus</Button>}
           {ich.zelle > 0 && ich.freikarten > 0 && <Button variant="outline" onClick={() => schicke({ a: "zelleKarte" })}>Freikarte nehmen</Button>}
         </div>
@@ -324,7 +381,7 @@ function Auktion({ stand, uid, schicke, jetzt }: { stand: GStand; uid: string; s
     <div className="kante brand grid gap-2 p-4">
       <p className="text-sm font-semibold">Versteigerung{rest !== null ? `, noch ${rest} Sekunden` : ""}</p>
       <p className="breit text-2xl">{f.name} <span className="text-base font-semibold">(Preis {f.preis})</span></p>
-      <p className="font-semibold">{au.hoechst ? `${fuehre ? "Du führst" : stand.spieler.find((p) => p.uid === au.hoechst!.uid)?.name + " führt"} mit ${au.hoechst.betrag} ${G}` : "Noch kein Gebot"}</p>
+      <p key={au.hoechst?.betrag ?? 0} className="ani-pop origin-left font-semibold">{au.hoechst ? `${fuehre ? "Du führst" : stand.spieler.find((p) => p.uid === au.hoechst!.uid)?.name + " führt"} mit ${au.hoechst.betrag} ${G}` : "Noch kein Gebot"}</p>
       {!fuehre && (
         <div className="flex flex-wrap gap-2">
           {[10, 50, 100].map((plus) => {

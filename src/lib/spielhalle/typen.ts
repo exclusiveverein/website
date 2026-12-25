@@ -18,6 +18,8 @@ export interface Automat {
   status(): string;
   schritt(dt: number, e: Eingabe): void;
   zeichnen(g: CanvasRenderingContext2D): void;
+  /** Optik obendrauf (Funken, Wackeln), zeichnet die Spielhalle nach dem Spiel. */
+  effekte?: import("./effekte").Effekte;
 }
 
 export const FARBE = { grund: "#000000", weiss: "#ffffff", rot: "#e30009", dunkelrot: "#7a0006", bier: "#ffb000", grau: "#3a3a3a", hellgrau: "#9a9a9a", gruen: "#3ddc84" } as const;

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Konfetti } from "@/components/effekte";
 import { WinterBild } from "@/components/winter-bild";
 import { cn } from "@/lib/utils";
 import { ANSAGE, ROLLEN, type Oeffentlich, type Rolle } from "@/lib/werwolf";
@@ -124,6 +125,7 @@ export function Buehne({ stand, raum, verbunden = true, eingebettet = false, rec
   return (
     <div ref={flaeche} className={cn("@container relative flex flex-col overflow-hidden bg-black text-white", eingebettet ? "kante min-h-[min(78vh,62cqw)] w-full" : "fixed inset-0 z-[70]")}>
       <Himmel nacht={nacht} woelfe={!!ende && stand?.gewinner === "wolf"} silvester={silvester} />
+      <Konfetti an={!!ende && stand?.gewinner === "dorf"} />
 
       <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-[4cqw] pt-[2.5cqw] text-[max(13px,1.3cqw)] font-semibold">
         <span>{offenAm ? <>Mitspielen: Werwolf → Mitspielen → Raum <span className="breit text-[1.35em]">{raum}</span></> : `Raum ${raum}`}{mitternacht && <span className="ml-3 rounded-sm bg-white/15 px-2 py-0.5 tabular-nums">{mitternacht}</span>}</span>
@@ -161,7 +163,7 @@ export function Buehne({ stand, raum, verbunden = true, eingebettet = false, rec
               <div className="relative overflow-hidden bg-black/60 px-[2.5cqw] py-[1.6cqw] ring-4 ring-[#e30009]">
                 <span className="block text-[clamp(13px,1.5cqw,32px)] font-semibold">Gifttrank</span>
                 <span className="breit block text-[clamp(24px,3.8cqw,84px)] leading-none">{nw.gift ?? "nicht benutzt"}</span>
-                {nw.gift && [0, 1, 2].map((i) => <span key={i} aria-hidden className="absolute top-0 h-[1.2cqw] w-[.6cqw] rounded-b-full bg-[#e30009]" style={{ left: `${25 + i * 25}%`, animation: `ww-tropfen 1.6s ${i * 0.4}s ease-in infinite` }} />)}
+                {nw.gift && [0, 1, 2].map((i) => <span key={i} aria-hidden className="nur-bewegt absolute top-0 h-[1.2cqw] w-[.6cqw] rounded-b-full bg-[#e30009]" style={{ left: `${25 + i * 25}%`, animation: `ww-tropfen 1.6s ${i * 0.4}s ease-in infinite` }} />)}
               </div>
             </>
           )}
@@ -172,7 +174,7 @@ export function Buehne({ stand, raum, verbunden = true, eingebettet = false, rec
         <ul className="relative mt-[2.5cqw] flex flex-wrap gap-[2cqw] px-[4cqw]">
           {tote.map((t, i) => (
             <li key={t.name} className="relative overflow-hidden bg-black px-[3cqw] py-[1.6cqw] ring-4 ring-white" style={{ animation: `ww-tod 1.1s ${0.5 + i * 0.5}s ease-out both` }}>
-              <span aria-hidden className="absolute inset-0 bg-[#e30009]" style={{ animation: `ww-blitz .9s ${0.5 + i * 0.5}s ease-out both` }} />
+              <span aria-hidden className="nur-bewegt absolute inset-0 bg-[#e30009]" style={{ animation: `ww-blitz .9s ${0.5 + i * 0.5}s ease-out both` }} />
               <span className="breit relative block text-[clamp(28px,4.8cqw,110px)] leading-none">{t.name}</span>
               {t.rolle && <span className="relative mt-[.6cqw] block text-[clamp(15px,1.9cqw,42px)] font-semibold text-[#ff4d4f]">{ROLLEN[t.rolle].name}</span>}
             </li>

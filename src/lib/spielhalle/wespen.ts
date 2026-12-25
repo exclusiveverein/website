@@ -1,3 +1,4 @@
+import { Effekte } from "./effekte";
 import { FARBE, jeStufe, kante, klemm, text, type Automat, type Eingabe, type Stufe, type Zufall } from "./typen";
 
 /**
@@ -11,7 +12,7 @@ type Schuss = { x: number; y: number; vy: number };
 export class Wespen implements Automat {
   readonly breite = B;
   readonly hoehe = H;
-  punkte = 0; vorbei = false;
+  punkte = 0; vorbei = false; effekte = new Effekte();
   leben = 3; welle = 1;
   x = B / 2;
   wespen: Wespe[] = [];
@@ -45,7 +46,7 @@ export class Wespen implements Automat {
     else this.x += ((e.rechts ? 1 : 0) - (e.links ? 1 : 0)) * 260 * dt;
     this.x = klemm(this.x, 20, B - 20);
     this.abkuehlen -= dt;
-    if ((e.aktion || e.neu.aktion || e.zeiger) && !this.korken && this.abkuehlen <= 0) { this.korken = { x: this.x, y: H - 54, vy: -520 }; this.abkuehlen = 0.25; }
+    if ((e.aktion || e.neu.aktion || e.zeiger) && !this.korken && this.abkuehlen <= 0) { this.korken = { x: this.x, y: H - 54, vy: -520 }; this.abkuehlen = 0.25; this.effekte.funken(this.x, H - 56, FARBE.bier, 4, 60, 0); }
     // Schwarm
     const lebende = this.wespen.filter((w) => w.lebt);
     const tempo = (0.55 - Math.min(0.42, (SPALTEN * ZEILEN - lebende.length) * 0.012 + (this.welle - 1) * 0.04)) * this.marsch;
@@ -73,9 +74,14 @@ export class Wespen implements Automat {
       if (k.y < 24) this.korken = null;
       else {
         const w = lebende.find((w) => k.x >= w.x && k.x <= w.x + WB && k.y >= w.y && k.y <= w.y + WH);
-        if (w) { w.lebt = false; this.korken = null; this.punkte += (ZEILEN - w.zeile) * 10; }
-        else if (this.hornisse && Math.abs(k.x - this.hornisse.x) < 18 && k.y < 46) { this.punkte += [50, 100, 150, 300][Math.floor(this.z() * 4)]; this.hornisse = null; this.korken = null; }
-        else { const d = this.deckung.findIndex((d) => k.x >= d.x && k.x <= d.x + 10 && k.y >= d.y && k.y <= d.y + 8); if (d >= 0) { this.deckung.splice(d, 1); this.korken = null; } }
+        if (w) {
+          w.lebt = false; this.korken = null; this.punkte += (ZEILEN - w.zeile) * 10;
+          this.effekte.explosion(w.x + WB / 2, w.y + WH / 2, ["#ffd23f", "#111111", FARBE.weiss]); this.effekte.zahl(w.x + WB / 2, w.y, `+${(ZEILEN - w.zeile) * 10}`, "#ffd23f", 13);
+        } else if (this.hornisse && Math.abs(k.x - this.hornisse.x) < 18 && k.y < 46) {
+          const p = [50, 100, 150, 300][Math.floor(this.z() * 4)];
+          this.punkte += p; this.effekte.explosion(this.hornisse.x, 36, [FARBE.rot, "#ffd23f", FARBE.weiss]); this.effekte.zahl(this.hornisse.x, 50, `+${p}`, FARBE.rot, 20); this.effekte.wackeln(4, 0.2);
+          this.hornisse = null; this.korken = null;
+        } else { const d = this.deckung.findIndex((d) => k.x >= d.x && k.x <= d.x + 10 && k.y >= d.y && k.y <= d.y + 8); if (d >= 0) { this.effekte.funken(this.deckung[d].x + 5, this.deckung[d].y + 4, "#8a5a2b", 6, 70); this.deckung.splice(d, 1); this.korken = null; } }
       }
     }
     // Stachel
@@ -91,9 +97,12 @@ export class Wespen implements Automat {
       this.deckung = this.deckung.filter((d) => !(d.x + 10 > w.x && d.x < w.x + WB && d.y + 8 > w.y && d.y < w.y + WH));
       if (w.y + WH >= H - 56) { this.leben = 0; this.vorbei = true; return; }
     }
-    if (!this.wespen.some((w) => w.lebt)) { this.welle++; this.punkte += 200; this.welleStarten(); this.stachel = []; }
+    if (!this.wespen.some((w) => w.lebt)) { this.welle++; this.punkte += 200; this.welleStarten(); this.stachel = []; this.effekte.blitz("#ffd23f", 0.5); this.effekte.zahl(B / 2, H / 2, `Welle ${this.welle}`, FARBE.weiss, 30); }
   }
-  private treffer() { this.leben--; this.getroffen = 1; this.stachel = []; if (this.leben <= 0) this.vorbei = true; }
+  private treffer() {
+    this.leben--; this.getroffen = 1; this.stachel = []; if (this.leben <= 0) this.vorbei = true;
+    this.effekte.funken(this.x, H - 44, [FARBE.rot, FARBE.weiss], 24, 180); this.effekte.blitz(FARBE.rot, 0.45); this.effekte.wackeln(8, 0.4);
+  }
 
   zeichnen(g: CanvasRenderingContext2D) {
     g.fillStyle = FARBE.grund; g.fillRect(0, 0, B, H);

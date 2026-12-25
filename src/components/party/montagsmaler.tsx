@@ -10,6 +10,7 @@ import {
 } from "@/lib/montagsmaler";
 import { cn } from "@/lib/utils";
 import { StufeWahl } from "@/components/stufe-wahl";
+import { Konfetti, ZaehlZahl } from "@/components/effekte";
 import { PartyBuehne, RaumLeiste, RaumWahl, useRaumAusAdresse, useRestzeit, useSpielraum } from "./spielraum";
 
 const B = 1000, H = 750;
@@ -147,11 +148,11 @@ function Rangliste({ stand, klein = false }: { stand: MStand; klein?: boolean })
   return (
     <ol className={cn("grid gap-1", klein ? "text-sm" : "text-[max(14px,1.35cqw)]")}>
       {liste.map((p, i) => (
-        <li key={p.uid} className={cn("kante kante-s flex items-center gap-2 px-2.5 py-1.5", stand.erraten.some((e) => e.uid === p.uid) ? "bg-[#0f5a2c]" : p.uid === stand.zeichner ? "brand" : "bg-white/10")}>
+        <li key={`${p.uid}-${stand.erraten.some((e) => e.uid === p.uid)}`} className={cn("kante kante-s flex items-center gap-2 px-2.5 py-1.5", stand.erraten.some((e) => e.uid === p.uid) ? "ani-pop bg-[#0f5a2c]" : p.uid === stand.zeichner ? "brand" : "bg-white/10")}>
           <span className="w-5 text-right tabular-nums opacity-90">{i + 1}.</span>
           <span className="min-w-0 flex-1 truncate font-semibold">{p.name}{p.uid === stand.zeichner && stand.phase !== "ende" && " ✎"}</span>
           {stand.phase !== "ende" && plus(p.uid) > 0 && <span className="text-xs font-semibold tabular-nums">+{plus(p.uid)}</span>}
-          <span className="breit tabular-nums">{p.punkte}</span>
+          <span className="breit tabular-nums"><ZaehlZahl wert={p.punkte} /></span>
         </li>
       ))}
     </ol>
@@ -231,7 +232,7 @@ function Runde({ stand, uid, beamer, zeichner, rest, nameVon, striche, bildV, ne
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
           <p className={cn("breit leading-none", beamer ? "text-[clamp(26px,4.2cqw,90px)]" : "text-[clamp(22px,4cqw,44px)]")}>{kopf}</p>
           {rest !== null && stand.phase !== "aufloesung" && (
-            <p className={cn("breit tabular-nums leading-none", beamer ? "text-[clamp(30px,5cqw,110px)]" : "text-[clamp(26px,4.5cqw,48px)]", rest <= 10 && "text-[#ff4d4f]")} aria-label={`${rest} Sekunden`}>{rest}</p>
+            <p key={rest <= 10 ? rest : "x"} className={cn("breit tabular-nums leading-none", beamer ? "text-[clamp(30px,5cqw,110px)]" : "text-[clamp(26px,4.5cqw,48px)]", rest <= 10 && "ani-pop text-[#ff4d4f]")} aria-label={`${rest} Sekunden`}>{rest}</p>
           )}
         </div>
         {stand.phase === "malen" && stand.hinweis && !zeichner && (
@@ -260,7 +261,7 @@ function Runde({ stand, uid, beamer, zeichner, rest, nameVon, striche, bildV, ne
 
         {!beamer && stand.phase === "malen" && !zeichner && (
           habErraten
-            ? <p className="kante kante-s bg-[#0f5a2c] px-4 py-3 font-semibold">Richtig{geraten ? `: ${geraten}` : ""}. Warte auf die anderen.</p>
+            ? <div className="relative"><Konfetti an menge={90} dauer={2200} /><p className="ani-pop kante kante-s bg-[#0f5a2c] px-4 py-3 font-semibold">Richtig{geraten ? `: ${geraten}` : ""}. Warte auf die anderen.</p></div>
             : <Raten stand={stand} uid={uid} schicke={schicke} onRichtig={setGeraten} />
         )}
         {zeichner && stand.phase === "malen" && (
@@ -451,9 +452,10 @@ function Ende({ stand }: { stand: MStand }) {
   const liste = [...stand.spieler].sort((a, b) => b.punkte - a.punkte);
   return (
     <div className="my-auto grid gap-[2cqw] @3xl:grid-cols-[1fr_minmax(0,40%)] @3xl:items-center">
+      <Konfetti an />
       <div>
         <p className="text-[max(15px,1.8cqw)] font-semibold">Gewonnen hat</p>
-        <p className="breit text-[clamp(40px,9cqw,190px)] leading-[.9]" style={{ animation: "ww-auf .9s ease-out both" }}>{liste[0]?.name ?? "niemand"}</p>
+        <p className="ani-pop breit origin-left text-[clamp(40px,9cqw,190px)] leading-[.9]">{liste[0]?.name ?? "niemand"}</p>
         <p className="mt-2 text-[max(15px,1.8cqw)] font-semibold tabular-nums">{liste[0]?.punkte ?? 0} Punkte</p>
       </div>
       <Rangliste stand={stand} />

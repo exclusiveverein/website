@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { mitspieler, rundUmSilvester } from "@/lib/party-kanal";
 import { RATEN, ratWoerter, zufall, type RatKategorie } from "@/lib/partywoerter";
 import { StufeWahl } from "@/components/stufe-wahl";
+import { Konfetti } from "@/components/effekte";
 import { db } from "@/lib/supabase";
 import { anfang, wAktion, wTakt, zielVon, type WAktion, type WExtra, type WStand, type Zettel } from "@/lib/wer-bin-ich";
 import { cn } from "@/lib/utils";
@@ -212,6 +213,7 @@ function Spielfeld({ stand, uid, raum, zettel, beamer, rest, host, nameVon, schi
     <div className="flex flex-1 flex-col gap-[max(12px,2cqw)]">
       {ende ? (
         <div>
+          <Konfetti an />
           <p className="text-[max(15px,1.8cqw)] font-semibold">Alle Zettel sind aufgedeckt</p>
           <p className="breit text-[clamp(34px,7cqw,150px)] leading-[.92]" style={{ animation: "ww-auf .9s ease-out both" }}>{stand.erraten[0] ? `${nameVon(stand.erraten[0])} war am schnellsten` : "Fertig"}</p>
         </div>
@@ -225,7 +227,7 @@ function Spielfeld({ stand, uid, raum, zettel, beamer, rest, host, nameVon, schi
             </p>
           </div>
           <div className="flex items-center gap-4">
-            {rest !== null && <p className={cn("breit tabular-nums leading-none", beamer ? "text-[clamp(30px,5cqw,110px)]" : "text-4xl", rest <= 5 && "text-[#ff4d4f]")}>{rest}</p>}
+            {rest !== null && <p key={rest <= 5 ? rest : "x"} className={cn("breit tabular-nums leading-none", beamer ? "text-[clamp(30px,5cqw,110px)]" : "text-4xl", rest <= 5 && "ani-pop text-[#ff4d4f]")}>{rest}</p>}
             {!beamer && (ichDran || host) && <Button onClick={() => schicke({ a: "weiter" })}>{ichDran ? "Nein, nächste Person" : "Nächste Person"}</Button>}
           </div>
         </div>
@@ -239,7 +241,8 @@ function Spielfeld({ stand, uid, raum, zettel, beamer, rest, host, nameVon, schi
           // Am Beamer nur erratene Begriffe, sonst würde jeder seinen eigenen sehen
           const begriff = beamer ? (erraten ? z?.begriff : null) : z?.begriff;
           return (
-            <li key={p.uid} className={cn("kante flex flex-col gap-1 p-3", p.uid === stand.dran ? "brand" : erraten ? "bg-[#0f5a2c]" : "bg-white/10")}>
+            <li key={`${p.uid}-${erraten}`} className={cn("kante relative flex flex-col gap-1 p-3", p.uid === stand.dran ? "brand" : erraten ? "ani-pop bg-[#0f5a2c]" : "bg-white/10")}>
+              {erraten && ich && !ende && <Konfetti an menge={80} dauer={2200} />}
               <span className="flex items-center justify-between gap-2 text-sm font-semibold">
                 <span className="truncate">{p.name}{ich && " (du)"}</span>
                 {erraten && <span className="tabular-nums">{platz(p.uid) ? `${platz(p.uid)}. ✓` : "✓"}</span>}

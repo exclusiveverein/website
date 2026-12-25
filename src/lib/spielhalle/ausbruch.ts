@@ -1,3 +1,4 @@
+import { Effekte } from "./effekte";
 import { FARBE, jeStufe, kante, klemm, text, type Automat, type Eingabe, type Stufe, type Zufall } from "./typen";
 
 /** Kronkorken-Ausbruch: mit dem Brett den Kronkorken gegen die Kistenwand spielen, bis alle Kisten weg sind. */
@@ -13,7 +14,7 @@ const MUSTER: string[][] = [
 export class Ausbruch implements Automat {
   readonly breite = B;
   readonly hoehe = H;
-  punkte = 0; vorbei = false;
+  punkte = 0; vorbei = false; effekte = new Effekte();
   leben = 3; stufe = 1;
   brett = B / 2;
   ball = { x: B / 2, y: H - 60, vx: 0, vy: 0 };
@@ -62,9 +63,11 @@ export class Ausbruch implements Automat {
     if (b.vy > 0 && b.y + R >= by && b.y + R <= by + 12 && Math.abs(b.x - this.brett) <= this.brettBreite / 2 + R) {
       const versatz = (b.x - this.brett) / (this.brettBreite / 2), v = Math.min(620, Math.hypot(b.vx, b.vy) * 1.01);
       b.vx = Math.sin(versatz * 1.05) * v; b.vy = -Math.cos(versatz * 1.05) * v; b.y = by - R;
+      this.effekte.funken(b.x, by, FARBE.weiss, 5, 70, 120);
     }
     if (b.y > H + R) {
       this.leben--; this.klebt = true;
+      this.effekte.blitz(FARBE.rot, 0.4); this.effekte.wackeln(7, 0.35);
       if (this.leben <= 0) this.vorbei = true;
       return;
     }
@@ -73,9 +76,12 @@ export class Ausbruch implements Automat {
       const ueberX = Math.min(b.x + R - k.x, k.x + KB - (b.x - R)), ueberY = Math.min(b.y + R - k.y, k.y + KH - (b.y - R));
       if (ueberX < ueberY) b.vx = -b.vx; else b.vy = -b.vy;
       k.harte--;
-      if (k.harte <= 0) { this.kisten = this.kisten.filter((x) => x !== k); this.punkte += (6 - k.reihe) * 10; }
-      else this.punkte += 5;
-      if (!this.kisten.length) { this.stufe++; this.punkte += 500; this.aufbauen(); }
+      const mx = k.x + KB / 2, my = k.y + KH / 2;
+      if (k.harte <= 0) {
+        this.kisten = this.kisten.filter((x) => x !== k); this.punkte += (6 - k.reihe) * 10;
+        this.effekte.funken(mx, my, [REIHEN[k.reihe], FARBE.weiss], 14, 150); this.effekte.zahl(mx, my, `+${(6 - k.reihe) * 10}`, "#ffd23f", 13);
+      } else { this.punkte += 5; this.effekte.funken(mx, my, FARBE.weiss, 6, 90); }
+      if (!this.kisten.length) { this.stufe++; this.punkte += 500; this.aufbauen(); this.effekte.blitz(FARBE.bier, 0.6); this.effekte.zahl(B / 2, H / 2, "+500", FARBE.bier, 30); }
       break;
     }
   }

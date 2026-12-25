@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SPIELE, spielDef, type SpielDef, type SpielId, type Taste } from "@/lib/spielhalle";
 import { ruhe, STUFEN, type Automat, type Eingabe, type Stufe } from "@/lib/spielhalle/typen";
+import { useBewegung } from "@/lib/bewegung";
 import { db } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +52,7 @@ export function SpielhalleSeite() {
         <>
           <button type="button" onClick={() => waehlen(null)} className="mb-4 text-sm font-semibold underline underline-offset-4">Zurück zur Spielhalle</button>
           <h1 className="breit text-[clamp(30px,5vw,52px)] leading-none">{gewaehlt.name}</h1>
+          <p className="mt-1 font-semibold text-primary">Spielt sich wie {gewaehlt.wie}</p>
           <p className="mt-2 max-w-prose text-muted">{gewaehlt.text}</p>
           <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
             <AutomatSpiel key={gewaehlt.id} def={gewaehlt} onEingetragen={laden} />
@@ -68,7 +70,10 @@ export function SpielhalleSeite() {
                 <li key={d.id}>
                   <button type="button" onClick={() => waehlen(d)} className="kante group grid h-full w-full gap-3 bg-black p-4 text-left text-white outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <Vorschau def={d} />
-                    <span className="breit text-xl group-hover:underline group-hover:underline-offset-4">{d.name}</span>
+                    <span>
+                      <span className="breit block text-xl group-hover:underline group-hover:underline-offset-4">{d.name}</span>
+                      <span className="block text-sm font-semibold text-[#ff6b6b]">Spielt sich wie {d.wie}</span>
+                    </span>
                     <span className="text-sm text-white/85">{d.text}</span>
                     <span className="text-sm font-semibold">{erster ? `Rekord ${STUFE_NAME[erster.st]}: ${erster.e!.punkte} von ${erster.e!.name}` : "Noch kein Rekord"}</span>
                   </button>
@@ -152,16 +157,26 @@ export function AutomatSpiel({ def, onEingetragen, eintragen = true, ziel, onZie
 
   useEffect(() => { const t = setTimeout(() => { try { setRekord(Number(localStorage.getItem(rekordSchluessel) ?? 0)); } catch { /* egal */ } }, 0); return () => clearTimeout(t); }, [rekordSchluessel]);
 
+  // Effekte (Funken, Wackeln, Blitz) nur, wenn Bewegung erlaubt ist
+  const bewegt = useBewegung();
+  const bewegtRef = useRef(bewegt);
+  useEffect(() => { bewegtRef.current = bewegt; });
+  const nachlauf = useRef(0);
   const zeichnen = useCallback(() => {
     const c = leinwand.current, s = spiel.current;
     if (!c || !s) return;
     const g = c.getContext("2d");
     if (!g) return;
-    g.setTransform(c.width / s.breite, 0, 0, c.height / s.hoehe, 0, 0);
+    const kx = c.width / s.breite, ky = c.height / s.hoehe, eff = bewegtRef.current ? s.effekte : undefined;
+    const [vx, vy] = eff ? eff.versatz() : [0, 0];
+    if (vx || vy) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height); }
+    g.setTransform(kx, 0, 0, ky, vx * kx, vy * ky);
     s.zeichnen(g);
+    eff?.zeichnen(g, s.breite, s.hoehe);
   }, []);
 
   const neu = useCallback(() => {
+    cancelAnimationFrame(nachlauf.current);
     const s = def.neu(stufe);
     spiel.current = s;
     const c = leinwand.current;
@@ -196,6 +211,7 @@ export function AutomatSpiel({ def, onEingetragen, eintragen = true, ziel, onZie
       while (rest >= 1 / 60) {
         rest -= 1 / 60;
         s.schritt(1 / 60, eingabe.current);
+        s.effekte?.schritt(1 / 60);
         eingabe.current = { ...eingabe.current, neu: {} };
         if (s.vorbei) break;
       }
@@ -203,7 +219,15 @@ export function AutomatSpiel({ def, onEingetragen, eintragen = true, ziel, onZie
       const zr = zielRef.current;
       if (!zr.erreicht && zr.ziel?.(s)) { zr.erreicht = true; zr.onZiel?.(); }
       if (jetzt - anzeigeZeit > 200) { anzeigeZeit = jetzt; setAnzeige({ punkte: s.punkte, status: s.status() }); }
-      if (s.vorbei) { setAnzeige({ punkte: s.punkte, status: s.status() }); setPhase("vorbei"); void abschliessen(s.punkte); return; }
+      if (s.vorbei) {
+        setAnzeige({ punkte: s.punkte, status: s.status() }); setPhase("vorbei"); void abschliessen(s.punkte);
+        // Funken und Explosionen noch kurz auslaufen lassen
+        let vorher = jetzt;
+        const bis = jetzt + 1600;
+        const nach = (t: number) => { s.effekte?.schritt(Math.min(0.05, (t - vorher) / 1000)); vorher = t; zeichnen(); if (t < bis && spiel.current === s) nachlauf.current = requestAnimationFrame(nach); };
+        nachlauf.current = requestAnimationFrame(nach);
+        return;
+      }
       requestAnimationFrame(takt);
     };
     requestAnimationFrame(takt);

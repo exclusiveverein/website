@@ -1,3 +1,4 @@
+import { Effekte } from "./effekte";
 import { FARBE, jeStufe, kante, text, type Automat, type Eingabe, type Stufe, type Zufall } from "./typen";
 
 /**
@@ -17,7 +18,7 @@ const ARTEN = [
 export class Keller implements Automat {
   readonly breite = W * Z;
   readonly hoehe = H * Z + LEISTE;
-  punkte = 0; vorbei = false; gewonnen = false;
+  punkte = 0; vorbei = false; gewonnen = false; effekte = new Effekte();
   tiefe = 1; lp = 16; maxLp = 16; angriff = 3; ep = 0; stufe = 1; gold = 0; erlegt = 0;
   karte: number[][] = []; // 0 Wand, 1 Boden, 2 Treppe
   gesehen: boolean[][] = []; sicht: boolean[][] = [];
@@ -92,29 +93,33 @@ export class Keller implements Automat {
     if ((dx || dy) && v) {
       const s = this.zw(1, this.angriff), a = ARTEN[v.art];
       v.lp -= s;
+      const vx = v.x * Z + Z / 2, vy = v.y * Z + Z / 2;
+      this.effekte.funken(vx, vy, [FARBE.weiss, FARBE.rot], v.lp <= 0 ? 18 : 7, v.lp <= 0 ? 120 : 70, 80);
+      this.effekte.zahl(vx, vy - 8, `-${s}`, FARBE.weiss, 12);
       if (v.lp <= 0) {
         this.viecher = this.viecher.filter((q) => q !== v); this.erlegt++; this.punkte += 10 * (v.art + 1); this.ep += a.ep;
         this.melden(`${a.name} erledigt.`);
-        while (this.ep >= this.stufe * 10) { this.ep -= this.stufe * 10; this.stufe++; this.maxLp += 4; this.angriff++; this.lp = this.maxLp; this.melden(`Level ${this.stufe}: mehr Kraft und Lebenspunkte.`); }
+        while (this.ep >= this.stufe * 10) { this.ep -= this.stufe * 10; this.stufe++; this.maxLp += 4; this.angriff++; this.lp = this.maxLp; this.melden(`Level ${this.stufe}: mehr Kraft und Lebenspunkte.`); this.effekte.blitz(FARBE.bier, 0.5); this.effekte.zahl(this.x * Z + Z / 2, this.y * Z - 6, `Level ${this.stufe}`, FARBE.bier, 16); }
       } else this.melden(`Du triffst die ${a.name} (${s}).`);
     } else if ((dx || dy) && this.frei(nx, ny)) {
       this.x = nx; this.y = ny;
       const d = this.dinge.find((q) => q.x === nx && q.y === ny);
       if (d) {
         this.dinge = this.dinge.filter((q) => q !== d);
-        if (d.art === "gold") { this.gold += d.wert; this.punkte += d.wert; this.melden(`${d.wert} Gulden gefunden.`); }
-        if (d.art === "brezel") { this.lp = Math.min(this.maxLp, this.lp + d.wert); this.melden("Eine Brezel. Lecker."); }
-        if (d.art === "krug") { this.maxLp += d.wert; this.lp += d.wert; this.melden("Ein Krug Bier. Du fühlst dich stärker."); }
+        const dx2 = nx * Z + Z / 2, dy2 = ny * Z + Z / 2;
+        if (d.art === "gold") { this.gold += d.wert; this.punkte += d.wert; this.melden(`${d.wert} Gulden gefunden.`); this.effekte.funken(dx2, dy2, [FARBE.bier, "#ffd23f"], 12, 90); this.effekte.zahl(dx2, dy2 - 8, `+${d.wert}`, FARBE.bier, 13); }
+        if (d.art === "brezel") { this.lp = Math.min(this.maxLp, this.lp + d.wert); this.melden("Eine Brezel. Lecker."); this.effekte.zahl(dx2, dy2 - 8, `+${d.wert} LP`, FARBE.gruen, 12); }
+        if (d.art === "krug") { this.maxLp += d.wert; this.lp += d.wert; this.melden("Ein Krug Bier. Du fühlst dich stärker."); this.effekte.funken(dx2, dy2, FARBE.gruen, 10, 80); }
         if (d.art === "fass" && this.koeder) {
           // Das Fass rollt in eine andere Ecke, und ein neuer Geist taucht auf
           let ziel: number[] | null = null;
           for (let v = 0; v < 400 && !ziel; v++) { const xx = this.zw(1, W - 2), yy = this.zw(1, H - 2); if (this.karte[yy][xx] === 1 && Math.abs(xx - nx) + Math.abs(yy - ny) > 12 && !this.belegt(xx, yy)) ziel = [xx, yy]; }
           if (ziel) { this.dinge.push({ ...d, x: ziel[0], y: ziel[1] }); this.viecher.push({ x: ziel[0], y: ziel[1], art: 2, lp: ARTEN[2].lp }); }
           else this.dinge.push(d);
-          this.punkte += 25; this.melden("Fast! Das goldene Fass rollt davon, irgendwo anders hin.");
-        } else if (d.art === "fass") { this.punkte += d.wert; this.gewonnen = true; this.vorbei = true; this.melden("Das goldene Fass gehört dir!"); return; }
+          this.punkte += 25; this.melden("Fast! Das goldene Fass rollt davon, irgendwo anders hin."); this.effekte.funken(dx2, dy2, ["#ffd23f", FARBE.bier, FARBE.weiss], 30, 200); this.effekte.wackeln(5, 0.3);
+        } else if (d.art === "fass") { this.punkte += d.wert; this.gewonnen = true; this.vorbei = true; this.melden("Das goldene Fass gehört dir!"); for (let i = 0; i < 5; i++) this.effekte.explosion(dx2 + (i - 2) * 30, dy2 - (i % 2) * 20, ["#ffd23f", FARBE.bier, FARBE.weiss]); this.effekte.blitz("#ffd23f", 0.8); return; }
       }
-      if (this.karte[ny][nx] === 2) { this.tiefe++; this.punkte += 100; this.geschoss(); return; }
+      if (this.karte[ny][nx] === 2) { this.tiefe++; this.punkte += 100; this.geschoss(); this.effekte.blitz(FARBE.weiss, 0.4); return; }
     }
     this.viecherZiehen();
     this.sehen();
@@ -124,6 +129,7 @@ export class Keller implements Automat {
       const a = ARTEN[v.art], abst = Math.max(Math.abs(v.x - this.x), Math.abs(v.y - this.y));
       if (abst === 1) {
         const s = this.zw(1, a.schaden); this.lp -= s; this.melden(`Die ${a.name} beißt dich (${s}).`);
+        this.effekte.blitz(FARBE.rot, 0.3); this.effekte.wackeln(3 + s, 0.25); this.effekte.zahl(this.x * Z + Z / 2, this.y * Z - 4, `-${s}`, FARBE.rot, 13);
         if (this.lp <= 0) { this.lp = 0; this.vorbei = true; this.melden(`Die ${a.name} war zu viel. Vorbei.`); return; }
         continue;
       }

@@ -174,7 +174,7 @@ export function WerwolfMitspielen({ startRaum }: { startRaum: string | null }) {
           <button type="button" onClick={() => setZeigen((z) => !z)} aria-expanded={zeigen}
             className={cn("kante p-5 text-left transition-colors", zeigen ? "bg-card ring-2 ring-primary" : "bg-foreground/[.07] hover:bg-foreground/[.1]")}>
             {zeigen ? (
-              <>
+              <span key={`${ich.rolle}-${zeigen}`} className="ani-drehen block">
                 <span className="text-sm text-muted">{ich.name}{ich.bm && " · ★ Bürgermeister"} · antippen zum Verdecken</span>
                 <span className={cn("breit block text-4xl", ich.rolle === "werwolf" && "text-primary")}>{ROLLEN[ich.rolle].name}</span>
                 <span className="mt-2 block">{ROLLEN[ich.rolle].text}</span>
@@ -185,11 +185,11 @@ export function WerwolfMitspielen({ startRaum }: { startRaum: string | null }) {
                     {g.gesehen.map((w) => <span key={`${w.runde}-${w.name}`} className="flex justify-between gap-3"><span>Nacht {w.runde}: <b>{w.name}</b></span><b className={w.werwolf ? "text-primary" : ""}>{w.werwolf ? "Werwolf" : "kein Werwolf"}</b></span>)}
                   </span>
                 )}
-              </>
+              </span>
             ) : <span className="breit text-xl">Meine Rolle ansehen<span className="block text-sm font-normal text-muted">Nur antippen, wenn keiner mitschaut.</span></span>}
           </button>
         ) : <p className="kante bg-foreground/[.06] p-5 font-semibold">{st?.phase === "aufbau" || !st?.phase ? "Du bist dabei. Warte, bis die Rollen verteilt werden." : "Du bist beigetreten. Warte, bis dich die Spielleitung ins laufende Spiel holt."}</p>}
-        {!ich.lebt && st?.phase !== "ende" && <p className="kante bg-black p-5 font-semibold text-white">Du bist tot. Bitte nicht mehr mitreden oder abstimmen.</p>}
+        {!ich.lebt && st?.phase !== "ende" && <p className="ani-wackeln kante bg-black p-5 font-semibold text-white">Du bist tot. Bitte nicht mehr mitreden oder abstimmen.</p>}
       </div>
       {st?.phase === "nacht" && !aufgabe && <p className="text-sm text-muted">Es ist Nacht. Wenn du dran bist, erscheint deine Aufgabe auf der Bühne.</p>}
       {fehler && <p role="alert" className="text-sm font-semibold text-primary">{fehler}</p>}
