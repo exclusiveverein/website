@@ -1,4 +1,4 @@
-import { FARBE, klemm, text, type Automat, type Eingabe, type Zufall } from "./typen";
+import { FARBE, jeStufe, klemm, text, type Automat, type Eingabe, type Stufe, type Zufall } from "./typen";
 
 /** Bierdeckel-Tennis: du links, der Wirt rechts. Wer zuerst 7 Punkte hat, gewinnt. */
 const B = 480, H = 320, SCHLAEGER = 64, DICKE = 10, R = 8, ZIEL = 7;
@@ -11,13 +11,18 @@ export class Tennis implements Automat {
   ball = { x: B / 2, y: H / 2, vx: 0, vy: 0 };
   warten = 1;
   private schlaege = 0; private daneben = 0;
-  constructor(private z: Zufall = Math.random) { this.aufschlag(1); }
+  private wirtTempo: number; private streuung: number; private start: number;
+  constructor(private z: Zufall = Math.random, readonly stufeWahl: Stufe = "mittel") {
+    [this.wirtTempo, this.streuung, this.start] = jeStufe(stufeWahl, [195, 2.0, 200], [250, 1.5, 230], [320, 0.9, 270]);
+    this.aufschlag(1);
+  }
 
   private aufschlag(richtung: number) {
     this.ball = { x: B / 2, y: H / 2, vx: 0, vy: 0 };
     this.warten = 0.9;
     const w = (this.z() - 0.5) * 0.8;
-    this.naechsterAufschlag = { vx: Math.cos(w) * 230 * richtung, vy: Math.sin(w) * 230 };
+    const v = this.start ?? 230;
+    this.naechsterAufschlag = { vx: Math.cos(w) * v * richtung, vy: Math.sin(w) * v };
   }
   private naechsterAufschlag = { vx: 230, vy: 0 };
   status() { return `${this.meins} : ${this.seins}`; }
@@ -30,7 +35,7 @@ export class Tennis implements Automat {
     this.ich = klemm(this.ich, SCHLAEGER / 2, H - SCHLAEGER / 2);
     // Der Wirt folgt dem Ball erst ab der Mitte und zielt etwas daneben
     const ziel = this.ball.vx > 0 && this.ball.x > B * 0.4 ? this.ball.y + this.daneben : H / 2;
-    const tempo = 250 + Math.min(60, this.schlaege * 2);
+    const tempo = this.wirtTempo + Math.min(60, this.schlaege * 2);
     this.wirt += klemm(ziel - this.wirt, -tempo * dt, tempo * dt);
     this.wirt = klemm(this.wirt, SCHLAEGER / 2, H - SCHLAEGER / 2);
     if (this.warten > 0) { this.warten -= dt; if (this.warten <= 0) { this.ball.vx = this.naechsterAufschlag.vx; this.ball.vy = this.naechsterAufschlag.vy; } return; }
@@ -50,7 +55,7 @@ export class Tennis implements Automat {
       }
       return false;
     };
-    if (b.vx < 0 && b.x - R <= 24 + DICKE / 2 && b.x > 10) { if (treffen(24, this.ich, 1)) { this.punkte += 10; this.daneben = (this.z() - 0.5) * SCHLAEGER * 1.5; } }
+    if (b.vx < 0 && b.x - R <= 24 + DICKE / 2 && b.x > 10) { if (treffen(24, this.ich, 1)) { this.punkte += 10; this.daneben = (this.z() - 0.5) * SCHLAEGER * this.streuung; } }
     if (b.vx > 0 && b.x + R >= B - 24 - DICKE / 2 && b.x < B - 10) treffen(B - 24, this.wirt, -1);
     if (b.x < -R) { this.seins++; this.aufschlag(1); }
     if (b.x > B + R) { this.meins++; this.punkte += 100; this.aufschlag(-1); }

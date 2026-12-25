@@ -21,7 +21,7 @@ const ZIELE: Record<SpielId, { text: string; erreicht: (s: Automat) => boolean }
   wespen: { text: "Welle 3 erreichen", erreicht: (s) => (s as unknown as { welle: number }).welle >= 3 },
   keller: { text: "das goldene Fass im fünften Geschoss finden", erreicht: (s) => (s as unknown as { gewonnen: boolean }).gewonnen },
 };
-const KOEDER: SpielDef[] = SPIELE.map((d) => (d.id === "keller" ? { ...d, neu: () => new Keller(Math.random, true) } : d));
+const KOEDER: SpielDef[] = SPIELE.map((d) => (d.id === "keller" ? { ...d, neu: () => new Keller(Math.random, "mittel", true) } : d));
 
 function neuerSchluessel() {
   const teil = () => Array.from(crypto.getRandomValues(new Uint8Array(2)), (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();

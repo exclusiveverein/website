@@ -1,5 +1,6 @@
 import { mitspieler, type Anwesend } from "./party-kanal";
 import { LISTEN, STANDARD, VORAUSWAHL } from "./slf-woerter";
+import { jeStufe, type Stufe } from "./spielhalle/typen";
 
 export type SKat = { id: string; name: string };
 export type SSpieler = { uid: string; name: string; punkte: number };
@@ -7,6 +8,8 @@ export type SStand = {
   host: string; seq: number; jetzt: number;
   phase: "warten" | "schreiben" | "pruefen" | "ende";
   spieler: SSpieler[]; bots: number;
+  /** Stufe: welche Buchstaben drankommen und wie viel die Bots wissen */
+  stufe: Stufe;
   kategorien: SKat[]; runden: number; dauer: number; stopp: boolean; thema: "silvester" | "klassisch";
   runde: number; buchstabe: string | null; benutzt: string[];
   /** Ende der Schreibzeit in Uhrzeit der Leitung */
@@ -21,7 +24,7 @@ export type SStand = {
   letzte: Record<string, number>;
 };
 export type SAktion =
-  | { a: "einstellen"; kategorien?: SKat[]; runden?: number; dauer?: number; stopp?: boolean; thema?: SStand["thema"]; bots?: number }
+  | { a: "einstellen"; kategorien?: SKat[]; runden?: number; dauer?: number; stopp?: boolean; thema?: SStand["thema"]; bots?: number; stufe?: Stufe }
   | { a: "start" } | { a: "neu" } | { a: "weiter" }
   | { a: "fortschritt"; n: number }
   | { a: "stopp" }
@@ -31,11 +34,14 @@ export type SAktion =
 
 /** Q, X und Y lassen wir weg, dafür gibt es kaum Antworten. */
 export const BUCHSTABEN = "ABCDEFGHIJKLMNOPRSTUVWZ".split("");
+/** Leicht: nur Buchstaben, mit denen in jeder Kategorie viel anfängt. Schwer: seltene Buchstaben kommen doppelt so oft. */
+const LEICHT = "ABDEFGHKLMNPRSTW".split(""), SELTEN = "CIJOUVZ".split("");
+export const buchstabenFuer = (stufe: Stufe) => stufe === "leicht" ? LEICHT : stufe === "schwer" ? [...BUCHSTABEN, ...SELTEN] : BUCHSTABEN;
 export const STOPP_MS = 10000;
 export const istBot = (uid: string) => uid.startsWith("bot-");
 
 export const anfang = (): Omit<SStand, "host" | "seq" | "jetzt"> => ({
-  phase: "warten", spieler: [], bots: 0,
+  phase: "warten", spieler: [], bots: 0, stufe: "mittel",
   kategorien: STANDARD.filter((k) => VORAUSWAHL.includes(k.id)), runden: 5, dauer: 90, stopp: true, thema: "klassisch",
   runde: 0, buchstabe: null, benutzt: [], bis: null, gestoppt: null, fortschritt: {}, antworten: {}, veto: {}, fertig: [], letzte: {},
 });
@@ -86,13 +92,14 @@ const summe = (b: Bewertung[]) => b.reduce((a, x) => a + (x?.punkte ?? 0), 0);
 export function botAntworten(s: SStand, zufall: () => number = Math.random): string[] {
   return s.kategorien.map((k) => {
     const passend = (LISTEN[k.id] ?? []).filter((w) => anfangsbuchstabe(w) === s.buchstabe);
-    return passend.length && zufall() < 0.7 ? passend[Math.floor(zufall() * passend.length)] : "";
+    return passend.length && zufall() < jeStufe(s.stufe ?? "mittel", 0.45, 0.7, 0.92) ? passend[Math.floor(zufall() * passend.length)] : "";
   });
 }
 
 function neueRunde(s: SStand, jetzt: number, zufall: () => number = Math.random): SStand {
-  const frei = BUCHSTABEN.filter((b) => !s.benutzt.includes(b));
-  const pool = frei.length ? frei : BUCHSTABEN;
+  const alle = buchstabenFuer(s.stufe ?? "mittel");
+  const frei = alle.filter((b) => !s.benutzt.includes(b));
+  const pool = frei.length ? frei : alle;
   const buchstabe = pool[Math.floor(zufall() * pool.length)];
   return {
     ...s, phase: "schreiben", runde: s.runde + 1, buchstabe, benutzt: frei.length ? [...s.benutzt, buchstabe] : [buchstabe],
@@ -127,6 +134,7 @@ export function sAktion(s: SStand, a: SAktion, von: string, name: string, jetzt:
         dauer: a.dauer ? Math.min(300, Math.max(30, a.dauer)) : s.dauer,
         stopp: a.stopp ?? s.stopp, thema: a.thema ?? s.thema,
         bots: a.bots === undefined ? s.bots : Math.min(8, Math.max(0, a.bots)),
+        stufe: a.stufe ?? s.stufe ?? "mittel",
       };
     }
     case "start": {

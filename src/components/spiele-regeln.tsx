@@ -88,14 +88,17 @@ export function SpieleRegeln() {
 /** Die Automaten der Spielhalle mit Steuerung, jeweils mit Link. */
 function SpielhalleUebersicht() {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {AUTOMATEN.map((d) => (
-        <li key={d.id} className="kante bg-card p-4">
-          <Link href={`/spielhalle?spiel=${d.id}`} className="breit text-lg hover:underline hover:underline-offset-4">{d.name}</Link>
-          <p className="mt-1 text-sm text-muted">{d.text}</p>
-          <p className="mt-2 text-xs text-muted">{d.steuerung}</p>
-        </li>
-      ))}
-    </ul>
+    <>
+      <p className="mb-3 max-w-prose text-sm text-muted">Jeder Automat hat drei Stufen: Leicht, Mittel und Schwer. Die Bestenliste zählt jede Stufe für sich.</p>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {AUTOMATEN.map((d) => (
+          <li key={d.id} className="kante bg-card p-4">
+            <Link href={`/spielhalle?spiel=${d.id}`} className="breit text-lg hover:underline hover:underline-offset-4">{d.name}</Link>
+            <p className="mt-1 text-sm text-muted">{d.text}</p>
+            <p className="mt-2 text-xs text-muted">{d.steuerung}</p>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

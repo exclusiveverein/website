@@ -1,3 +1,5 @@
+import { jeStufe, type Stufe } from "./spielhalle/typen";
+
 /* Werwolf: Spiellogik ohne Oberfläche. Der Spielstand liegt nur auf dem Gerät der Spielleitung (localStorage);
    an den Beamer geht nur der öffentliche Teil (`oeffentlich`), nie die Rollen lebender Spieler. */
 
@@ -43,6 +45,8 @@ export type Spiel = {
   antiCheat: boolean;
   thema: "klassisch" | "silvester";
   seherWissen: { id: number; werwolf: boolean; runde: number }[];
+  /** Wie geschickt Bots spielen (fehlt in alten Ständen: mittel). */
+  botStufe?: Stufe;
   /** Aktueller Schritt erledigt (z. B. Hexe hat entschieden), für den Automatik-Ablauf. */
   erledigt: boolean;
 };
@@ -70,7 +74,7 @@ function mischen<T>(a: T[]): T[] {
 
 /** Rollen zufällig verteilen. `uid` = Konto eines Mitspielers, der per Handy dabei ist. */
 export function verteilen(leute: { name: string; uid?: string }[], anzahl: Record<Rolle, number>, rolleZeigen: boolean,
-  einst: Partial<Pick<Spiel, "modus" | "antiCheat" | "thema">> = {}): Spiel {
+  einst: Partial<Pick<Spiel, "modus" | "antiCheat" | "thema" | "botStufe">> = {}): Spiel {
   const rollen = mischen((Object.keys(anzahl) as Rolle[]).flatMap((r) => Array<Rolle>(anzahl[r]).fill(r)));
   return { ...neuesSpiel(), ...einst, phase: "verteilen", rolleZeigen, spieler: leute.map((l, i) => ({ id: i + 1, name: l.name, ...(l.uid ? { uid: l.uid } : {}), rolle: rollen[i], lebt: true, bm: false })) };
 }
@@ -371,28 +375,59 @@ function wuerfel(text: string) {
 export function botStimmen(s: Spiel, menschen: Stimme[]): Stimme[] {
   const key = abstimmung(s);
   if (!key) return [];
+  // leicht: alles zufällig. mittel: Werwölfe stimmen nicht gegeneinander, der Seher prüft niemanden doppelt.
+  // schwer: dazu folgt das Dorf der Mehrheit der Menschen, der Seher stimmt gegen erkannte Werwölfe, die Hexe heilt immer, das Rudel jagt den Bürgermeister.
+  const st = s.botStufe ?? "mittel";
   const lebende = s.spieler.filter((p) => p.lebt);
   const wahl = (salz: string, kandidaten: Spieler[]) => (kandidaten.length ? kandidaten[Math.floor(wuerfel(`${key}|${salz}`) * kandidaten.length)].id : null);
   const andere = (p: Spieler) => lebende.filter((x) => x.id !== p.id);
   const o = s.offen[0];
   if (o && (s.phase === "morgen" || s.phase === "tag")) {
     const p = s.spieler.find((x) => x.id === o.von);
-    return p && istBot(p) ? [{ uid: p.uid!, ziel: wahl(String(p.id), andere(p)) }] : [];
+    if (!p || !istBot(p)) return [];
+    // Jäger aus dem Dorf schießt (ab mittel) nicht auf erkannte Unschuldige, ein Werwolf als Bürgermeister vererbt an einen Werwolf
+    const kandidaten = st === "leicht" ? andere(p) : p.rolle === "werwolf"
+      ? (andere(p).filter((x) => x.rolle === "werwolf").length ? andere(p).filter((x) => x.rolle === "werwolf") : andere(p))
+      : andere(p).filter((x) => !(o.art === "jaeger" && s.seherWissen.some((w) => w.id === x.id && !w.werwolf)));
+    return [{ uid: p.uid!, ziel: wahl(String(p.id), kandidaten.length ? kandidaten : andere(p)) }];
   }
-  if (key.startsWith("tag") || key.startsWith("bm")) return lebende.filter(istBot).map((p) => ({ uid: p.uid!, ziel: wahl(String(p.id), andere(p)) }));
+  if (key.startsWith("tag") || key.startsWith("bm")) {
+    // Wen die Menschen gerade vorne haben (für schwere Bots, die sich der Mehrheit anschließen)
+    const zaehl = new Map<number, number>();
+    for (const v of menschen) if (typeof v.ziel === "number") zaehl.set(v.ziel, (zaehl.get(v.ziel) ?? 0) + 1);
+    const vorne = [...zaehl.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+    return lebende.filter(istBot).map((p) => {
+      let kand = andere(p);
+      if (st !== "leicht" && p.rolle === "werwolf") kand = key.startsWith("bm") ? kand.filter((x) => x.rolle === "werwolf") : kand.filter((x) => x.rolle !== "werwolf");
+      if (!kand.length) kand = andere(p);
+      if (st === "schwer") {
+        if (p.rolle === "seher" && key.startsWith("tag")) {
+          const wolf = kand.find((x) => s.seherWissen.some((w) => w.id === x.id && w.werwolf));
+          if (wolf) return { uid: p.uid!, ziel: wolf.id };
+        }
+        const mehrheit = vorne.find((id) => kand.some((x) => x.id === id));
+        if (mehrheit !== undefined) return { uid: p.uid!, ziel: mehrheit };
+      }
+      return { uid: p.uid!, ziel: wahl(String(p.id), kand) };
+    });
+  }
   if (key.startsWith("wolf")) {
     const woelfe = lebende.filter((p) => p.rolle === "werwolf");
     const mensch = woelfe.map((w) => menschen.find((v) => v.uid === w.uid)?.ziel).find((z) => z);
-    const ziel = mensch ?? wahl("rudel", lebende.filter((x) => x.rolle !== "werwolf"));
+    const beute = lebende.filter((x) => x.rolle !== "werwolf");
+    const bm = st === "schwer" ? beute.find((x) => x.bm) : undefined;
+    const ziel = mensch ?? bm?.id ?? wahl("rudel", beute);
     return woelfe.filter(istBot).map((w) => ({ uid: w.uid!, ziel }));
   }
   if (key.startsWith("seher")) {
     const p = lebende.find((x) => x.rolle === "seher");
-    return p && istBot(p) ? [{ uid: p.uid!, ziel: wahl("seher", andere(p)) }] : [];
+    if (!p || !istBot(p)) return [];
+    const neu = andere(p).filter((x) => !s.seherWissen.some((w) => w.id === x.id));
+    return [{ uid: p.uid!, ziel: wahl("seher", st === "leicht" || !neu.length ? andere(p) : neu) }];
   }
   if (key.startsWith("hexe")) {
     const p = lebende.find((x) => x.rolle === "hexe");
-    return p && istBot(p) ? [{ uid: p.uid!, ziel: null, daten: { heilen: s.heiltrank && !!s.opfer && wuerfel(`${key}|heilen`) < 0.5, gift: null } }] : [];
+    return p && istBot(p) ? [{ uid: p.uid!, ziel: null, daten: { heilen: s.heiltrank && !!s.opfer && wuerfel(`${key}|heilen`) < jeStufe(st, 0.3, 0.5, 1), gift: null } }] : [];
   }
   return [];
 }

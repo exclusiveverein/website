@@ -6,6 +6,7 @@ import { mitspieler, rundUmSilvester } from "@/lib/party-kanal";
 import { STANDARD } from "@/lib/slf-woerter";
 import { anfang, hatListe, istBot, sAktion, sTakt, STOPP_MS, wertung, type Bewertung, type SAktion, type SKat, type SStand } from "@/lib/stadt-land-fluss";
 import { cn } from "@/lib/utils";
+import { StufeWahl } from "@/components/stufe-wahl";
 import { PartyBuehne, RaumLeiste, RaumWahl, useRaumAusAdresse, useRestzeit, useSpielraum } from "./spielraum";
 
 /** /stadt-land-fluss: Raum wählen, mitspielen oder (?beamer=<raum>) für alle zeigen. */
@@ -383,6 +384,8 @@ function Leitung({ stand, schicke, anzahl }: { stand: SStand; schicke: (a: SAkti
           <Button size="sm" variant="outline" aria-label="Einen Bot mehr" disabled={stand.bots >= 8} onClick={() => schicke({ a: "einstellen", bots: stand.bots + 1 })}>+</Button>
           <span className="text-xs text-muted">Bots antworten aus den Listen, bei Name und eigenen Kategorien lassen sie das Feld leer.</span>
         </div>
+        <StufeWahl wert={stand.stufe ?? "mittel"} setzen={(stufe) => schicke({ a: "einstellen", stufe })}
+          text={{ leicht: "Nur häufige Anfangsbuchstaben. Bots lassen oft Felder leer.", mittel: "Alle Buchstaben außer Q, X und Y.", schwer: "Seltene Buchstaben wie C, J, V kommen doppelt so oft. Bots wissen fast immer etwas." }[stand.stufe ?? "mittel"]} />
         <div role="radiogroup" aria-label="Aussehen" className="flex gap-2">
           {(["silvester", "klassisch"] as const).map((t) => (
             <button key={t} type="button" role="radio" aria-checked={stand.thema === t} onClick={() => schicke({ a: "einstellen", thema: t })}

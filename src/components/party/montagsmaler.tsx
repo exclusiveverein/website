@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { mitspieler, rundUmSilvester } from "@/lib/party-kanal";
 import { MALEN, mischen, type MalKategorie } from "@/lib/partywoerter";
 import {
-  anfang, BREITEN, FARBEN, luecken, mAktion, mTakt, pruefwert,
+  anfang, aufgedeckt, BREITEN, FARBEN, luecken, mAktion, mTakt, pruefwert,
   type MAktion, type MExtra, type MStand, type Strich,
 } from "@/lib/montagsmaler";
 import { cn } from "@/lib/utils";
+import { StufeWahl } from "@/components/stufe-wahl";
 import { PartyBuehne, RaumLeiste, RaumWahl, useRaumAusAdresse, useRestzeit, useSpielraum } from "./spielraum";
 
 const B = 1000, H = 750;
@@ -177,8 +178,11 @@ function Runde({ stand, uid, beamer, zeichner, rest, nameVon, striche, bildV, ne
   useEffect(() => {
     if (!zeichner || stand.phase !== "waehlen") return;
     const t = setTimeout(() => {
-      const pool = stand.kategorien.flatMap((k) => [...MALEN[k].woerter]).filter((w) => !stand.gewesen.includes(w));
-      setAuswahl(mischen(pool.length >= 3 ? pool : stand.kategorien.flatMap((k) => [...MALEN[k].woerter])).slice(0, 3));
+      const alle = stand.kategorien.flatMap((k) => [...MALEN[k].woerter]), pool = alle.filter((w) => !stand.gewesen.includes(w));
+      // leicht: kurze Wörter bevorzugen, schwer: lange
+      const passt = (w: string) => (stand.stufe === "leicht" ? w.length <= 8 : stand.stufe === "schwer" ? w.length >= 7 : true);
+      const auswahlPool = pool.filter(passt).length >= 3 ? pool.filter(passt) : pool.length >= 3 ? pool : alle;
+      setAuswahl(mischen(auswahlPool).slice(0, 3));
     }, 0);
     return () => clearTimeout(t);
   }, [zeichner, stand.phase, stand.zug]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -188,8 +192,8 @@ function Runde({ stand, uid, beamer, zeichner, rest, nameVon, striche, bildV, ne
     const hash = await pruefwert(salz, w);
     try { sessionStorage.setItem(speicher, w); } catch { /* egal */ }
     setWort(w);
-    schicke({ a: "gewaehlt", salz, hash, hinweis: luecken(w) });
-  }, [schicke, speicher]);
+    schicke({ a: "gewaehlt", salz, hash, hinweis: stand.stufe === "schwer" ? "" : luecken(w) });
+  }, [schicke, speicher, stand.stufe]);
 
   // Wer zu lange überlegt, bekommt das erste Wort
   useEffect(() => {
@@ -198,17 +202,17 @@ function Runde({ stand, uid, beamer, zeichner, rest, nameVon, striche, bildV, ne
     return () => clearTimeout(t);
   }, [zeichner, stand.phase, auswahl, waehlen]);
 
-  // Hinweise: nach der Hälfte und nach drei Vierteln der Zeit je ein Buchstabe
+  // Hinweise je nach Stufe: nach und nach einzelne Buchstaben (schwer: keine)
   useEffect(() => {
     if (!zeichner || stand.phase !== "malen" || !wort || rest === null) return;
     const anteil = rest / stand.dauer, stellen = [...wort].map((c, i) => (/[\p{L}\p{N}]/u.test(c) ? i : -1)).filter((i) => i >= 0);
-    const soll = anteil < 0.25 && stellen.length >= 5 ? 2 : anteil < 0.5 && stellen.length >= 3 ? 1 : 0;
+    const soll = aufgedeckt(stand.stufe ?? "mittel", anteil, stellen.length);
     if (offen.length >= soll) return;
     const frei = stellen.filter((i) => !offen.includes(i));
     const neu = [...offen, frei[Math.floor(Math.random() * frei.length)]];
     const t = setTimeout(() => { setOffen(neu); schicke({ a: "hinweis", text: luecken(wort, neu) }); }, 0);
     return () => clearTimeout(t);
-  }, [zeichner, stand.phase, stand.dauer, wort, rest, offen, schicke]);
+  }, [zeichner, stand.phase, stand.dauer, stand.stufe, wort, rest, offen, schicke]);
 
   // Auflösung: Wort für alle zeigen
   useEffect(() => {
@@ -488,6 +492,8 @@ function Leitung({ stand, schicke, anzahl }: { stand: MStand; schicke: (a: MAkti
             {[60, 80, 100, 120].map((n) => <option key={n} value={n}>{n} Sekunden</option>)}
           </select>
         </label>
+        <StufeWahl wert={stand.stufe ?? "mittel"} setzen={(stufe) => schicke({ a: "einstellen", stufe })}
+          text={{ leicht: "Kurze Wörter, Lücken von Anfang an und nach und nach drei Buchstaben.", mittel: "Lücken von Anfang an, nach der Hälfte der Zeit ein Buchstabe, später ein zweiter.", schwer: "Lange Wörter und gar kein Hinweis, nur das Bild zählt." }[stand.stufe ?? "mittel"]} />
         <div role="radiogroup" aria-label="Aussehen" className="flex gap-2">
           {(["silvester", "klassisch"] as const).map((t) => (
             <button key={t} type="button" role="radio" aria-checked={stand.thema === t} onClick={() => schicke({ a: "einstellen", thema: t })}

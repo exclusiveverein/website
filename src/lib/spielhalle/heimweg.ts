@@ -1,4 +1,4 @@
-import { FARBE, kante, text, type Automat, type Eingabe, type Zufall } from "./typen";
+import { FARBE, jeStufe, kante, text, type Automat, type Eingabe, type Stufe, type Zufall } from "./typen";
 
 /**
  * Heimweg: nach dem Fest über die Landstraße und den Bach zurück zu den Zelten.
@@ -17,10 +17,15 @@ export class Heimweg implements Automat {
   zelte = [false, false, false, false, false];
   spuren: Spur[] = [];
   zeit = 40; private besteZeile = 12; private tot = 0;
-  constructor(private z: Zufall = Math.random) { this.aufbauen(); }
+  private zeitMax: number;
+  constructor(private z: Zufall = Math.random, readonly stufeWahl: Stufe = "mittel") {
+    this.zeitMax = jeStufe(stufeWahl, 55, 40, 30); this.zeit = this.zeitMax;
+    if (stufeWahl === "leicht") this.leben = 5;
+    this.aufbauen();
+  }
 
   private aufbauen() {
-    const f = 1 + (this.stufe - 1) * 0.18;
+    const f = jeStufe(this.stufeWahl, 0.72, 1, 1.3) * (1 + (this.stufe - 1) * 0.18);
     const spur = (zeile: number, art: Spur["art"], tempo: number, laenge: number, anzahl: number, farbe: string): Spur => {
       const abstand = S / anzahl;
       return { zeile, art, tempo: tempo * f, farbe, dinge: Array.from({ length: anzahl }, (_, i) => ({ x: i * abstand + this.z() * (abstand - laenge) * 0.5, laenge })) };
@@ -32,9 +37,9 @@ export class Heimweg implements Automat {
       spur(10, "strasse", 2.4, 1, 3, "#4da3ff"), spur(11, "strasse", -1.9, 3, 2, FARBE.rot),
     ];
   }
-  private neuStart() { this.x = 6; this.y = 12; this.px = 6 * Z; this.zeit = 40; this.besteZeile = 12; }
+  private neuStart() { this.x = 6; this.y = 12; this.px = 6 * Z; this.zeit = this.zeitMax; this.besteZeile = 12; }
   private sterben() { this.leben--; this.tot = 0.8; if (this.leben <= 0) this.vorbei = true; }
-  status() { return `${this.leben} Leben, Stufe ${this.stufe}`; }
+  status() { return `${this.leben} Leben, Level ${this.stufe}`; }
 
   /** Steht man auf etwas, das auf dem Bach treibt? Gibt die Spur zurück. */
   private getragen(): Spur | null {
@@ -114,8 +119,8 @@ export class Heimweg implements Automat {
       g.fillStyle = FARBE.rot; kante(g, x + 8, y + 16, Z - 16, 12, 3); g.fill();
     }
     g.fillStyle = "#141414"; g.fillRect(0, S * Z, S * Z, 28);
-    g.fillStyle = this.zeit < 10 ? FARBE.rot : FARBE.bier; g.fillRect(0, S * Z, (S * Z * Math.max(0, this.zeit)) / 40, 4);
+    g.fillStyle = this.zeit < 10 ? FARBE.rot : FARBE.bier; g.fillRect(0, S * Z, (S * Z * Math.max(0, this.zeit)) / this.zeitMax, 4);
     text(g, `Punkte ${this.punkte}`, 10, S * Z + 16, 13);
-    text(g, `${"♥".repeat(Math.max(0, this.leben))}  Stufe ${this.stufe}`, S * Z - 10, S * Z + 16, 13, FARBE.weiss, "right");
+    text(g, `${"♥".repeat(Math.max(0, this.leben))}  Level ${this.stufe}`, S * Z - 10, S * Z + 16, 13, FARBE.weiss, "right");
   }
 }

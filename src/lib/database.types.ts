@@ -39,6 +39,7 @@ export type Database = {
       wbi_laden: { Args: { raum: string }; Returns: Json };
       spielhalle_eintragen: { Args: { spiel: string; punkte: number }; Returns: Json };
       spielhalle_bestenliste: { Args: Record<string, never>; Returns: Json };
+      spielhalle_punkte: { Args: { spiel: string; stufe: string; punkte: number }; Returns: Json };
       zugang_einloesen: { Args: { schluessel: string }; Returns: Json };
       wbi_erraten: { Args: { raum: string; fuer: string; wert?: boolean }; Returns: Json };
       wbi_zuruecksetzen: { Args: { raum: string }; Returns: Json };

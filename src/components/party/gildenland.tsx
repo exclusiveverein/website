@@ -9,6 +9,7 @@ import {
 } from "@/lib/gildenland";
 import { mitspieler, rundUmSilvester } from "@/lib/party-kanal";
 import { cn } from "@/lib/utils";
+import { StufeWahl } from "@/components/stufe-wahl";
 import { PartyBuehne, RaumLeiste, RaumWahl, useRaumAusAdresse, useRestzeit, useSpielraum } from "./spielraum";
 
 const G = WAEHRUNG;
@@ -519,6 +520,8 @@ function Leitung({ stand, schicke, anzahl }: { stand: GStand; schicke: (a: GAkti
           <Button size="sm" variant="outline" aria-label="Einen Bot mehr" disabled={stand.bots >= 5} onClick={() => schicke({ a: "einstellen", bots: stand.bots + 1 })}>+</Button>
           <span className="text-xs text-muted">Bots kaufen, bauen, bieten und nehmen gute Handelsangebote an.</span>
         </div>
+        {stand.bots > 0 && <StufeWahl titel="Stärke der Bots" wert={stand.botStufe ?? "mittel"} setzen={(botStufe) => schicke({ a: "einstellen", botStufe })}
+          text={{ leicht: "Bots lassen Felder liegen, bauen höchstens zwei Zelte und nehmen fast jeden Handel an.", mittel: "Bots kaufen mit Reserve und bauen, sobald eine Farbe komplett ist.", schwer: "Bots kaufen und bauen mutig, schnappen dir fehlende Felder weg und bieten Geld für das letzte Feld einer Farbe." }[stand.botStufe ?? "mittel"]} />}
         <div role="radiogroup" aria-label="Aussehen" className="flex gap-2">
           {(["silvester", "klassisch"] as const).map((t) => (
             <button key={t} type="button" role="radio" aria-checked={stand.thema === t} onClick={() => schicke({ a: "einstellen", thema: t })}

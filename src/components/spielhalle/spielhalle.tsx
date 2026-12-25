@@ -2,12 +2,30 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SPIELE, spielDef, type SpielDef, type SpielId, type Taste } from "@/lib/spielhalle";
-import { ruhe, type Automat, type Eingabe } from "@/lib/spielhalle/typen";
+import { ruhe, STUFEN, type Automat, type Eingabe, type Stufe } from "@/lib/spielhalle/typen";
 import { db } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 type Eintrag = { name: string; punkte: number; ich: boolean };
-type Liste = Partial<Record<SpielId, Eintrag[]>>;
+type Liste = Record<string, Eintrag[]>;
+const STUFE_NAME: Record<Stufe, string> = { leicht: "Leicht", mittel: "Mittel", schwer: "Schwer" };
+
+/** Gewählte Stufe, gemerkt im Browser und zwischen Automat und Bestenliste abgeglichen. */
+function useStufe(): [Stufe, (s: Stufe) => void] {
+  const [stufe, setStufe] = useState<Stufe>("mittel");
+  useEffect(() => {
+    const lesen = () => { try { const s = localStorage.getItem("spielhalle-stufe") as Stufe | null; if (s && STUFEN.includes(s)) setStufe(s); } catch { /* egal */ } };
+    const t = setTimeout(lesen, 0);
+    window.addEventListener("spielhalle-stufe", lesen);
+    return () => { clearTimeout(t); window.removeEventListener("spielhalle-stufe", lesen); };
+  }, []);
+  const setzen = useCallback((s: Stufe) => {
+    setStufe(s);
+    try { localStorage.setItem("spielhalle-stufe", s); } catch { /* egal */ }
+    window.dispatchEvent(new Event("spielhalle-stufe"));
+  }, []);
+  return [stufe, setzen];
+}
 
 /** /spielhalle: sechs Automaten, gemeinsame Bestenliste. */
 export function SpielhalleSeite() {
@@ -36,7 +54,7 @@ export function SpielhalleSeite() {
           <p className="mt-2 max-w-prose text-muted">{gewaehlt.text}</p>
           <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
             <AutomatSpiel key={gewaehlt.id} def={gewaehlt} onEingetragen={laden} />
-            <Bestenliste titel="Bestenliste" eintraege={liste[gewaehlt.id] ?? []} />
+            <Bestenliste spiel={gewaehlt.id} liste={liste} />
           </div>
         </>
       ) : (
@@ -45,14 +63,14 @@ export function SpielhalleSeite() {
           <p className="mt-3 mb-8 max-w-prose text-muted">Sechs Automaten für zwischendurch, am Rechner mit Tastatur oder am Handy mit den Knöpfen unter dem Spiel. Jede Runde landet in der Bestenliste des Vereins.</p>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {SPIELE.map((d) => {
-              const erster = liste[d.id]?.[0];
+              const erster = STUFEN.map((st) => ({ st, e: liste[`${d.id}:${st}`]?.[0] })).filter((x) => x.e).reverse()[0];
               return (
                 <li key={d.id}>
                   <button type="button" onClick={() => waehlen(d)} className="kante group grid h-full w-full gap-3 bg-black p-4 text-left text-white outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <Vorschau def={d} />
                     <span className="breit text-xl group-hover:underline group-hover:underline-offset-4">{d.name}</span>
                     <span className="text-sm text-white/85">{d.text}</span>
-                    <span className="text-sm font-semibold">{erster ? `Rekord: ${erster.punkte} von ${erster.name}` : "Noch kein Rekord"}</span>
+                    <span className="text-sm font-semibold">{erster ? `Rekord ${STUFE_NAME[erster.st]}: ${erster.e!.punkte} von ${erster.e!.name}` : "Noch kein Rekord"}</span>
                   </button>
                 </li>
               );
@@ -70,7 +88,7 @@ function Vorschau({ def }: { def: SpielDef }) {
   useEffect(() => {
     const c = ref.current;
     if (!c) return;
-    const s = def.neu();
+    const s = def.neu("mittel");
     c.width = s.breite; c.height = s.hoehe;
     const g = c.getContext("2d");
     if (!g) return;
@@ -80,10 +98,22 @@ function Vorschau({ def }: { def: SpielDef }) {
   return <canvas ref={ref} aria-hidden className="aspect-[4/3] w-full bg-black object-contain" />;
 }
 
-function Bestenliste({ titel, eintraege }: { titel: string; eintraege: Eintrag[] }) {
+function Bestenliste({ spiel, liste }: { spiel: SpielId; liste: Liste }) {
+  // folgt der Stufe am Automaten; ein Reiter hier schaut nur rein, ohne die Stufe zum Spielen zu ändern
+  const [gewaehlt] = useStufe();
+  const [blick, setBlick] = useState<{ bei: Stufe; st: Stufe } | null>(null);
+  const stufe = blick && blick.bei === gewaehlt ? blick.st : gewaehlt;
+  const setStufe = (st: Stufe) => setBlick({ bei: gewaehlt, st });
+  const eintraege = liste[`${spiel}:${stufe}`] ?? [];
   return (
     <section className="kante bg-card p-4">
-      <h2 className="breit mb-3 text-lg">{titel}</h2>
+      <h2 className="breit mb-2 text-lg">Bestenliste</h2>
+      <div role="tablist" aria-label="Stufe" className="mb-3 flex gap-1">
+        {STUFEN.map((st) => (
+          <button key={st} type="button" role="tab" aria-selected={stufe === st} onClick={() => setStufe(st)}
+            className={cn("kante kante-s px-2.5 py-1 text-xs font-semibold", stufe === st ? "bg-foreground text-background" : "bg-foreground/[.06]")}>{STUFE_NAME[st]}</button>
+        ))}
+      </div>
       {eintraege.length ? (
         <ol className="grid gap-1 text-sm">
           {eintraege.map((e, i) => (
@@ -117,8 +147,10 @@ export function AutomatSpiel({ def, onEingetragen, eintragen = true, ziel, onZie
   const [ergebnis, setErgebnis] = useState<string | null>(null);
   const [rekord, setRekord] = useState(0);
   const [masse, setMasse] = useState<[number, number] | null>(null);
+  const [stufe, setStufe] = useStufe();
+  const rekordSchluessel = `spielhalle-${def.id}-${stufe}`;
 
-  useEffect(() => { const t = setTimeout(() => { try { setRekord(Number(localStorage.getItem(`spielhalle-${def.id}`) ?? 0)); } catch { /* egal */ } }, 0); return () => clearTimeout(t); }, [def.id]);
+  useEffect(() => { const t = setTimeout(() => { try { setRekord(Number(localStorage.getItem(rekordSchluessel) ?? 0)); } catch { /* egal */ } }, 0); return () => clearTimeout(t); }, [rekordSchluessel]);
 
   const zeichnen = useCallback(() => {
     const c = leinwand.current, s = spiel.current;
@@ -130,7 +162,7 @@ export function AutomatSpiel({ def, onEingetragen, eintragen = true, ziel, onZie
   }, []);
 
   const neu = useCallback(() => {
-    const s = def.neu();
+    const s = def.neu(stufe);
     spiel.current = s;
     const c = leinwand.current;
     if (c) { const k = Math.min(3, Math.max(2, devicePixelRatio || 1)); c.width = s.breite * k; c.height = s.hoehe * k; }
@@ -139,18 +171,18 @@ export function AutomatSpiel({ def, onEingetragen, eintragen = true, ziel, onZie
     setMasse([s.breite, s.hoehe]);
     setErgebnis(null);
     zeichnen();
-  }, [def, zeichnen]);
+  }, [def, zeichnen, stufe]);
   useEffect(() => { const t = setTimeout(neu, 0); return () => clearTimeout(t); }, [neu]);
 
   const abschliessen = useCallback(async (punkte: number) => {
-    try { if (punkte > Number(localStorage.getItem(`spielhalle-${def.id}`) ?? 0)) { localStorage.setItem(`spielhalle-${def.id}`, String(punkte)); setRekord(punkte); } } catch { /* egal */ }
+    try { if (punkte > Number(localStorage.getItem(rekordSchluessel) ?? 0)) { localStorage.setItem(rekordSchluessel, String(punkte)); setRekord(punkte); } } catch { /* egal */ }
     if (!eintragen) { setErgebnis(null); return; }
     if (punkte <= 0) { setErgebnis("Keine Punkte, keine Bestenliste. Gleich noch mal?"); return; }
-    const { data } = await db.rpc("spielhalle_eintragen", { spiel: def.id, punkte });
+    const { data } = await db.rpc("spielhalle_punkte", { spiel: def.id, stufe, punkte });
     const r = data as { ok: boolean; platz?: number; fehler?: string } | null;
     setErgebnis(r?.ok ? `In der Bestenliste: Platz ${r.platz}.` : r?.fehler ?? "Eintragen hat nicht geklappt.");
     onEingetragen?.();
-  }, [def.id, onEingetragen, eintragen]);
+  }, [def.id, onEingetragen, eintragen, stufe, rekordSchluessel]);
 
   // Spielschleife
   useEffect(() => {
@@ -228,6 +260,14 @@ export function AutomatSpiel({ def, onEingetragen, eintragen = true, ziel, onZie
               {phase === "vorbei" && <p className="text-xl font-semibold tabular-nums">{anzeige.punkte} Punkte</p>}
               {phase === "vorbei" && ergebnis && <p className="text-sm">{ergebnis}</p>}
               {phase === "bereit" && <p className="text-sm text-white/85">{def.steuerung}</p>}
+              {phase !== "pause" && (
+                <div role="radiogroup" aria-label="Stufe" className="flex gap-1">
+                  {STUFEN.map((st) => (
+                    <button key={st} type="button" role="radio" aria-checked={stufe === st} onClick={() => setStufe(st)}
+                      className={cn("kante kante-s px-3 py-1.5 text-sm font-semibold", stufe === st ? "bg-white text-black" : "bg-white/15 hover:bg-white/25")}>{STUFE_NAME[st]}</button>
+                  ))}
+                </div>
+              )}
               <Button className="h-12 min-w-40 text-lg" onClick={starten}>{phase === "vorbei" ? "Noch mal" : phase === "pause" ? "Weiter" : "Starten"}</Button>
               {phase !== "vorbei" && <p className="text-xs text-white/70">Leertaste startet, P oder Esc pausiert.</p>}
             </div>
@@ -236,7 +276,7 @@ export function AutomatSpiel({ def, onEingetragen, eintragen = true, ziel, onZie
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="font-semibold tabular-nums">{anzeige.punkte} Punkte <span className="font-normal text-muted">{anzeige.status}</span></span>
-        <span className="text-muted tabular-nums">Dein Rekord auf diesem Gerät: {rekord}</span>
+        <span className="text-muted tabular-nums">Dein Rekord ({STUFE_NAME[stufe]}) auf diesem Gerät: {rekord}</span>
         {phase === "laeuft" && <button type="button" onClick={() => setPhase("pause")} className="font-semibold underline underline-offset-4">Pause</button>}
       </div>
       {/* Knöpfe fürs Handy */}
