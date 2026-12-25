@@ -116,7 +116,7 @@ export const KARTEN: Karte[] = [
   { text: "Drei Felder zurück, du hast deine Jacke vergessen.", tun: (s, i, z) => ziehenNach(s, i, (s.spieler[i].pos + s.felder.length - 3) % s.felder.length, z, false) },
   { text: "Der Vorstand prüft die Zelte: 25 je Zelt, 100 je Hütte.", tun: (s, i) => zahlen(s, i, null, gebaeudeKosten(s, s.spieler[i].uid, 25, 100)) },
   { text: "Kater am Morgen. Du setzt eine Runde aus.", tun: (s, i) => mitSpieler(s, i, (p) => ({ ...p, aussetzen: true })) },
-  { text: "Ab zum Lagerfeuer.", tun: (s, i, z) => ziehenNach(s, i, 16, z) },
+  { text: "Ab zum Lagerfeuer, vorwärts. Kommst du dabei über Start, gibt es 200.", tun: (s, i, z) => ziehenNach(s, i, 16, z) },
   { text: "Nimm die nächste Anreise.", tun: (s, i, z) => ziehenNach(s, i, naechstes(s, s.spieler[i].pos, "anreise"), z) },
   { text: "Ausflug zum teuersten Ort.", tun: (s, i, z) => ziehenNach(s, i, s.felder.length - 1, z) },
   { text: "Vereinsbeitrag zurück, du hast doppelt gezahlt. Du bekommst 100.", tun: (s, i) => geldAn(s, i, 100) },
@@ -200,7 +200,7 @@ function pleite(s: GStand, i: number, an: string | null): GStand {
 
 function beenden(s: GStand): GStand {
   const rang = [...s.spieler].filter((p) => !p.pleite).sort((a, b) => vermoegen(s, b.uid) - vermoegen(s, a.uid));
-  return notiz({ ...s, phase: "ende", auktion: null, schuld: null, handel: [] }, rang[0] ? `${rang[0].name} gewinnt mit ${vermoegen(s, rang[0].uid)} ${WAEHRUNG}.` : "Spiel vorbei.");
+  return notiz({ ...s, phase: "ende", auktion: null, schuld: null, handel: [] }, rang[0] ? `${rang[0].name} gewinnt mit einem Vermögen von ${vermoegen(s, rang[0].uid)} ${WAEHRUNG}.` : "Spiel vorbei.");
 }
 
 /* ---------- Ziehen und Landen ---------- */
@@ -212,7 +212,7 @@ function inDieZelle(s: GStand, i: number): GStand {
 function ziehenNach(s: GStand, i: number, ziel: number, z: () => number, vorwaerts = true): GStand {
   const p = s.spieler[i];
   let n = s;
-  if (vorwaerts && ziel < p.pos) n = notiz(geldAn(n, i, START_BONUS), `${p.name} kommt über Start und bekommt ${START_BONUS}.`);
+  if (vorwaerts && ziel < p.pos) n = notiz(geldAn(n, i, START_BONUS), ziel === 0 ? `${p.name} kommt auf Start und bekommt ${START_BONUS}.` : `${p.name} kommt über Start und bekommt ${START_BONUS}.`);
   n = mitSpieler(n, i, (q) => ({ ...q, pos: ziel }));
   return landen(n, i, (n.wurf?.[0] ?? 0) + (n.wurf?.[1] ?? 0), z, true);
 }
@@ -221,7 +221,8 @@ const nachFeld = (s: GStand): GStand => (s.schritt === "zahlen" || s.schritt ===
 
 function landen(s: GStand, i: number, augen: number, z: () => number, karteSchon = false): GStand {
   const p = s.spieler[i], f = s.felder[p.pos];
-  let n = notiz(s, `${p.name} landet auf ${f.name}.`);
+  if (f.art === "start" && s.log[s.log.length - 1]?.includes("kommt auf Start")) return nachFeld(s); // steht schon da
+  let n = notiz(s, f.art === "zelle" ? `${p.name} landet auf der ${f.name}, nur zu Besuch.` : `${p.name} landet auf ${f.name}.`);
   switch (f.art) {
     case "ort": case "anreise": case "werk": {
       const b = n.besitz[p.pos];
@@ -322,7 +323,24 @@ const zahl = (x: unknown): x is number => typeof x === "number" && Number.isFini
 const feldNr = (s: GStand, x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) < s.felder.length;
 const feldListe = (s: GStand, x: unknown): x is number[] => Array.isArray(x) && x.length <= s.felder.length && x.every((f) => feldNr(s, f)) && new Set(x).size === x.length;
 
+/** Angebote, die nach einer Änderung (Handel, Pleite, Bauen, Verkauf, Versteigerung) nicht mehr aufgehen, fallen mit Hinweis weg. */
+function angeboteAufraeumen(s: GStand | null): GStand | null {
+  if (!s || !s.handel.length) return s;
+  const name = (u: string) => s.spieler[idx(s, u)]?.name ?? "?";
+  const geht = (h: Handel) => {
+    const a = s.spieler[idx(s, h.von)], b = s.spieler[idx(s, h.an)];
+    return !!a && !!b && !a.pleite && !b.pleite && kannGeben(s, h.von, h.gibFelder) && kannGeben(s, h.an, h.nimmFelder);
+  };
+  const weg = s.handel.filter((h) => !geht(h));
+  if (!weg.length) return s;
+  return weg.reduce((n, h) => notiz(n, `Das Angebot von ${name(h.von)} an ${name(h.an)} verfällt, weil sich der Besitz geändert hat.`), { ...s, handel: s.handel.filter(geht) });
+}
+
 export function gAktion(s: GStand, a: GAktion, von: string, jetzt: number, da: string[], z: () => number = Math.random): GStand | null {
+  return angeboteAufraeumen(aktionAusfuehren(s, a, von, jetzt, da, z));
+}
+
+function aktionAusfuehren(s: GStand, a: GAktion, von: string, jetzt: number, da: string[], z: () => number): GStand | null {
   if (!a || typeof a !== "object" || typeof von !== "string") return null;
   const leitung = von === s.host, i = idx(s, von), ich = s.spieler[i], dran = s.phase === "spiel" && i === s.dran && !!ich && !ich.pleite;
   const n0 = { ...s, jetzt };
@@ -428,12 +446,12 @@ export function gAktion(s: GStand, a: GAktion, von: string, jetzt: number, da: s
       if (!h || h.an !== von || typeof a.ja !== "boolean") return null;
       const rest = { ...n0, handel: s.handel.filter((x) => x.id !== a.id) };
       if (!a.ja) return notiz(rest, `${ich.name} lehnt den Handel ab.`);
-      return handelAusfuehren(rest, h) ?? notiz(rest, "Der Handel geht nicht mehr auf.");
+      return handelAusfuehren(rest, h) ?? notiz(rest, `Der Handel zwischen ${s.spieler[idx(s, h.von)]?.name} und ${ich.name} geht nicht mehr auf, weil sich Besitz oder Geld geändert haben.`);
     }
     case "handelZurueck": {
       const h = s.handel.find((x) => x.id === a.id);
       if (!h || h.von !== von) return null;
-      return { ...n0, handel: s.handel.filter((x) => x.id !== a.id) };
+      return notiz({ ...n0, handel: s.handel.filter((x) => x.id !== a.id) }, `${ich?.name} zieht das Angebot an ${s.spieler[idx(s, h.an)]?.name} zurück.`);
     }
   }
 }
@@ -564,6 +582,9 @@ export const ABWESEND_MS = 20000, BOT_TAKT = 1300;
 
 /** Takt der Leitung: Warteraum, Versteigerung beenden, Bots und abwesende Spieler ziehen lassen, Zeitende. */
 export function gTakt(s: GStand, jetzt: number, anwesend: Anwesend[], tempo = BOT_TAKT, z: () => number = Math.random): GStand | null {
+  return angeboteAufraeumen(taktAusfuehren(s, jetzt, anwesend, tempo, z));
+}
+function taktAusfuehren(s: GStand, jetzt: number, anwesend: Anwesend[], tempo: number, z: () => number): GStand | null {
   const leute = mitspieler(anwesend), da = leute.map((p) => p.uid);
   if (s.phase === "warten") {
     const neu = leute.map((p, k): GSpieler => ({ uid: p.uid, name: p.name, farbe: k, geld: 0, pos: 0, zelle: 0, freikarten: 0, pleite: false, aussetzen: false }));

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CHRONIK } from "@/lib/chronik";
 import {
   anfang, besitzVon, brett, bebautImUmfeld, FARBEN, gAktion, grundmiete, GRUPPEN_FARBEN, gruppeKomplett, gTakt, istBot, kannAbreissen, kannBauen,
-  kannVerkaufen, miete, orteAusChronik, ortMiete, vermoegen, WAEHRUNG, ZELLE_PREIS, type Feld, type GAktion, type GStand,
+  kannVerkaufen, miete, orteAusChronik, ortMiete, vermoegen, WAEHRUNG, ZELLE_PREIS, type Feld, type GAktion, type GStand, type Handel,
 } from "@/lib/gildenland";
 import { mitspieler, rundUmSilvester } from "@/lib/party-kanal";
 import { cn } from "@/lib/utils";
@@ -121,7 +121,7 @@ function Brett({ stand, beamer, rest, auswahl, onFeld, uid }: { stand: GStand; b
             style={{ gridRow: zeile, gridColumn: spalte }}
             className={cn("relative flex min-w-0 flex-col overflow-hidden bg-black text-left text-white outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-white", auswahl === i && "z-10 ring-2 ring-[#e30009]")}>
             {f.art === "ort" && <span aria-hidden className="h-[18%] w-full shrink-0" style={{ background: GRUPPEN_FARBEN[f.gruppe!] }} />}
-            <span className={cn("min-h-0 flex-1 px-[6%] pt-[4%] leading-[1.05] font-semibold break-words hyphens-auto", ecke ? "breit text-[2.1cqw]" : "text-[1.55cqw]")} lang="de">
+            <span className={cn("min-h-0 flex-1 overflow-hidden px-[6%] pt-[4%] leading-[1.05] font-semibold break-words hyphens-auto", ecke ? "breit text-[2.1cqw]" : "text-[1.55cqw]")} lang="de">
               {ecke ? ECKEN[f.art] ?? f.name : f.art === "anreise" ? `⇄ ${f.name}` : f.art === "werk" ? `◆ ${f.name}` : f.art === "karte" ? "? Gerücht" : f.name}
             </span>
             {f.preis && !b && <span className="px-[6%] pb-[3%] text-[1.35cqw] tabular-nums opacity-80">{f.preis}</span>}
@@ -154,7 +154,9 @@ function Brett({ stand, beamer, rest, auswahl, onFeld, uid }: { stand: GStand; b
             <ul className="w-full max-w-[90%] text-[1.9cqw] leading-snug opacity-90">
               {stand.log.slice(beamer ? -4 : -3).map((t, k) => <li key={k} className="truncate">{t}</li>)}
             </ul>
-            {rest !== null && <p className="text-[2cqw] tabular-nums opacity-90">noch {Math.floor(rest / 60)}:{String(rest % 60).padStart(2, "0")} Minuten</p>}
+            {rest !== null && (rest > 0
+              ? <p className="text-[2cqw] tabular-nums opacity-90">noch {Math.floor(rest / 60)}:{String(rest % 60).padStart(2, "0")} Minuten</p>
+              : <p className="kante kante-s bg-[#e30009] px-[2cqw] py-[0.8cqw] text-[2.2cqw] font-semibold">Zeit ist um: Diese Runde wird noch zu Ende gespielt.</p>)}
           </>
         )}
       </div>
@@ -175,7 +177,7 @@ function Spielerliste({ stand, gross }: { stand: GStand; gross: boolean }) {
           <span className="text-right tabular-nums"><b>{p.geld}</b> <span className="opacity-80">/ {vermoegen(stand, p.uid)}</span></span>
         </li>
       ))}
-      <li className="px-2.5 text-xs opacity-80">Bargeld / Vermögen in {G}. Der farbige Balken unter einem Ort zeigt, wem er gehört.</li>
+      <li className="px-2.5 text-xs opacity-80">Bargeld / Vermögen in {G}. Vermögen heißt Geld plus Orte zum Kaufpreis plus Zelte und Hütten zum Baupreis. Der farbige Balken unter einem Ort zeigt, wem er gehört.</li>
     </ul>
   );
 }
@@ -206,6 +208,7 @@ function Panel({ stand, uid, host, schicke, jetzt, auswahl, setAuswahl }: {
 }) {
   const ich = stand.spieler.find((p) => p.uid === uid);
   const dran = stand.phase === "spiel" && !!ich && stand.spieler[stand.dran]?.uid === uid;
+  const [gegen, setGegen] = useState<Handel | null>(null);
   if (stand.phase === "ende") {
     return (
       <div className="grid content-start gap-3">
@@ -220,10 +223,10 @@ function Panel({ stand, uid, host, schicke, jetzt, auswahl, setAuswahl }: {
       {auswahl !== null && <FeldInfo stand={stand} feld={auswahl} onZu={() => setAuswahl(null)} />}
       {ich ? <Aktionen stand={stand} uid={uid!} dran={dran} schicke={schicke} /> : <p className="font-semibold">Du schaust zu. Bei der nächsten Partie bist du dabei.</p>}
       {stand.auktion && ich && !ich.pleite && <Auktion stand={stand} uid={uid!} schicke={schicke} jetzt={jetzt} />}
-      {ich && !ich.pleite && <EingehenderHandel stand={stand} uid={uid!} schicke={schicke} />}
+      {ich && !ich.pleite && <EingehenderHandel stand={stand} uid={uid!} schicke={schicke} onGegen={setGegen} />}
       <Spielerliste stand={stand} gross={false} />
       {ich && !ich.pleite && <MeineOrte stand={stand} uid={uid!} dran={dran} schicke={schicke} />}
-      {ich && !ich.pleite && <HandelAnbieten stand={stand} uid={uid!} schicke={schicke} />}
+      {ich && !ich.pleite && <HandelAnbieten key={gegen?.id ?? "neu"} stand={stand} uid={uid!} schicke={schicke} gegen={gegen} onFertig={() => setGegen(null)} />}
       <details className="text-sm">
         <summary className="cursor-pointer font-semibold">Verlauf</summary>
         <ul className="mt-2 grid gap-0.5 text-white/90">{[...stand.log].reverse().slice(0, 25).map((t, k) => <li key={k}>{t}</li>)}</ul>
@@ -290,6 +293,7 @@ function Aktionen({ stand, uid, dran, schicke }: { stand: GStand; uid: string; d
             <Button className="h-12" disabled={ich.geld < f.preis!} onClick={() => schicke({ a: "kaufen" })}>Kaufen für {f.preis}</Button>
             <Button className="h-12" variant="outline" onClick={() => schicke({ a: "versteigern" })}>Nicht kaufen, versteigern</Button>
           </div>
+          {ich.geld < f.preis! && <p className="text-sm text-white/85">Dafür reicht dein Geld nicht. Lass versteigern, dann kannst du auch selbst günstiger mitbieten.</p>}
         </div>
       ) : stand.schritt === "zahlen" && stand.schuld ? (
         <div className="grid gap-2">
@@ -372,7 +376,7 @@ function MeineOrte({ stand, uid, dran, schicke }: { stand: GStand; uid: string; 
   );
 }
 
-function EingehenderHandel({ stand, uid, schicke }: { stand: GStand; uid: string; schicke: (a: GAktion) => void }) {
+function EingehenderHandel({ stand, uid, schicke, onGegen }: { stand: GStand; uid: string; schicke: (a: GAktion) => void; onGegen: (h: Handel) => void }) {
   const fuerMich = stand.handel.filter((h) => h.an === uid), vonMir = stand.handel.filter((h) => h.von === uid);
   if (!fuerMich.length && !vonMir.length) return null;
   const name = (u: string) => stand.spieler.find((p) => p.uid === u)?.name ?? "?";
@@ -385,6 +389,7 @@ function EingehenderHandel({ stand, uid, schicke }: { stand: GStand; uid: string
           <div className="flex gap-2">
             <Button size="sm" onClick={() => schicke({ a: "handelAntwort", id: h.id, ja: true })}>Annehmen</Button>
             <Button size="sm" variant="outline" onClick={() => schicke({ a: "handelAntwort", id: h.id, ja: false })}>Ablehnen</Button>
+            <Button size="sm" variant="outline" onClick={() => onGegen(h)}>Gegenangebot</Button>
           </div>
         </div>
       ))}
@@ -398,14 +403,15 @@ function EingehenderHandel({ stand, uid, schicke }: { stand: GStand; uid: string
   );
 }
 
-function HandelAnbieten({ stand, uid, schicke }: { stand: GStand; uid: string; schicke: (a: GAktion) => void }) {
+/** Formular für ein Angebot. Mit `gegen` als Gegenangebot vorausgefüllt (Seiten getauscht); beim Abschicken wird das alte Angebot abgelehnt. */
+function HandelAnbieten({ stand, uid, schicke, gegen, onFertig }: { stand: GStand; uid: string; schicke: (a: GAktion) => void; gegen?: Handel | null; onFertig?: () => void }) {
   const andere = stand.spieler.filter((p) => p.uid !== uid && !p.pleite);
-  const [an, setAn] = useState<string>("");
-  const [gib, setGib] = useState<number[]>([]);
-  const [nimm, setNimm] = useState<number[]>([]);
-  const [gibGeld, setGibGeld] = useState("");
-  const [nimmGeld, setNimmGeld] = useState("");
-  const [offen, setOffen] = useState(false);
+  const [an, setAn] = useState<string>(gegen?.von ?? "");
+  const [gib, setGib] = useState<number[]>(gegen?.nimmFelder ?? []);
+  const [nimm, setNimm] = useState<number[]>(gegen?.gibFelder ?? []);
+  const [gibGeld, setGibGeld] = useState(gegen?.nimmGeld ? String(gegen.nimmGeld) : "");
+  const [nimmGeld, setNimmGeld] = useState(gegen?.gibGeld ? String(gegen.gibGeld) : "");
+  const [offen, setOffen] = useState(!!gegen);
   const partner = andere.find((p) => p.uid === an) ?? andere[0];
   const handelbar = (u: string) => besitzVon(stand, u).filter((f) => !bebautImUmfeld(stand, f)).sort((a, b) => a - b);
   const ich = stand.spieler.find((p) => p.uid === uid)!;
@@ -426,12 +432,13 @@ function HandelAnbieten({ stand, uid, schicke }: { stand: GStand; uid: string; s
   ) : <p className="text-sm text-white/80">Keine handelbaren Orte. Bebaute Gruppen lassen sich nicht tauschen.</p>;
   return (
     <details open={offen} onToggle={(e) => setOffen((e.target as HTMLDetailsElement).open)} className="kante bg-white/[.06] p-3">
-      <summary className="cursor-pointer font-semibold">Handel anbieten</summary>
+      <summary className="cursor-pointer font-semibold">{gegen ? `Gegenangebot an ${partner?.name}` : "Handel anbieten"}</summary>
       <form className="mt-3 grid gap-3" onSubmit={(e) => {
         e.preventDefault();
         if (!partner) return;
+        if (gegen && stand.handel.some((h) => h.id === gegen.id)) schicke({ a: "handelAntwort", id: gegen.id, ja: false });
         schicke({ a: "handel", an: partner.uid, gibFelder: gib, gibGeld: Number(gibGeld) || 0, nimmFelder: nimm, nimmGeld: Number(nimmGeld) || 0 });
-        setGib([]); setNimm([]); setGibGeld(""); setNimmGeld(""); setOffen(false);
+        setGib([]); setNimm([]); setGibGeld(""); setNimmGeld(""); setOffen(false); onFertig?.();
       }}>
         <label className="grid gap-1 text-sm font-semibold">Mit wem?
           <select value={partner?.uid ?? ""} onChange={(e) => { setAn(e.target.value); setNimm([]); }} className="h-10 border-b-2 border-white/40 bg-black px-2 text-white">
