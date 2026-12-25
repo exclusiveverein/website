@@ -1,3 +1,4 @@
+import { Effekte } from "./effekte";
 import { FARBE, jeStufe, klemm, text, type Automat, type Eingabe, type Stufe, type Zufall } from "./typen";
 
 /** Bierdeckel-Tennis: du links, der Wirt rechts. Wer zuerst 7 Punkte hat, gewinnt. */
@@ -6,7 +7,7 @@ const B = 480, H = 320, SCHLAEGER = 64, DICKE = 10, R = 8, ZIEL = 7;
 export class Tennis implements Automat {
   readonly breite = B;
   readonly hoehe = H;
-  punkte = 0; vorbei = false;
+  punkte = 0; vorbei = false; effekte = new Effekte();
   ich = H / 2; wirt = H / 2; meins = 0; seins = 0;
   ball = { x: B / 2, y: H / 2, vx: 0, vy: 0 };
   warten = 1;
@@ -41,6 +42,7 @@ export class Tennis implements Automat {
     if (this.warten > 0) { this.warten -= dt; if (this.warten <= 0) { this.ball.vx = this.naechsterAufschlag.vx; this.ball.vy = this.naechsterAufschlag.vy; } return; }
     const b = this.ball;
     b.x += b.vx * dt; b.y += b.vy * dt;
+    if (Math.hypot(b.vx, b.vy) > 330) this.effekte.funken(b.x, b.y, FARBE.bier, 1, 8, 0); // Schweif bei schnellen Bällen
     if (b.y < R) { b.y = R; b.vy = Math.abs(b.vy); }
     if (b.y > H - R) { b.y = H - R; b.vy = -Math.abs(b.vy); }
     const treffen = (sx: number, sy: number, richtung: number) => {
@@ -51,17 +53,19 @@ export class Tennis implements Automat {
         b.vx = Math.cos(w) * v * richtung; b.vy = Math.sin(w) * v;
         b.x = sx + richtung * (DICKE / 2 + R + 1);
         this.schlaege++;
+        this.effekte.funken(b.x, b.y, [FARBE.bier, FARBE.weiss], 10 + Math.min(14, this.schlaege), 120 + v / 4, 0);
+        if (v > 520) this.effekte.wackeln(3, 0.12);
         return true;
       }
       return false;
     };
     if (b.vx < 0 && b.x - R <= 24 + DICKE / 2 && b.x > 10) { if (treffen(24, this.ich, 1)) { this.punkte += 10; this.daneben = (this.z() - 0.5) * SCHLAEGER * this.streuung; } }
     if (b.vx > 0 && b.x + R >= B - 24 - DICKE / 2 && b.x < B - 10) treffen(B - 24, this.wirt, -1);
-    if (b.x < -R) { this.seins++; this.aufschlag(1); }
-    if (b.x > B + R) { this.meins++; this.punkte += 100; this.aufschlag(-1); }
+    if (b.x < -R) { this.seins++; this.effekte.blitz(FARBE.rot, 0.35); this.effekte.wackeln(6, 0.3); this.aufschlag(1); }
+    if (b.x > B + R) { this.meins++; this.punkte += 100; this.effekte.explosion(B - 30, klemm(b.y, 30, H - 30)); this.effekte.zahl(B - 70, klemm(b.y, 40, H - 40), "+100"); this.aufschlag(-1); }
     if (this.meins >= ZIEL || this.seins >= ZIEL) {
       this.vorbei = true;
-      if (this.meins >= ZIEL) this.punkte += 500 + (ZIEL - this.seins) * 50;
+      if (this.meins >= ZIEL) { this.punkte += 500 + (ZIEL - this.seins) * 50; for (let i = 0; i < 6; i++) this.effekte.explosion(60 + i * 70, 60 + (i % 3) * 90); this.effekte.blitz(FARBE.bier, 0.6); }
     }
   }
 

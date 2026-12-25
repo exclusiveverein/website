@@ -7,6 +7,8 @@ import { STANDARD } from "@/lib/slf-woerter";
 import { anfang, hatListe, istBot, sAktion, sTakt, STOPP_MS, wertung, type Bewertung, type SAktion, type SKat, type SStand } from "@/lib/stadt-land-fluss";
 import { cn } from "@/lib/utils";
 import { StufeWahl } from "@/components/stufe-wahl";
+import { Konfetti } from "@/components/effekte";
+import { useBewegung } from "@/lib/bewegung";
 import { PartyBuehne, RaumLeiste, RaumWahl, useRaumAusAdresse, useRestzeit, useSpielraum } from "./spielraum";
 
 /** /stadt-land-fluss: Raum wählen, mitspielen oder (?beamer=<raum>) für alle zeigen. */
@@ -122,9 +124,24 @@ function Warteraum({ stand, raum, beamer }: { stand: SStand; raum: string; beame
   );
 }
 
+/** Der Buchstabe der Runde. Ist er neu, laufen erst ein paar zufällige Buchstaben durch, dann steht er fest. */
 function Buchstabe({ b, gross }: { b: string; gross: boolean }) {
+  const bewegt = useBewegung();
+  const [rollt, setRollt] = useState<string | null>(null);
+  const zuletzt = useRef<string | null>(null);
+  useEffect(() => {
+    const vorher = zuletzt.current; zuletzt.current = b;
+    if (!bewegt || vorher === b || b === "?") return;
+    const abc = "ABCDEFGHIJKLMNOPRSTUVWZ";
+    const t0 = setTimeout(() => setRollt(abc[Math.floor(Math.random() * abc.length)]), 0);
+    const i = setInterval(() => setRollt(abc[Math.floor(Math.random() * abc.length)]), 70);
+    const t1 = setTimeout(() => { clearInterval(i); setRollt(null); }, 900);
+    return () => { clearTimeout(t0); clearTimeout(t1); clearInterval(i); };
+  }, [b, bewegt]);
   return (
-    <span aria-label={`Buchstabe ${b}`} className={cn("kante brand breit grid aspect-square place-items-center leading-none", gross ? "w-[min(34cqw,52svh)] text-[min(24cqw,38svh)]" : "w-20 text-6xl")}>{b}</span>
+    <span aria-label={`Buchstabe ${b}`} className={cn("kante brand breit grid aspect-square place-items-center leading-none", gross ? "w-[min(34cqw,52svh)] text-[min(24cqw,38svh)]" : "w-20 text-6xl")}>
+      <span key={rollt ? "rollt" : b} className={cn(!rollt && bewegt && "ani-pop", rollt && "opacity-60")}>{rollt ?? b}</span>
+    </span>
   );
 }
 
@@ -132,7 +149,7 @@ function Schreiben({ stand, beamer, dabei, werte, rest, aendern, schicke }: {
   stand: SStand; beamer: boolean; dabei: boolean; werte: string[]; rest: number | null; aendern: (i: number, w: string) => void; schicke: (a: SAktion) => void;
 }) {
   const voll = stand.kategorien.every((_, i) => werte[i]?.trim());
-  const zeit = rest !== null && <p className={cn("breit tabular-nums leading-none", beamer ? "text-[clamp(40px,8cqw,170px)]" : "text-5xl", rest <= 10 && "text-[#ff4d4f]")} aria-label={`${rest} Sekunden`}>{rest}</p>;
+  const zeit = rest !== null && <p key={rest <= 10 ? rest : "x"} className={cn("breit tabular-nums leading-none", beamer ? "text-[clamp(40px,8cqw,170px)]" : "text-5xl", rest <= 10 && "ani-pop text-[#ff4d4f]")} aria-label={`${rest} Sekunden`}>{rest}</p>;
   const stopp = stand.gestoppt && <p className="kante kante-s bg-white/15 px-3 py-2 text-[max(15px,1.8cqw)] font-semibold">{stand.gestoppt} hat Stopp gerufen. Noch höchstens {STOPP_MS / 1000} Sekunden.</p>;
   if (beamer || !dabei) {
     return (
@@ -294,9 +311,10 @@ function Ende({ stand }: { stand: SStand }) {
   const liste = [...stand.spieler].sort((a, b) => b.punkte - a.punkte);
   return (
     <div className="my-auto grid gap-[2cqw] @3xl:grid-cols-[1fr_minmax(0,40%)] @3xl:items-center">
+      <Konfetti an />
       <div>
         <p className="text-[max(15px,1.8cqw)] font-semibold">Gewonnen hat</p>
-        <p className="breit text-[clamp(40px,9cqw,190px)] leading-[.9]">{liste[0]?.name ?? "niemand"}</p>
+        <p className="ani-pop breit origin-left text-[clamp(40px,9cqw,190px)] leading-[.9]">{liste[0]?.name ?? "niemand"}</p>
         <p className="mt-2 text-[max(15px,1.8cqw)] font-semibold tabular-nums">{liste[0]?.punkte ?? 0} Punkte</p>
       </div>
       <ol className="grid gap-1 text-[max(14px,1.35cqw)]">

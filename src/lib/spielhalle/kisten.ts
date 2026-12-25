@@ -1,3 +1,4 @@
+import { Effekte } from "./effekte";
 import { FARBE, jeStufe, kante, text, type Automat, type Eingabe, type Stufe, type Zufall } from "./typen";
 
 /** Kistenstapler: fallende Bierkisten-Formen so stapeln, dass Reihen voll werden. Feld 9 × 16. */
@@ -19,7 +20,7 @@ type Teil = { form: number; zellen: number[][]; x: number; y: number };
 export class Kisten implements Automat {
   readonly breite = B * Z + SEITE;
   readonly hoehe = H * Z;
-  punkte = 0; vorbei = false;
+  punkte = 0; vorbei = false; effekte = new Effekte();
   feld: (number | null)[][] = Array.from({ length: H }, () => Array(B).fill(null));
   teil!: Teil; naechste: number; reihen = 0; stufe = 1;
   private fall = 0; private wiederholen = 0; private beutel: number[] = [];
@@ -48,9 +49,13 @@ export class Kisten implements Automat {
   /** Ein Feld nach unten; am Boden festsetzen. true = festgesetzt. */
   fallen(): boolean {
     if (this.passt(this.teil.zellen, this.teil.x, this.teil.y + 1)) { this.teil.y++; return false; }
-    for (const [cx, cy] of this.teil.zellen) { const fy = this.teil.y + cy; if (fy < 0) { this.vorbei = true; return true; } this.feld[fy][this.teil.x + cx] = this.teil.form; }
+    for (const [cx, cy] of this.teil.zellen) { const fy = this.teil.y + cy; if (fy < 0) { this.vorbei = true; this.effekte.blitz(FARBE.rot, 0.6); this.effekte.wackeln(9, 0.5); return true; } this.feld[fy][this.teil.x + cx] = this.teil.form; }
     const voll = this.feld.map((r, i) => (r.every((c) => c !== null) ? i : -1)).filter((i) => i >= 0);
     if (voll.length) {
+      // jede volle Reihe sprüht Funken in den Farben ihrer Kisten
+      for (const y of voll) for (let x = 0; x < B; x++) this.effekte.funken(x * Z + Z / 2, y * Z + Z / 2, [FARBEN[this.feld[y][x] ?? 0], FARBE.weiss], 5, 170);
+      this.effekte.zahl((B * Z) / 2, voll[0] * Z, `+${PUNKTE[voll.length] * this.stufe}`, FARBE.bier, 14 + voll.length * 4);
+      if (voll.length >= 3) { this.effekte.blitz(FARBE.bier, 0.45); this.effekte.wackeln(4 + voll.length * 2, 0.4); }
       this.feld = [...Array.from({ length: voll.length }, () => Array(B).fill(null)), ...this.feld.filter((_, i) => !voll.includes(i))];
       this.reihen += voll.length;
       this.punkte += PUNKTE[voll.length] * this.stufe;
@@ -59,7 +64,10 @@ export class Kisten implements Automat {
     this.neuesTeil();
     return true;
   }
-  fallenLassen() { let n = 0; while (!this.fallen()) n++; this.punkte += n * 2; }
+  fallenLassen() {
+    let n = 0; while (!this.fallen()) n++; this.punkte += n * 2;
+    if (n > 2) this.effekte.wackeln(Math.min(5, 1.5 + n / 4), 0.18);
+  }
   status() { return `Level ${this.stufe}, ${this.reihen} Reihen`; }
 
   schritt(dt: number, e: Eingabe) {

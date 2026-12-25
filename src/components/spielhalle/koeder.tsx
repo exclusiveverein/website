@@ -81,6 +81,7 @@ export function KoederSpielhalle() {
             <li key={d.id}>
               <button type="button" onClick={() => setGewaehlt(d)} className={cn("kante grid h-full w-full gap-2 bg-black p-4 text-left text-white outline-none focus-visible:ring-2 focus-visible:ring-primary")}>
                 <span className="breit text-xl">{d.name}</span>
+                <span className="block text-sm font-semibold text-[#ff6b6b]">Spielt sich wie {d.wie}</span>
                 <span className="text-sm text-white/85">{d.text}</span>
                 <span className="text-sm font-semibold">Schlüssel für: {ZIELE[d.id].text}</span>
               </button>

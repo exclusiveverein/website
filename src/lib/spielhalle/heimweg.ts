@@ -1,3 +1,4 @@
+import { Effekte } from "./effekte";
 import { FARBE, jeStufe, kante, text, type Automat, type Eingabe, type Stufe, type Zufall } from "./typen";
 
 /**
@@ -11,7 +12,7 @@ type Spur = { zeile: number; art: "bach" | "strasse"; tempo: number; dinge: Ding
 export class Heimweg implements Automat {
   readonly breite = S * Z;
   readonly hoehe = S * Z + 28;
-  punkte = 0; vorbei = false;
+  punkte = 0; vorbei = false; effekte = new Effekte();
   leben = 3; stufe = 1;
   x = 6; y = 12; px = 6 * Z; // px = genaue Lage auf dem Bach
   zelte = [false, false, false, false, false];
@@ -38,7 +39,12 @@ export class Heimweg implements Automat {
     ];
   }
   private neuStart() { this.x = 6; this.y = 12; this.px = 6 * Z; this.zeit = this.zeitMax; this.besteZeile = 12; }
-  private sterben() { this.leben--; this.tot = 0.8; if (this.leben <= 0) this.vorbei = true; }
+  private sterben() {
+    this.leben--; this.tot = 0.8; if (this.leben <= 0) this.vorbei = true;
+    const bach = this.spuren.some((s) => s.zeile === this.y && s.art === "bach");
+    this.effekte.funken(this.px + Z / 2, this.y * Z + Z / 2, bach ? ["#4da3ff", "#ffffff"] : [FARBE.rot, FARBE.bier, FARBE.weiss], 26, 190, bach ? 320 : 160);
+    this.effekte.blitz(FARBE.rot, 0.4); this.effekte.wackeln(7, 0.35);
+  }
   status() { return `${this.leben} Leben, Level ${this.stufe}`; }
 
   /** Steht man auf etwas, das auf dem Bach treibt? Gibt die Spur zurück. */
@@ -68,12 +74,15 @@ export class Heimweg implements Automat {
       this.px = Math.max(0, Math.min((S - 1) * Z, Math.round(this.px / Z + dx) * Z));
       this.x = Math.round(this.px / Z);
       if (this.y < this.besteZeile) { this.punkte += 10; this.besteZeile = this.y; }
+      this.effekte.funken(this.px + Z / 2, this.y * Z + Z - 4, "rgba(255,255,255,.7)", 3, 40, 0);
     }
     if (this.y === 0) {
       const slot = [1, 3, 6, 9, 11].indexOf(Math.round(this.px / Z));
       if (slot < 0 || this.zelte[slot]) { this.sterben(); return; }
       this.zelte[slot] = true; this.punkte += 200 + Math.floor(this.zeit) * 5;
-      if (this.zelte.every(Boolean)) { this.stufe++; this.punkte += 1000; this.zelte = this.zelte.map(() => false); this.aufbauen(); }
+      this.effekte.funken(this.px + Z / 2, Z / 2, [FARBE.gruen, FARBE.weiss, FARBE.bier], 22, 160);
+      this.effekte.zahl(this.px + Z / 2, Z + 10, `+${200 + Math.floor(this.zeit) * 5}`, FARBE.gruen);
+      if (this.zelte.every(Boolean)) { this.stufe++; this.punkte += 1000; this.zelte = this.zelte.map(() => false); this.aufbauen(); this.effekte.blitz(FARBE.gruen, 0.6); this.effekte.zahl(this.breite / 2, this.hoehe / 2, `Level ${this.stufe}`, FARBE.weiss, 28); }
       this.neuStart(); return;
     }
     const bach = this.spuren.some((s) => s.zeile === this.y && s.art === "bach");

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { WerwolfBeamer } from "@/components/werwolf/beamer";
+import { Ruhig } from "@/lib/bewegung";
 import { WerwolfLeitung } from "@/components/werwolf/leitung";
 import { WerwolfMitspielen } from "@/components/werwolf/mitspielen";
 import { WerwolfRollen } from "@/components/werwolf/rollen";
@@ -33,7 +34,7 @@ export function WerwolfSeite() {
         ))}
       </div>
       <div role="tabpanel">
-        {ansicht === "mitspielen" ? <WerwolfMitspielen startRaum={raum} /> : ansicht === "leitung" ? <WerwolfLeitung /> : ansicht === "beamer" ? <WerwolfBeamer startRaum={raum} /> : <WerwolfRollen />}
+        {ansicht === "mitspielen" ? <WerwolfMitspielen startRaum={raum} /> : ansicht === "leitung" ? <WerwolfLeitung /> : ansicht === "beamer" ? <Ruhig><WerwolfBeamer startRaum={raum} /></Ruhig> : <WerwolfRollen />}
       </div>
     </div>
   );

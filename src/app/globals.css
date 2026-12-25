@@ -41,3 +41,30 @@ body{background:var(--background);color:var(--foreground);overflow-wrap:anywhere
 @keyframes ww-heulen{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 
 @media (prefers-reduced-motion:reduce){[class*="ww-"]{animation:none!important}}
+/* Beamer: gar keine Bewegung (Entscheidung des Vereins). Was nur als Effekt da ist, verschwindet ganz. */
+.ruhig *,.ruhig *::before,.ruhig *::after{animation:none!important;transition:none!important}
+.ruhig .nur-bewegt{display:none!important}
+@media (prefers-reduced-motion:reduce){.nur-bewegt{display:none!important}}
+/* Spiele am Handy und PC */
+@keyframes ani-pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+.ani-pop{animation:ani-pop .45s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes ani-hoch{0%{transform:translate(-50%,0) scale(.8);opacity:0}15%{transform:translate(-50%,-.4em) scale(1.1);opacity:1}100%{transform:translate(-50%,-2.6em) scale(1);opacity:0}}
+.ani-hoch{animation:ani-hoch 1.4s ease-out forwards}
+@keyframes ani-wackeln{0%,100%{transform:none}20%{transform:translateX(-6px) rotate(-1deg)}40%{transform:translateX(5px) rotate(1deg)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.ani-wackeln{animation:ani-wackeln .45s ease-in-out}
+@keyframes ani-drehen{0%{transform:perspective(800px) rotateY(90deg);opacity:0}100%{transform:perspective(800px) rotateY(0);opacity:1}}
+.ani-drehen{animation:ani-drehen .6s cubic-bezier(.2,.8,.3,1) both}
+@keyframes ani-puls{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.ani-puls{animation:ani-puls 1s ease-in-out infinite}
+@keyframes ani-rein{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.ani-rein{animation:ani-rein .45s ease-out both}
+@keyframes ani-blitz{0%{opacity:.9}100%{opacity:0}}
+.ani-blitz{animation:ani-blitz .7s ease-out forwards}
+@keyframes ani-leuchten{0%{box-shadow:0 0 0 0 rgba(227,0,9,.85)}100%{box-shadow:0 0 0 18px rgba(227,0,9,0)}}
+.ani-leuchten{animation:ani-leuchten .9s ease-out}
+@keyframes ani-wurf{0%{transform:translateY(-40%) rotate(-200deg) scale(.7)}55%{transform:translateY(8%) rotate(20deg) scale(1.05)}75%{transform:translateY(-6%) rotate(-6deg)}100%{transform:none}}
+.ani-wurf{animation:ani-wurf .7s cubic-bezier(.3,.7,.4,1) both}
+@keyframes ani-hupf{0%{transform:translateY(0)}45%{transform:translateY(-45%) scale(1.12)}100%{transform:translateY(0)}}
+.ani-hupf{animation:ani-hupf .16s ease-out}
+@keyframes ani-balken{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.ani-balken{animation:ani-balken .5s cubic-bezier(.2,.8,.3,1) both;transform-origin:left}
