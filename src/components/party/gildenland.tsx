@@ -9,6 +9,10 @@ import {
 } from "@/lib/gildenland";
 import { mitspieler, rundUmSilvester } from "@/lib/party-kanal";
 import { useBewegung } from "@/lib/bewegung";
+import { hatSpielName, spielName } from "@/lib/inhalte";
+
+/** Name des Spiels für Mitglieder (bekannter Name aus der Datenbank, sonst Gildenland). */
+const NAME = () => spielName("gildenland", "Gildenland");
 import { FliegendeZahlen, Konfetti, ZaehlZahl } from "@/components/effekte";
 import { cn } from "@/lib/utils";
 import { StufeWahl } from "@/components/stufe-wahl";
@@ -24,8 +28,9 @@ export function GildenlandSeite() {
   if (zustand.beamer && zustand.raum) return <GSpiel raum={zustand.raum} beamer neu={false} onVerlassen={() => wechseln(null)} />;
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 md:px-8">
-      <h1 className="breit text-[clamp(36px,6vw,64px)] leading-none">Gildenland</h1>
-      <p className="mt-3 mb-8 max-w-prose text-muted">Spielt sich wie Monopoly, nur mit den Orten eurer Treffen: würfeln, kaufen, Miete kassieren, Zelte und Hütten bauen. Gehandelt wird am Handy, wer nicht kauft, lässt versteigern. Nach der eingestellten Zeit gewinnt, wer das meiste Vermögen hat.</p>
+      <h1 className="breit text-[clamp(36px,6vw,64px)] leading-none">{NAME()}</h1>
+      {hatSpielName("gildenland") && <p className="mt-1 font-semibold text-primary">Bei uns: Gildenland</p>}
+      <p className="mt-3 mb-8 max-w-prose text-muted">Mit den Orten eurer Treffen: würfeln, kaufen, Miete kassieren, Zelte und Hütten bauen. Gehandelt wird am Handy, wer nicht kauft, lässt versteigern. Nach der eingestellten Zeit gewinnt, wer das meiste Vermögen hat.</p>
       {zustand.raum
         ? <GSpiel raum={zustand.raum} beamer={false} neu={neu} onVerlassen={() => { setNeu(false); wechseln(null); }} />
         : <RaumWahl spiel="gildenland" onRaum={(r, n) => { setNeu(n); wechseln(r); }} />}
@@ -54,14 +59,14 @@ function GSpiel({ raum, beamer, neu, onVerlassen }: { raum: string; beamer: bool
   const rest = useRestzeit(stand?.phase === "spiel" ? stand.ende : null, r.jetzt);
 
   const oben = beamer
-    ? <>Mitspielen: Gildenland → Raum <span className="breit text-[1.35em] tabular-nums">{raum}</span></>
+    ? <>Mitspielen: {NAME()} → Raum <span className="breit text-[1.35em] tabular-nums">{raum}</span></>
     : <>Raum {raum}{stand?.phase === "spiel" && <> · Runde {stand.runde}</>}</>;
 
   const buehne = (
     <PartyBuehne beamer={beamer} winter={stand?.thema === "silvester" && stand.phase === "warten"} oben={oben}>
       {!stand ? (
         <div className="m-auto text-center">
-          <p className="breit text-[clamp(28px,6cqw,110px)]">Gildenland</p>
+          <p className="breit text-[clamp(28px,6cqw,110px)]">{NAME()}</p>
           <p className="mt-3 text-[max(15px,1.8cqw)] font-semibold">{r.ohneLeitung ? "In diesem Raum ist gerade niemand, der ihn leitet." : r.verbunden ? "Warte auf die Leitung des Raums …" : "Verbinde …"}</p>
           {r.ohneLeitung && !beamer && <Button className="mt-5" onClick={() => r.eroeffnen(neuerStand())}>Raum selbst leiten</Button>}
         </div>
@@ -197,7 +202,7 @@ function Brett({ stand, beamer, rest, auswahl, onFeld, uid }: { stand: GStand; b
         );
       })}
       <div className="col-start-2 col-end-9 row-start-2 row-end-9 flex flex-col items-center justify-center gap-[2cqw] bg-black p-[3cqw] text-center">
-        <p className="breit text-[5.5cqw] leading-none">Gildenland</p>
+        <p className="breit text-[5.5cqw] leading-none">{NAME()}</p>
         {stand.phase === "ende" ? <p className="text-[2.6cqw] font-semibold">{stand.log[stand.log.length - 1]}</p> : (
           <>
             <div className="flex items-center gap-[2cqw]">
@@ -528,7 +533,7 @@ function Warteraum({ stand, raum, beamer }: { stand: GStand; raum: string; beame
   return (
     <div className="my-auto grid gap-[3cqw] @3xl:grid-cols-[1fr_auto] @3xl:items-end">
       <div>
-        <p className="breit text-[clamp(32px,6cqw,130px)] leading-[.92]">Gildenland</p>
+        <p className="breit text-[clamp(32px,6cqw,130px)] leading-[.92]">{NAME()}</p>
         <p className="mt-[1.5cqw] max-w-[70ch] text-[max(14px,1.6cqw)] font-semibold leading-snug">Auf dem Brett: {orte.slice(-6).reverse().join(", ")} und {orte.length - 6} weitere Orte.</p>
         <ul className="mt-[2.5cqw] flex flex-wrap gap-2">
           {stand.spieler.map((p) => <li key={p.uid} className="kante kante-s bg-white/10 px-3 py-1.5 text-[max(14px,1.5cqw)] font-semibold">{p.name}</li>)}

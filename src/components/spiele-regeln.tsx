@@ -5,7 +5,7 @@ import { Flunkyball } from "@/components/flunkyball";
 import { RageCage } from "@/components/rage-cage";
 import { Regeln } from "@/components/regeln";
 import { AblaufUndRegeln, Busfahren, KingsCup } from "@/components/regel-karten";
-import { INHALT } from "@/lib/inhalte";
+import { hatSpielName, INHALT, spielName } from "@/lib/inhalte";
 import { SPIELE as AUTOMATEN } from "@/lib/spielhalle";
 import { WerwolfRollen } from "@/components/werwolf/rollen";
 import { cn } from "@/lib/utils";
@@ -18,8 +18,8 @@ const SPIELE = {
   montagsmaler: { name: "Montagsmaler", text: <>Eine Person malt am Handy, alle anderen raten, der Beamer zeigt die Tafel live: <Link href="/montagsmaler" className="font-semibold text-primary underline underline-offset-4">Montagsmaler spielen</Link>.</> },
   werbinich: { name: "Wer bin ich", text: <>Jeder bekommt einen Zettel, den alle sehen außer einem selbst. Läuft am Handy, auch wenn nicht alle am selben Ort sind: <Link href="/wer-bin-ich" className="font-semibold text-primary underline underline-offset-4">Wer bin ich spielen</Link>.</> },
   stadtlandfluss: { name: "Stadt Land Fluss", text: <>Der Klassiker mit eigenen Kategorien. Das Spiel prüft vor und zählt die Punkte, ihr könnt Antworten ablehnen, Bots spielen auf Wunsch mit: <Link href="/stadt-land-fluss" className="font-semibold text-primary underline underline-offset-4">Stadt Land Fluss spielen</Link>.</> },
-  gildenland: { name: "Gildenland", text: <>Unser Kauf-und-Bau-Spiel, es spielt sich wie Monopoly, nur mit den Orten eurer Treffen: würfeln, kaufen, Zelte bauen, handeln und versteigern, Bots auf Wunsch: <Link href="/gildenland" className="font-semibold text-primary underline underline-offset-4">Gildenland spielen</Link>.</> },
-  spielhalle: { name: "Spielhalle", text: <>Sechs Automaten für zwischendurch: Kistenstapler, Bierdeckel-Tennis, Heimweg, Kronkorken-Ausbruch, Wespen-Abwehr und Kellerlabyrinth, mit Bestenliste des Vereins: <Link href="/spielhalle" className="font-semibold text-primary underline underline-offset-4">Zur Spielhalle</Link>.</> },
+  gildenland: { name: "Gildenland", text: <>Unser Kauf-und-Bau-Spiel mit den Orten eurer Treffen: würfeln, kaufen, Zelte bauen, handeln und versteigern, Bots auf Wunsch: <Link href="/gildenland" className="font-semibold text-primary underline underline-offset-4">Gildenland spielen</Link>.</> },
+  spielhalle: { name: "Spielhalle", text: <>Sechs Automaten für zwischendurch, jeder in drei Stufen und mit Bestenliste des Vereins: <Link href="/spielhalle" className="font-semibold text-primary underline underline-offset-4">Zur Spielhalle</Link>.</> },
   kingscup: { name: "Kings Cup", text: <>Kartenspiel für den Tisch. Ihr braucht ein Kartenspiel mit 52 Karten und einen großen Becher.</> },
   busfahren: { name: "Busfahren", text: <>Kartenspiel in drei Teilen: vier Fragen, die Pyramide und am Ende die Busfahrt für den, der die meisten Karten übrig hat. Wer austeilt, bestimmt den Multiplikator.</> },
 } as const;
@@ -63,7 +63,7 @@ export function SpieleRegeln() {
                   <button id={`tab-${k}`} role="tab" type="button" aria-selected={spiel === k} aria-controls="spiel-regeln" tabIndex={spiel === k ? 0 : -1} onClick={() => setSpiel(k)}
                     className={cn("breit kante kante-s w-full px-1 py-2.5 text-sm leading-tight transition-colors sm:w-auto sm:bg-transparent sm:p-0 sm:whitespace-nowrap sm:text-[clamp(18px,2.2vw,30px)] sm:underline-offset-8 sm:[clip-path:none]",
                       spiel === k ? "max-sm:bg-linear-to-r max-sm:from-[#7a0006] max-sm:to-[#e30009] text-white sm:text-primary sm:underline sm:decoration-4" : "bg-foreground/[.07] text-foreground/60 hover:text-foreground")}>
-                    {SPIELE[k].name}
+                    {spielName(k, SPIELE[k].name)}
                   </button>
                 </span>
               ))}
@@ -93,8 +93,8 @@ function SpielhalleUebersicht() {
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {AUTOMATEN.map((d) => (
           <li key={d.id} className="kante bg-card p-4">
-            <Link href={`/spielhalle?spiel=${d.id}`} className="breit text-lg hover:underline hover:underline-offset-4">{d.name}</Link>
-            <p className="text-sm font-semibold text-primary">Spielt sich wie {d.wie}</p>
+            <Link href={`/spielhalle?spiel=${d.id}`} className="breit text-lg hover:underline hover:underline-offset-4">{spielName(d.id, d.name)}</Link>
+            {hatSpielName(d.id) && <p className="text-sm font-semibold text-primary">Bei uns: {d.name}</p>}
             <p className="mt-1 text-sm text-muted">{d.text}</p>
             <p className="mt-2 text-xs text-muted">{d.steuerung}</p>
           </li>
