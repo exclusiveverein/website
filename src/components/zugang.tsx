@@ -7,6 +7,8 @@ import { inhalteGeladen, inhalteLaden } from "@/lib/inhalte";
 import { useKonto } from "@/lib/use-konto";
 
 const OFFEN = ["/intern", "/datenschutz", "/impressum"];
+/** Alle Seiten der App. Was hier nicht steht, ist die Fehlerseite (404) und für alle sichtbar. Neue Seiten hier eintragen. */
+const SEITEN = ["/beerpong", "/gildenland", "/log", "/montagsmaler", "/spielhalle", "/stadt-land-fluss", "/treffen", "/turnier", "/turniere", "/verwaltung", "/wer-bin-ich", "/werwolf"];
 
 /** Die ganze Seite ist nur für freigeschaltete Mitglieder. Frei bleiben nur Anmeldung und Datenschutz.
  *  Für Mitglieder werden vorher die Inhalte (Termine, Chronik, Pläne, Regeln) aus der Datenbank geladen. */
@@ -21,7 +23,8 @@ export function Zugang({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [aktiv, inhalt]);
 
-  const offen = OFFEN.some((p) => pfad.startsWith(p));
+  const unbekannt = pfad !== "/" && ![...OFFEN, ...SEITEN].some((p) => pfad === p || pfad.startsWith(`${p}/`));
+  const offen = unbekannt || OFFEN.some((p) => pfad.startsWith(p));
   if (aktiv && inhalt === "fehler") return (
     <div className="mx-auto grid max-w-md gap-4 px-4 py-20 text-center">
       <h1 className="breit text-3xl">Inhalte nicht geladen</h1>
