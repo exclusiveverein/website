@@ -20,6 +20,8 @@ export const INHALT = {
   orte: {} as Record<string, { name: string; link: string }>,
   termine: [] as Termin[],
   treffen: {} as Record<string, TreffenInhalt>,
+  /** Bekannte Namen der Spiele (Schlüssel „spielnamen“: Spiel-Id → Name). Nur für Mitglieder, nie im Code. */
+  spielnamen: {} as Record<string, string>,
   regeln: {
     beerpong: { ablauf: [] as Paare, regeln: [] as Paare },
     flunkyball: { ablauf: [] as Paare, strafen: [] as Paare },
@@ -57,7 +59,13 @@ export async function inhalteLaden() {
   ueberschreiben(INHALT.orte, d.orte);
   ersetzen(INHALT.termine, (d.termine ?? []).map((t) => ({ ...t, start: datum(t.start), ende: datum(t.ende), ort: INHALT.orte[t.ort] ?? { name: t.ort, link: "" } })));
   ueberschreiben(INHALT.treffen, d.treffen);
+  ueberschreiben(INHALT.spielnamen, d.spielnamen);
   for (const s of ["beerpong", "flunkyball", "ragecage", "kingscup", "busfahren", "montagsmaler", "werbinich", "stadtlandfluss", "gildenland"] as const) Object.assign(INHALT.regeln[s], d.regeln?.[s] ?? {});
   geladen = true;
   return true;
 }
+
+/** Name eines Spiels für Mitglieder: der bekannte Name aus der Datenbank, sonst unser eigener. */
+export const spielName = (id: string, eigen: string) => INHALT.spielnamen[id] || eigen;
+/** true, wenn für das Spiel ein bekannter Name hinterlegt ist (dann steht unser eigener Name klein darunter). */
+export const hatSpielName = (id: string) => !!INHALT.spielnamen[id];

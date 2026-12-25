@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { SPIELE, spielDef, type SpielDef, type SpielId, type Taste } from "@/lib/spielhalle";
 import { ruhe, STUFEN, type Automat, type Eingabe, type Stufe } from "@/lib/spielhalle/typen";
 import { useBewegung } from "@/lib/bewegung";
+import { hatSpielName, spielName } from "@/lib/inhalte";
 import { db } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -51,8 +52,8 @@ export function SpielhalleSeite() {
       {gewaehlt ? (
         <>
           <button type="button" onClick={() => waehlen(null)} className="mb-4 text-sm font-semibold underline underline-offset-4">Zurück zur Spielhalle</button>
-          <h1 className="breit text-[clamp(30px,5vw,52px)] leading-none">{gewaehlt.name}</h1>
-          <p className="mt-1 font-semibold text-primary">Spielt sich wie {gewaehlt.wie}</p>
+          <h1 className="breit text-[clamp(30px,5vw,52px)] leading-none">{spielName(gewaehlt.id, gewaehlt.name)}</h1>
+          {hatSpielName(gewaehlt.id) && <p className="mt-1 font-semibold text-primary">Bei uns: {gewaehlt.name}</p>}
           <p className="mt-2 max-w-prose text-muted">{gewaehlt.text}</p>
           <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
             <AutomatSpiel key={gewaehlt.id} def={gewaehlt} onEingetragen={laden} />
@@ -71,8 +72,8 @@ export function SpielhalleSeite() {
                   <button type="button" onClick={() => waehlen(d)} className="kante group grid h-full w-full gap-3 bg-black p-4 text-left text-white outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <Vorschau def={d} />
                     <span>
-                      <span className="breit block text-xl group-hover:underline group-hover:underline-offset-4">{d.name}</span>
-                      <span className="block text-sm font-semibold text-[#ff6b6b]">Spielt sich wie {d.wie}</span>
+                      <span className="breit block text-xl group-hover:underline group-hover:underline-offset-4">{spielName(d.id, d.name)}</span>
+                      {hatSpielName(d.id) && <span className="block text-sm font-semibold text-[#ff6b6b]">Bei uns: {d.name}</span>}
                     </span>
                     <span className="text-sm text-white/85">{d.text}</span>
                     <span className="text-sm font-semibold">{erster ? `Rekord ${STUFE_NAME[erster.st]}: ${erster.e!.punkte} von ${erster.e!.name}` : "Noch kein Rekord"}</span>
@@ -280,7 +281,7 @@ export function AutomatSpiel({ def, onEingetragen, eintragen = true, ziel, onZie
         {phase !== "laeuft" && (
           <div className="absolute inset-0 grid place-items-center bg-black/75 p-4 text-center text-white">
             <div className="grid max-w-sm justify-items-center gap-3">
-              <p className="breit text-3xl">{phase === "vorbei" ? "Vorbei" : phase === "pause" ? "Pause" : def.name}</p>
+              <p className="breit text-3xl">{phase === "vorbei" ? "Vorbei" : phase === "pause" ? "Pause" : eintragen ? spielName(def.id, def.name) : def.name}</p>
               {phase === "vorbei" && <p className="text-xl font-semibold tabular-nums">{anzeige.punkte} Punkte</p>}
               {phase === "vorbei" && ergebnis && <p className="text-sm">{ergebnis}</p>}
               {phase === "bereit" && <p className="text-sm text-white/85">{def.steuerung}</p>}
