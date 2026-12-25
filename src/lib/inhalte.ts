@@ -29,6 +29,7 @@ export const INHALT = {
     montagsmaler: { ablauf: [] as Paare, regeln: [] as Paare },
     werbinich: { ablauf: [] as Paare, regeln: [] as Paare },
     stadtlandfluss: { ablauf: [] as Paare, regeln: [] as Paare },
+    gildenland: { ablauf: [] as Paare, regeln: [] as Paare },
   },
 };
 
@@ -56,7 +57,7 @@ export async function inhalteLaden() {
   ueberschreiben(INHALT.orte, d.orte);
   ersetzen(INHALT.termine, (d.termine ?? []).map((t) => ({ ...t, start: datum(t.start), ende: datum(t.ende), ort: INHALT.orte[t.ort] ?? { name: t.ort, link: "" } })));
   ueberschreiben(INHALT.treffen, d.treffen);
-  for (const s of ["beerpong", "flunkyball", "ragecage", "kingscup", "busfahren", "montagsmaler", "werbinich", "stadtlandfluss"] as const) Object.assign(INHALT.regeln[s], d.regeln?.[s] ?? {});
+  for (const s of ["beerpong", "flunkyball", "ragecage", "kingscup", "busfahren", "montagsmaler", "werbinich", "stadtlandfluss", "gildenland"] as const) Object.assign(INHALT.regeln[s], d.regeln?.[s] ?? {});
   geladen = true;
   return true;
 }

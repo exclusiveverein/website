@@ -197,7 +197,7 @@ export function Buehne({ stand, raum, verbunden = true, eingebettet = false, rec
       {stand && stand.spieler.length > 0 && (
         <ul className="relative mt-auto grid grid-cols-[repeat(auto-fill,minmax(max(118px,12.5cqw),1fr))] gap-[.9cqw] px-[4cqw] pb-[1.5cqw] pt-[2.5cqw]">
           {stand.spieler.map((p) => (
-            <li key={p.id} className={cn("kante kante-s px-[1.1cqw] py-[.8cqw] transition-colors duration-700", ende && p.rolle === "werwolf" ? "bg-[#e30009]" : p.lebt ? "bg-white/15" : "bg-black/70")}>
+            <li key={p.id} className={cn("kante kante-s px-[1.1cqw] py-[.8cqw] transition-colors duration-700", ende && p.rolle === "werwolf" ? "bg-[#e30009]" : p.lebt ? "bg-[#2b2b2b]" : "border border-white/25 bg-black")}>
               <span className={cn("block truncate text-[clamp(14px,1.6cqw,36px)] font-semibold", !p.lebt && !ende && "line-through decoration-[#e30009] decoration-4")}>{p.bm && <span aria-label="Bürgermeister">★ </span>}{p.name}</span>
               <span className="block text-[clamp(11px,1.1cqw,24px)] font-semibold">{p.rolle ? ROLLEN[p.rolle].name : p.lebt ? "lebt" : "tot"}</span>
             </li>
