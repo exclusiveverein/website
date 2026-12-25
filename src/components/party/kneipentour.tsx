@@ -261,6 +261,12 @@ function Ergebnisse({ stand, gross }: { stand: KStand; gross: boolean }) {
   );
 }
 
+const BONUS_TEXT: Record<string, (n: number) => string> = {
+  "Minispiel-König": (n) => `${n} ${n === 1 ? "Minispiel" : "Minispiele"} gewonnen`,
+  "Großverdiener": (n) => `${n} Gulden im ganzen Spiel eingenommen`,
+  "Pechvogel": (n) => (n === 1 ? "einmal auf Rot" : `${n}-mal auf Rot`),
+};
+
 function Ende({ stand }: { stand: KStand }) {
   const name = (u: string) => stand.spieler.find((p) => p.uid === u)?.name ?? "?";
   return (
@@ -268,7 +274,7 @@ function Ende({ stand }: { stand: KStand }) {
       <p className="breit text-3xl">Abrechnung</p>
       {stand.boni.length > 0 && (
         <ul className="grid gap-1 text-sm">
-          {stand.boni.map((b, k) => <li key={b.titel} className="ani-rein flex items-center gap-2" style={{ animationDelay: `${k * 300}ms` }}><FassBild className="h-5" /><b>{b.titel}:</b> {b.uids.map(name).join(", ")} {b.uids.length > 1 ? "bekommen je ein Fass" : "bekommt ein Fass"} dazu</li>)}
+          {stand.boni.map((b, k) => <li key={b.titel} className="ani-rein flex items-center gap-2" style={{ animationDelay: `${k * 300}ms` }}><FassBild className="h-5" /><span><b>{b.titel}:</b> {b.uids.map(name).join(", ")} {b.uids.length > 1 ? "bekommen je ein Fass" : "bekommt ein Fass"} dazu{b.wert ? ` (${BONUS_TEXT[b.titel]?.(b.wert) ?? b.wert})` : ""}</span></li>)}
         </ul>
       )}
       <Spielerliste stand={stand} gross={false} />
@@ -393,7 +399,7 @@ function Aktionen({ stand, uid, schicke }: { stand: KStand; uid: string; schicke
               </Button>
             ))}
             {ich.dinge.length >= MAX_DINGE && <p className="text-xs">Du trägst schon zwei Dinge.</p>}
-            <Button onClick={() => schicke({ a: "laden", ding: null })}>Nichts, weiter</Button>
+            <Button onClick={() => schicke({ a: "laden", ding: null })}>{stand.log.at(-1)?.includes(" kauft: ") ? "Fertig, weiter" : "Nichts, weiter"}</Button>
           </div>
         ) : (
           <Button className="h-12" onClick={() => schicke({ a: "zugEnde" })}>Zug beenden</Button>

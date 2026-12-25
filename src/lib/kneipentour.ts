@@ -41,12 +41,12 @@ export type KStand = {
   karte: string | null;
   log: string[];
   /** Minispiel der Runde */
-  mini: { id: MiniId; saat: number; start: number; bis: number } | null;
+  mini: { id: MiniId; saat: number; start: number; bis: number; bots?: Record<string, { wert: number; um: number }> } | null;
   ergebnisse: Record<string, Ergebnis>;
   /** Ausgewertete Plätze der letzten Runde */
   wertung: { uid: string; platz: number; gulden: number; wert: number }[] | null;
   /** Bonusfässer am Ende */
-  boni: { titel: string; uids: string[] }[];
+  boni: { titel: string; uids: string[]; wert?: number }[];
   zugSeit: number; botBis: number;
   /** Reihenfolge der Minispiele (gemischt beim Start) */
   folge: MiniId[];
@@ -74,10 +74,16 @@ export const anfang = (): Omit<KStand, "host" | "seq" | "jetzt"> => ({
   einsatz: null, fass: 9, karte: null, log: [], mini: null, ergebnisse: {}, wertung: null, boni: [], zugSeit: 0, botBis: 0, folge: [],
 });
 
-/** Neues Fass-Feld: ein blaues Feld, auf dem gerade niemand steht und das nicht das alte ist. */
-function fassUmziehen(s: KStand, z: () => number): number {
-  const frei = blaue().filter((f) => f !== s.fass && !s.spieler.some((p) => p.pos === f));
-  const l = frei.length ? frei : blaue().filter((f) => f !== s.fass);
+const BILLIGSTES = Math.min(...Object.values(DINGE).map((d) => d.preis));
+
+/** Neues Fass-Feld: ein blaues Feld, auf dem gerade niemand steht, das nicht das alte ist und nicht auf dem restlichen Weg liegt. */
+function fassUmziehen(s: KStand, z: () => number, weg: number[] = []): number {
+  const stufen = [
+    blaue().filter((f) => f !== s.fass && !weg.includes(f) && !s.spieler.some((p) => p.pos === f)),
+    blaue().filter((f) => f !== s.fass && !weg.includes(f)),
+    blaue().filter((f) => f !== s.fass),
+  ];
+  const l = stufen.find((x) => x.length)!;
   return l[Math.floor(z() * l.length)];
 }
 
@@ -120,8 +126,12 @@ function landen(s: KStand, i: number, z: () => number): KStand {
     n = k.tun(n, i, z);
     return zugFertig(n);
   }
-  if (art === "kneipe") return { ...notiz(s, `${p.name} kehrt in die Kneipe ein.`), schritt: "laden" };
-  return zugFertig(s);
+  if (art === "kneipe") {
+    if (p.dinge.length >= MAX_DINGE) return zugFertig(notiz(s, `${p.name} kehrt in die Kneipe ein, hat aber schon ${MAX_DINGE} Dinge dabei.`));
+    if (p.gulden < BILLIGSTES) return zugFertig(notiz(s, `${p.name} kehrt in die Kneipe ein, hat aber nicht genug Gulden.`));
+    return { ...notiz(s, `${p.name} kehrt in die Kneipe ein.`), schritt: "laden" };
+  }
+  return zugFertig(notiz(s, `${p.name} landet auf dem Start, hier passiert nichts.`));
 }
 
 /** Laufen: Schritt für Schritt, am Fass anhalten und fragen. */
@@ -130,7 +140,11 @@ function laufen(s: KStand, i: number, schritte: number, z: () => number): KStand
   for (let k = 0; k < schritte; k++) {
     const pos = (n.spieler[i].pos + 1) % BRETT.length;
     n = mit(n, i, (p) => ({ ...p, pos }));
-    if (pos === n.fass) return { ...n, schritt: "kaufen", rest: schritte - k - 1 };
+    if (pos === n.fass) {
+      // Ohne genug Gulden geht es weiter, nur mit Hinweis
+      if (n.spieler[i].gulden >= FASS_PREIS) return { ...n, schritt: "kaufen", rest: schritte - k - 1 };
+      n = notiz(n, `${n.spieler[i].name} kommt am goldenen Fass vorbei, hat aber nur ${n.spieler[i].gulden} von ${FASS_PREIS} Gulden.`);
+    }
   }
   return landen({ ...n, rest: 0 }, i, z);
 }
@@ -146,10 +160,10 @@ function minispielStarten(s: KStand, jetzt: number, z: () => number): KStand {
   const id = s.folge[(s.runde - 1) % s.folge.length] ?? MINISPIELE[0].id;
   const def = MINISPIELE.find((m) => m.id === id)!;
   const saat = Math.floor(z() * 1e9), start = jetzt + MINI_VORLAUF;
-  // Bots bekommen ihr Ergebnis gleich, gewürfelt nach Stärke
-  const ergebnisse: Record<string, Ergebnis> = {};
-  for (const p of s.spieler) if (istBot(p.uid)) ergebnisse[p.uid] = { wert: botWert(id, s.botStufe, z), zeit: 0 };
-  return notiz({ ...s, phase: "minispiel", mini: { id, saat, start, bis: start + def.dauer * 1000 + 6000 }, ergebnisse, wertung: null }, `Minispiel: ${def.name}.`);
+  // Bot-Ergebnisse stehen fest, zählen aber erst, wenn ein Mensch auch so weit wäre (nicht schon im Countdown)
+  const bots: Record<string, { wert: number; um: number }> = {};
+  for (const p of s.spieler) if (istBot(p.uid)) bots[p.uid] = { wert: botWert(id, s.botStufe, z), um: start + Math.round(def.dauer * 1000 * (0.5 + z() * 0.45)) };
+  return notiz({ ...s, phase: "minispiel", mini: { id, saat, start, bis: start + def.dauer * 1000 + 6000, bots }, ergebnisse: {}, wertung: null }, `Minispiel: ${def.name}.`);
 }
 
 /** Plätze und Gulden fürs Minispiel; Gleichstand teilt sich den besseren Platz. */
@@ -172,20 +186,20 @@ export function werten(s: KStand): KStand {
     if (w.platz === 1 && Number.isFinite(w.wert)) n = { ...n, spieler: n.spieler.map((p, k) => (k === i ? { ...p, minisiege: p.minisiege + 1 } : p)) };
   }
   const sieger = wertung.filter((w) => w.platz === 1 && Number.isFinite(w.wert)).map((w) => n.spieler[idx(n, w.uid)].name);
-  return notiz(n, sieger.length ? `${def.name}: ${sieger.join(" und ")} gewinnt.` : `${def.name}: niemand hat mitgespielt.`);
+  return notiz(n, sieger.length ? `${def.name}: ${sieger.join(" und ")} ${sieger.length > 1 ? "gewinnen" : "gewinnt"}.` : `${def.name}: niemand hat mitgespielt.`);
 }
 
 /** Nach dem Minispiel: nächste Runde oder Abrechnung mit Bonusfässern. */
 function rundeWeiter(s: KStand, jetzt: number): KStand {
   if (s.runde < s.runden) return { ...s, phase: "zug", runde: s.runde + 1, mini: null, ergebnisse: {}, wertung: null, dran: 0, schritt: "wuerfeln", zugSeit: jetzt };
-  const besten = (f: (p: KSpieler) => number) => { const m = Math.max(...s.spieler.map(f)); return m > 0 ? s.spieler.filter((p) => f(p) === m).map((p) => p.uid) : []; };
+  const besten = (titel: string, f: (p: KSpieler) => number) => { const m = Math.max(...s.spieler.map(f)); return { titel, wert: m, uids: m > 0 ? s.spieler.filter((p) => f(p) === m).map((p) => p.uid) : [] }; };
   const boni = [
-    { titel: "Minispiel-König", uids: besten((p) => p.minisiege) },
-    { titel: "Großverdiener", uids: besten((p) => p.gesammelt) },
-    { titel: "Pechvogel", uids: besten((p) => p.rot) },
+    besten("Minispiel-König", (p) => p.minisiege),
+    besten("Großverdiener", (p) => p.gesammelt),
+    besten("Pechvogel", (p) => p.rot),
   ].filter((b) => b.uids.length);
   const spieler = s.spieler.map((p) => ({ ...p, faesser: p.faesser + boni.filter((b) => b.uids.includes(p.uid)).length }));
-  return notiz({ ...s, phase: "ende", spieler, boni, mini: null }, `Abrechnung: ${rangliste({ ...s, spieler })[0]?.name ?? "niemand"} gewinnt.`);
+  return notiz({ ...s, phase: "ende", spieler, boni, mini: null, ergebnisse: {}, wertung: null }, `Abrechnung: ${rangliste({ ...s, spieler })[0]?.name ?? "niemand"} gewinnt.`);
 }
 
 /** Rangfolge: erst Fässer, dann Gulden. */
@@ -234,12 +248,13 @@ export function kAktion(s: KStand, a: KAktion, von: string, jetzt: number, da: s
       if (s.einsatz) { const d = s.einsatz; n = mit(n, i, (p) => ({ ...p, dinge: p.dinge.filter((x, k) => k !== p.dinge.indexOf(d)) })); }
       if (s.einsatz === "kompass") {
         // direkt aufs Fass-Feld, dann fragen
-        n = notiz(mit({ ...n, wurf: null }, i, (p) => ({ ...p, pos: s.fass })), `${ich.name} folgt dem Fass-Kompass.`);
+        n = notiz(mit({ ...n, wurf: null, einsatz: null }, i, (p) => ({ ...p, pos: s.fass })), `${ich.name} folgt dem Fass-Kompass.`);
+        if (ich.gulden < FASS_PREIS) return landen(notiz(n, `${ich.name} hat aber nur ${ich.gulden} von ${FASS_PREIS} Gulden.`), i, z);
         return { ...n, schritt: "kaufen", rest: 0 };
       }
       const wurf = s.einsatz === "wuerfel" ? [1 + Math.floor(z() * 10), 1 + Math.floor(z() * 10)] : [1 + Math.floor(z() * 10)];
       const augen = wurf.reduce((x, y) => x + y, 0);
-      n = notiz({ ...n, wurf }, `${ich.name} würfelt ${wurf.join(" und ")}.`);
+      n = notiz({ ...n, wurf, einsatz: null }, `${ich.name} würfelt ${wurf.join(" und ")}.`);
       return laufen(n, i, augen, z);
     }
     case "kaufen": {
@@ -248,7 +263,9 @@ export function kAktion(s: KStand, a: KAktion, von: string, jetzt: number, da: s
       if (a.ja === true && ich.gulden >= FASS_PREIS) {
         n = mit(n, i, (p) => ({ ...p, gulden: p.gulden - FASS_PREIS, faesser: p.faesser + 1 }));
         n = notiz(n, `${ich.name} kauft das goldene Fass!`);
-        n = { ...n, fass: fassUmziehen(n, z) };
+        // nicht auf den restlichen Weg, sonst gäbe es zwei Fässer in einem Zug
+        const weg = Array.from({ length: n.rest }, (_, k) => (ich.pos + k + 1) % BRETT.length);
+        n = { ...n, fass: fassUmziehen(n, z, weg) };
       } else if (a.ja === true) return null;
       else n = notiz(n, `${ich.name} lässt das Fass stehen.`);
       return n.rest > 0 ? laufen({ ...n, schritt: "wuerfeln" }, i, n.rest, z) : landen(n, i, z);
@@ -259,7 +276,10 @@ export function kAktion(s: KStand, a: KAktion, von: string, jetzt: number, da: s
       if (a.ding !== "wuerfel" && a.ding !== "kompass") return null;
       const d = DINGE[a.ding];
       if (ich.gulden < d.preis || ich.dinge.length >= MAX_DINGE) return null;
-      return zugFertig(notiz(mit(n0, i, (p) => ({ ...p, gulden: p.gulden - d.preis, dinge: [...p.dinge, a.ding!] })), `${ich.name} kauft: ${d.name}.`));
+      const n = notiz(mit(n0, i, (p) => ({ ...p, gulden: p.gulden - d.preis, dinge: [...p.dinge, a.ding!] })), `${ich.name} kauft: ${d.name}.`);
+      // Solange Platz und Geld da sind, darf noch etwas dazu
+      const p = n.spieler[i];
+      return p.dinge.length < MAX_DINGE && p.gulden >= BILLIGSTES ? n : zugFertig(n);
     }
     case "zugEnde":
       if (!dran || s.schritt !== "fertig") return null;
@@ -273,7 +293,7 @@ export function kAktion(s: KStand, a: KAktion, von: string, jetzt: number, da: s
     }
     case "weiter":
       if (!leitung) return null;
-      if (s.phase === "minispiel") return { ...werten(n0), zugSeit: jetzt };
+      if (s.phase === "minispiel") return { ...werten({ ...n0, ergebnisse: { ...Object.fromEntries(Object.entries(s.mini?.bots ?? {}).map(([uid, b]) => [uid, { wert: b.wert, zeit: jetzt }])), ...s.ergebnisse } }), zugSeit: jetzt };
       if (s.phase === "ergebnis") return rundeWeiter(n0, jetzt);
       return null;
   }
@@ -318,10 +338,16 @@ export function kTakt(s: KStand, jetzt: number, anwesend: Anwesend[], tempo = BO
     return gleich ? null : { ...s, spieler: neu };
   }
   if (s.phase === "minispiel" && s.mini) {
-    // Fertig, wenn alle Anwesenden ihr Ergebnis haben oder die Zeit um ist
-    const fehlen = s.spieler.filter((p) => !istBot(p.uid) && da.includes(p.uid) && !s.ergebnisse[p.uid]);
-    if ((!fehlen.length && jetzt >= s.mini.start) || jetzt > s.mini.bis) return { ...werten(s), jetzt, zugSeit: jetzt };
-    return null;
+    // Bots melden sich, sobald ihre Zeit da ist
+    const faellig = Object.entries(s.mini.bots ?? {}).filter(([uid, b]) => !s.ergebnisse[uid] && jetzt >= b.um);
+    const m = faellig.length ? { ...s, ergebnisse: { ...s.ergebnisse, ...Object.fromEntries(faellig.map(([uid, b]) => [uid, { wert: b.wert, zeit: jetzt }])) } } : s;
+    // Fertig, wenn alle Anwesenden und Bots ihr Ergebnis haben oder die Zeit um ist
+    const fehlen = m.spieler.filter((p) => (istBot(p.uid) || da.includes(p.uid)) && !m.ergebnisse[p.uid]);
+    if ((!fehlen.length && jetzt >= m.mini!.start) || jetzt > m.mini!.bis) {
+      const alle = { ...m, ergebnisse: { ...Object.fromEntries(Object.entries(m.mini!.bots ?? {}).map(([uid, b]) => [uid, { wert: b.wert, zeit: jetzt }])), ...m.ergebnisse } };
+      return { ...werten(alle), jetzt, zugSeit: jetzt };
+    }
+    return faellig.length ? m : null;
   }
   if (s.phase === "ergebnis") return jetzt - s.zugSeit > ERGEBNIS_MS ? rundeWeiter({ ...s, jetzt }, jetzt) : null;
   if (s.phase !== "zug" || jetzt < s.botBis) return null;

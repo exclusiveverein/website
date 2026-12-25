@@ -237,9 +237,13 @@ function Spielfeld({ stand, uid, beamer, plan, rest, schicke }: { stand: DStand;
         <details className={cn("text-[max(13px,1.2cqw)]", beamer && "hidden")} open={ende}>
           <summary className="cursor-pointer font-semibold">Hinweise bisher</summary>
           <ul className="mt-1 grid gap-0.5">
-            {stand.verlauf.map((v, i) => (
-              <li key={i}><b className={TEAM_TEXT[v.team]}>{TEAM_NAME[v.team]}</b>: „{v.wort}“ {v.zahl === 0 ? "0" : v.zahl} → {v.getippt.map((g) => `${g.wort} (${g.farbe === "kater" ? "Kater" : g.farbe === "neutral" ? "Passant" : TEAM_NAME[g.farbe as Team]})`).join(", ") || "nichts"}</li>
-            ))}
+            {stand.verlauf.map((v, i) => {
+              const laeuft = i === stand.verlauf.length - 1 && stand.phase === "raten";
+              const tipps = v.getippt.map((g) => `${g.wort} (${g.farbe === "kater" ? "Kater" : g.farbe === "neutral" ? "Passant" : TEAM_NAME[g.farbe as Team]})`).join(", ");
+              return (
+                <li key={i}><b className={TEAM_TEXT[v.team]}>{TEAM_NAME[v.team]}</b>: „{v.wort}“ {v.zahl} → {tipps || (laeuft ? "" : "nichts")}{laeuft ? (tipps ? ", rät noch …" : "rät noch …") : v.schluss === "aufgehoert" ? ", dann aufgehört" : v.schluss === "zeit" ? ", dann war die Zeit um" : ""}</li>
+              );
+            })}
           </ul>
         </details>
       )}

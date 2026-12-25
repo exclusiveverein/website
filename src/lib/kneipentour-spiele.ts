@@ -22,7 +22,7 @@ export const MINISPIELE: MiniDef[] = [
   { id: "stoppuhr", name: "Blind gestoppt", anleitung: "Die Uhr verschwindet nach anderthalb Sekunden. Stopp genau bei der Zielzeit.", dauer: 14, besser: "niedrig", grenzen: [0, 14000], zeigen: (w) => `${(w / 1000).toFixed(2)} s daneben` },
   { id: "memory", name: "Bierdeckel-Memory", anleitung: "Merk dir, welche Deckel aufleuchten, und tipp sie in derselben Reihenfolge nach. Jede Runde kommt einer dazu.", dauer: 60, besser: "hoch", grenzen: [0, 40], zeigen: (w) => `${w} Deckel` },
   { id: "deckel", name: "Deckel zählen", anleitung: "Rechne so viele Aufgaben wie möglich in 20 Sekunden. Falsch kostet einen Punkt.", dauer: 20, besser: "hoch", grenzen: [-50, 100], zeigen: (w) => `${w} Punkte` },
-  { id: "becher", name: "Becherspiel", anleitung: "Unter einem Becher liegt der Kronkorken. Folg den Bechern und tipp den richtigen an. Drei Durchgänge.", dauer: 40, besser: "hoch", grenzen: [0, 3000], zeigen: (w) => `${Math.floor(w / 1000)} von 3` },
+  { id: "becher", name: "Becherspiel", anleitung: "Unter einem Becher liegt der Kronkorken. Folg den Bechern und tipp den richtigen an. Drei Durchgänge.", dauer: 40, besser: "hoch", grenzen: [0, 3000], zeigen: (w) => `${Math.floor(w / 1000)} von 3 in ${(((999 - (w % 1000)) * 30) / 1000).toFixed(1).replace(".", ",")} s` },
   { id: "farbsturz", name: "Farbsturz", anleitung: "Tipp die Farbe, in der das Wort geschrieben ist, nicht das Wort selbst. 20 Sekunden.", dauer: 20, besser: "hoch", grenzen: [-50, 100], zeigen: (w) => `${w} Punkte` },
 ];
 export const miniDef = (id: MiniId) => MINISPIELE.find((m) => m.id === id)!;

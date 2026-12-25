@@ -31,7 +31,7 @@ export type DStand = {
   vorschlag: Record<string, number>;
   gewinner: Team | null;
   grund: "alle" | "kater" | null;
-  verlauf: { team: Team; wort: string; zahl: number; getippt: { wort: string; farbe: Farbe }[] }[];
+  verlauf: { team: Team; wort: string; zahl: number; getippt: { wort: string; farbe: Farbe }[]; schluss?: "aufgehoert" | "zeit" }[];
   /** Sekunden pro Zug, 0 = ohne Uhr */
   zeit: number;
   bis: number | null;
@@ -82,10 +82,20 @@ export function hinweisFehler(woerter: string[], offen: (Farbe | null)[], wort: 
   if (w.length > 30) return "Höchstens 30 Zeichen.";
   const n = normal(w);
   if (n.length < 2) return "Mindestens zwei Buchstaben.";
-  // gleich, oder ein Teil davon (erst ab vier Buchstaben, sonst wäre „Reise“ wegen „Eis“ verboten)
-  const treffer = woerter.find((x, i) => { const nx = normal(x); return offen[i] === null && (nx === n || (nx.length >= 4 && n.includes(nx)) || (n.length >= 4 && nx.includes(n))); });
+  // gleich, oder ein Teil davon: ab vier Buchstaben überall, kürzere nur als vorderer oder hinterer Wortteil
+  // mit mindestens drei Buchstaben Rest („Kuhstall“, „Milchkuh“ ja; „Reise“, „Preis“ wegen „Eis“ nein)
+  // Länge am Original zählen: „Bär“ hat drei Buchstaben, auch wenn es normalisiert „baer“ heißt
+  const teil = (lang: string, kurz: string, laenge: number) => laenge >= 4 ? lang.includes(kurz)
+    : laenge === 3 && lang.length >= kurz.length + 3 && (lang.startsWith(kurz) || lang.endsWith(kurz));
+  const treffer = woerter.find((x, i) => {
+    const nx = normal(x);
+    return offen[i] === null && (nx === n || teil(n, nx, x.trim().length) || teil(nx, n, w.length));
+  });
   return treffer ? `„${treffer}“ liegt noch auf dem Tisch, das zählt nicht.` : null;
 }
+
+/** Hält im Verlauf fest, wie der laufende Zug endete. */
+const schluss = (s: DStand, wie: "aufgehoert" | "zeit"): DStand => ({ ...s, verlauf: s.verlauf.map((v, i) => (i === s.verlauf.length - 1 ? { ...v, schluss: wie } : v)) });
 
 const naechsterZug = (s: DStand, jetzt: number): DStand => ({ ...s, phase: "hinweis", dran: anderes(s.dran), hinweis: null, uebrig: 0, vorschlag: {}, bis: s.zeit ? jetzt + s.zeit * 1000 : null });
 
@@ -188,7 +198,7 @@ export function dAktion(s: DStand, a: DAktion, von: string, jetzt: number, da: s
       if (s.phase !== "raten" || s.ausstehend !== null || !ich || ich.team !== s.dran) return null;
       // Mindestens einmal muss getippt werden
       if (!s.verlauf[s.verlauf.length - 1]?.getippt.length) return null;
-      return naechsterZug(s, jetzt);
+      return naechsterZug(schluss(s, "aufgehoert"), jetzt);
   }
   return null;
 }
@@ -208,7 +218,7 @@ export function dTakt(s: DStand, jetzt: number, anwesend: Anwesend[]): DStand | 
   const n = umbenannt ? { ...s, spieler: s.spieler.map((p) => ({ ...p, name: leute.find((x) => x.uid === p.uid)?.name ?? p.name })) } : s;
   if ((n.phase === "hinweis" || n.phase === "raten") && n.bis && jetzt > n.bis && n.ausstehend === null) {
     // Zeit um: beim Hinweis verliert das Team den Zug, beim Raten endet er
-    return naechsterZug(n, jetzt);
+    return naechsterZug(n.phase === "raten" ? schluss(n, "zeit") : n, jetzt);
   }
   return umbenannt ? n : null;
 }
