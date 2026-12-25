@@ -6,6 +6,7 @@ import { RageCage } from "@/components/rage-cage";
 import { Regeln } from "@/components/regeln";
 import { AblaufUndRegeln, Busfahren, KingsCup } from "@/components/regel-karten";
 import { INHALT } from "@/lib/inhalte";
+import { SPIELE as AUTOMATEN } from "@/lib/spielhalle";
 import { WerwolfRollen } from "@/components/werwolf/rollen";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +19,7 @@ const SPIELE = {
   werbinich: { name: "Wer bin ich", text: <>Jeder bekommt einen Zettel, den alle sehen außer einem selbst. Läuft am Handy, auch wenn nicht alle am selben Ort sind: <Link href="/wer-bin-ich" className="font-semibold text-primary underline underline-offset-4">Wer bin ich spielen</Link>.</> },
   stadtlandfluss: { name: "Stadt Land Fluss", text: <>Der Klassiker mit eigenen Kategorien. Das Spiel prüft vor und zählt die Punkte, ihr könnt Antworten ablehnen, Bots spielen auf Wunsch mit: <Link href="/stadt-land-fluss" className="font-semibold text-primary underline underline-offset-4">Stadt Land Fluss spielen</Link>.</> },
   gildenland: { name: "Gildenland", text: <>Unser Kauf-und-Bau-Spiel mit den Orten eurer Treffen: würfeln, kaufen, Zelte bauen, handeln und versteigern, Bots auf Wunsch: <Link href="/gildenland" className="font-semibold text-primary underline underline-offset-4">Gildenland spielen</Link>.</> },
+  spielhalle: { name: "Spielhalle", text: <>Sechs Automaten für zwischendurch: Kistenstapler, Bierdeckel-Tennis, Heimweg, Kronkorken-Ausbruch, Wespen-Abwehr und Kellerlabyrinth, mit Bestenliste des Vereins: <Link href="/spielhalle" className="font-semibold text-primary underline underline-offset-4">Zur Spielhalle</Link>.</> },
   kingscup: { name: "Kings Cup", text: <>Kartenspiel für den Tisch. Ihr braucht ein Kartenspiel mit 52 Karten und einen großen Becher.</> },
   busfahren: { name: "Busfahren", text: <>Kartenspiel in drei Teilen: vier Fragen, die Pyramide und am Ende die Busfahrt für den, der die meisten Karten übrig hat. Wer austeilt, bestimmt den Multiplikator.</> },
 } as const;
@@ -26,7 +28,7 @@ type Spiel = keyof typeof SPIELE;
 /** Oben die Trinkspiele, darunter die Spiele ohne Trinken. */
 const ZEILEN: [string, Spiel[]][] = [
   ["Trinkspiele", ["flunkyball", "beerpong", "ragecage", "kingscup", "busfahren"]],
-  ["Spiele", ["werwolf", "montagsmaler", "werbinich", "stadtlandfluss", "gildenland"]],
+  ["Spiele", ["werwolf", "montagsmaler", "werbinich", "stadtlandfluss", "gildenland", "spielhalle"]],
 ];
 
 /** Regeln aller Spiele an einer Stelle: oben das Spiel wählen, darunter die Regeln. #regeln-beerpong usw. öffnet direkt das Spiel. */
@@ -76,8 +78,24 @@ export function SpieleRegeln() {
           : spiel === "werbinich" ? <AblaufUndRegeln {...INHALT.regeln.werbinich} />
           : spiel === "stadtlandfluss" ? <AblaufUndRegeln {...INHALT.regeln.stadtlandfluss} />
           : spiel === "gildenland" ? <AblaufUndRegeln {...INHALT.regeln.gildenland} />
+          : spiel === "spielhalle" ? <SpielhalleUebersicht />
           : spiel === "kingscup" ? <KingsCup /> : spiel === "busfahren" ? <Busfahren /> : <RageCage />}
       </div>
     </div>
+  );
+}
+
+/** Die Automaten der Spielhalle mit Steuerung, jeweils mit Link. */
+function SpielhalleUebersicht() {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {AUTOMATEN.map((d) => (
+        <li key={d.id} className="kante bg-card p-4">
+          <Link href={`/spielhalle?spiel=${d.id}`} className="breit text-lg hover:underline hover:underline-offset-4">{d.name}</Link>
+          <p className="mt-1 text-sm text-muted">{d.text}</p>
+          <p className="mt-2 text-xs text-muted">{d.steuerung}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
