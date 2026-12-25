@@ -100,8 +100,13 @@ function Bestenliste({ titel, eintraege }: { titel: string; eintraege: Eintrag[]
 const TASTEN: Record<string, Taste> = { ArrowLeft: "links", ArrowRight: "rechts", ArrowUp: "hoch", ArrowDown: "runter", a: "links", d: "rechts", w: "hoch", s: "runter", " ": "aktion", Enter: "aktion" };
 const SYMBOL: Record<Taste, string> = { links: "←", rechts: "→", hoch: "↑", runter: "↓", aktion: "●" };
 
-/** Ein Automat: Leinwand, fester Takt (60 pro Sekunde), Tastatur, Knöpfe und Finger. */
-function AutomatSpiel({ def, onEingetragen }: { def: SpielDef; onEingetragen: () => void }) {
+/** Ein Automat: Leinwand, fester Takt (60 pro Sekunde), Tastatur, Knöpfe und Finger.
+ *  eintragen = false: keine Bestenliste (z. B. auf der Fehlerseite); ziel/onZiel: einmal melden, wenn ein Ziel erreicht ist. */
+export function AutomatSpiel({ def, onEingetragen, eintragen = true, ziel, onZiel }: {
+  def: SpielDef; onEingetragen?: () => void; eintragen?: boolean; ziel?: (s: Automat) => boolean; onZiel?: () => void;
+}) {
+  const zielRef = useRef({ ziel, onZiel, erreicht: false });
+  useEffect(() => { zielRef.current = { ...zielRef.current, ziel, onZiel }; });
   const leinwand = useRef<HTMLCanvasElement>(null);
   const spiel = useRef<Automat | null>(null);
   const eingabe = useRef<Eingabe>(ruhe());
@@ -130,6 +135,7 @@ function AutomatSpiel({ def, onEingetragen }: { def: SpielDef; onEingetragen: ()
     const c = leinwand.current;
     if (c) { const k = Math.min(3, Math.max(2, devicePixelRatio || 1)); c.width = s.breite * k; c.height = s.hoehe * k; }
     eingabe.current = ruhe();
+    zielRef.current.erreicht = false;
     setMasse([s.breite, s.hoehe]);
     setErgebnis(null);
     zeichnen();
@@ -138,12 +144,13 @@ function AutomatSpiel({ def, onEingetragen }: { def: SpielDef; onEingetragen: ()
 
   const abschliessen = useCallback(async (punkte: number) => {
     try { if (punkte > Number(localStorage.getItem(`spielhalle-${def.id}`) ?? 0)) { localStorage.setItem(`spielhalle-${def.id}`, String(punkte)); setRekord(punkte); } } catch { /* egal */ }
+    if (!eintragen) { setErgebnis(null); return; }
     if (punkte <= 0) { setErgebnis("Keine Punkte, keine Bestenliste. Gleich noch mal?"); return; }
     const { data } = await db.rpc("spielhalle_eintragen", { spiel: def.id, punkte });
     const r = data as { ok: boolean; platz?: number; fehler?: string } | null;
     setErgebnis(r?.ok ? `In der Bestenliste: Platz ${r.platz}.` : r?.fehler ?? "Eintragen hat nicht geklappt.");
-    onEingetragen();
-  }, [def.id, onEingetragen]);
+    onEingetragen?.();
+  }, [def.id, onEingetragen, eintragen]);
 
   // Spielschleife
   useEffect(() => {
@@ -161,6 +168,8 @@ function AutomatSpiel({ def, onEingetragen }: { def: SpielDef; onEingetragen: ()
         if (s.vorbei) break;
       }
       zeichnen();
+      const zr = zielRef.current;
+      if (!zr.erreicht && zr.ziel?.(s)) { zr.erreicht = true; zr.onZiel?.(); }
       if (jetzt - anzeigeZeit > 200) { anzeigeZeit = jetzt; setAnzeige({ punkte: s.punkte, status: s.status() }); }
       if (s.vorbei) { setAnzeige({ punkte: s.punkte, status: s.status() }); setPhase("vorbei"); void abschliessen(s.punkte); return; }
       requestAnimationFrame(takt);

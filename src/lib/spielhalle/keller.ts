@@ -25,7 +25,8 @@ export class Keller implements Automat {
   viecher: Viech[] = []; dinge: Ding[] = [];
   meldungen: string[] = [];
   private halten = 0;
-  constructor(private z: Zufall = Math.random) { this.geschoss(); }
+  /** koeder: das goldene Fass rollt immer wieder davon, der Fassgeist ist nicht zu besiegen (für die öffentliche Fehlerseite). */
+  constructor(private z: Zufall = Math.random, readonly koeder = false) { this.geschoss(); }
 
   private zw(a: number, b: number) { return a + Math.floor(this.z() * (b - a + 1)); }
   melden(t: string) { this.meldungen = [...this.meldungen, t].slice(-3); }
@@ -53,7 +54,7 @@ export class Keller implements Automat {
     const letzter = raeume[raeume.length - 1], [lx, ly] = mitte(letzter);
     this.dinge = []; this.viecher = [];
     if (this.tiefe < TIEFE) this.karte[ly][lx] = 2;
-    else { this.dinge.push({ x: lx, y: ly, art: "fass", wert: 2000 }); this.viecher.push({ x: Math.max(letzter.x, lx - 1), y: ly, art: 3, lp: ARTEN[3].lp }); }
+    else { this.dinge.push({ x: lx, y: ly, art: "fass", wert: 2000 }); this.viecher.push({ x: Math.max(letzter.x, lx - 1), y: ly, art: 3, lp: this.koeder ? 9999 : ARTEN[3].lp }); }
     const frei = () => { for (let v = 0; v < 500; v++) { const r = raeume[this.zw(1, raeume.length - 1)], xx = this.zw(r.x, r.x + r.b - 1), yy = this.zw(r.y, r.y + r.h - 1); if (this.karte[yy][xx] === 1 && !this.belegt(xx, yy) && !this.dinge.some((d) => d.x === xx && d.y === yy)) return [xx, yy]; } return null; };
     for (let i = 0; i < 2 + this.tiefe * 2; i++) { const p = frei(); if (p) { const art = Math.min(2, Math.floor(this.z() * (1 + this.tiefe * 0.6))); this.viecher.push({ x: p[0], y: p[1], art, lp: ARTEN[art].lp }); } }
     for (let i = 0; i < this.zw(3, 5); i++) { const p = frei(); if (p) this.dinge.push({ x: p[0], y: p[1], art: "gold", wert: this.zw(5, 15) * this.tiefe }); }
@@ -101,7 +102,14 @@ export class Keller implements Automat {
         if (d.art === "gold") { this.gold += d.wert; this.punkte += d.wert; this.melden(`${d.wert} Gulden gefunden.`); }
         if (d.art === "brezel") { this.lp = Math.min(this.maxLp, this.lp + d.wert); this.melden("Eine Brezel. Lecker."); }
         if (d.art === "krug") { this.maxLp += d.wert; this.lp += d.wert; this.melden("Ein Krug Bier. Du fühlst dich stärker."); }
-        if (d.art === "fass") { this.punkte += d.wert; this.gewonnen = true; this.vorbei = true; this.melden("Das goldene Fass gehört dir!"); return; }
+        if (d.art === "fass" && this.koeder) {
+          // Das Fass rollt in eine andere Ecke, und ein neuer Geist taucht auf
+          let ziel: number[] | null = null;
+          for (let v = 0; v < 400 && !ziel; v++) { const xx = this.zw(1, W - 2), yy = this.zw(1, H - 2); if (this.karte[yy][xx] === 1 && Math.abs(xx - nx) + Math.abs(yy - ny) > 12 && !this.belegt(xx, yy)) ziel = [xx, yy]; }
+          if (ziel) { this.dinge.push({ ...d, x: ziel[0], y: ziel[1] }); this.viecher.push({ x: ziel[0], y: ziel[1], art: 2, lp: ARTEN[2].lp }); }
+          else this.dinge.push(d);
+          this.punkte += 25; this.melden("Fast! Das goldene Fass rollt davon, irgendwo anders hin.");
+        } else if (d.art === "fass") { this.punkte += d.wert; this.gewonnen = true; this.vorbei = true; this.melden("Das goldene Fass gehört dir!"); return; }
       }
       if (this.karte[ny][nx] === 2) { this.tiefe++; this.punkte += 100; this.geschoss(); return; }
     }
