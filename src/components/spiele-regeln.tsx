@@ -18,6 +18,8 @@ const SPIELE = {
   montagsmaler: { name: "Montagsmaler", text: <>Eine Person malt am Handy, alle anderen raten, der Beamer zeigt die Tafel live: <Link href="/montagsmaler" className="font-semibold text-primary underline underline-offset-4">Montagsmaler spielen</Link>.</> },
   werbinich: { name: "Wer bin ich", text: <>Jeder bekommt einen Zettel, den alle sehen außer einem selbst. Läuft am Handy, auch wenn nicht alle am selben Ort sind: <Link href="/wer-bin-ich" className="font-semibold text-primary underline underline-offset-4">Wer bin ich spielen</Link>.</> },
   stadtlandfluss: { name: "Stadt Land Fluss", text: <>Der Klassiker mit eigenen Kategorien. Das Spiel prüft vor und zählt die Punkte, ihr könnt Antworten ablehnen, Bots spielen auf Wunsch mit: <Link href="/stadt-land-fluss" className="font-semibold text-primary underline underline-offset-4">Stadt Land Fluss spielen</Link>.</> },
+  decknamen: { name: "Decknamen", text: <>Zwei Teams, 25 Wörter und ein Hinweis aus einem Wort: Wer den geheimen Plan kennt, lotst sein Team zu den eigenen Wörtern. Den Plan sieht nur die Datenbank und wer die Hinweise gibt: <Link href="/decknamen" className="font-semibold text-primary underline underline-offset-4">Decknamen spielen</Link>.</> },
+  kneipentour: { name: "Kneipentour", text: <>Würfeln, über das Brett ziehen, Gulden sammeln und goldene Fässer kaufen. Nach jeder Runde spielen alle gleichzeitig ein Minispiel am Handy, Bots auf Wunsch: <Link href="/kneipentour" className="font-semibold text-primary underline underline-offset-4">Kneipentour spielen</Link>.</> },
   gildenland: { name: "Gildenland", text: <>Unser Kauf-und-Bau-Spiel mit den Orten eurer Treffen: würfeln, kaufen, Zelte bauen, handeln und versteigern, Bots auf Wunsch: <Link href="/gildenland" className="font-semibold text-primary underline underline-offset-4">Gildenland spielen</Link>.</> },
   spielhalle: { name: "Spielhalle", text: <>Sechs Automaten für zwischendurch, jeder in drei Stufen und mit Bestenliste des Vereins: <Link href="/spielhalle" className="font-semibold text-primary underline underline-offset-4">Zur Spielhalle</Link>.</> },
   kingscup: { name: "Kings Cup", text: <>Kartenspiel für den Tisch. Ihr braucht ein Kartenspiel mit 52 Karten und einen großen Becher.</> },
@@ -28,7 +30,7 @@ type Spiel = keyof typeof SPIELE;
 /** Oben die Trinkspiele, darunter die Spiele ohne Trinken. */
 const ZEILEN: [string, Spiel[]][] = [
   ["Trinkspiele", ["flunkyball", "beerpong", "ragecage", "kingscup", "busfahren"]],
-  ["Spiele", ["werwolf", "montagsmaler", "werbinich", "stadtlandfluss", "gildenland", "spielhalle"]],
+  ["Spiele", ["werwolf", "montagsmaler", "werbinich", "stadtlandfluss", "decknamen", "gildenland", "kneipentour", "spielhalle"]],
 ];
 
 /** Regeln aller Spiele an einer Stelle: oben das Spiel wählen, darunter die Regeln. #regeln-beerpong usw. öffnet direkt das Spiel. */
@@ -78,6 +80,8 @@ export function SpieleRegeln() {
           : spiel === "werbinich" ? <AblaufUndRegeln {...INHALT.regeln.werbinich} />
           : spiel === "stadtlandfluss" ? <AblaufUndRegeln {...INHALT.regeln.stadtlandfluss} />
           : spiel === "gildenland" ? <AblaufUndRegeln {...INHALT.regeln.gildenland} />
+          : spiel === "decknamen" ? <AblaufUndRegeln {...INHALT.regeln.decknamen} />
+          : spiel === "kneipentour" ? <AblaufUndRegeln {...INHALT.regeln.kneipentour} />
           : spiel === "spielhalle" ? <SpielhalleUebersicht />
           : spiel === "kingscup" ? <KingsCup /> : spiel === "busfahren" ? <Busfahren /> : <RageCage />}
       </div>
