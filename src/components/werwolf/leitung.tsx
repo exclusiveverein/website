@@ -398,7 +398,9 @@ export function WerwolfLeitung() {
         <h2 className="breit text-2xl">Rollen zeigen</h2>
         <p className="text-muted">Wer per Handy dabei ist, sieht seine Rolle dort. Für alle anderen: Gerät herumgeben, Name antippen, Rolle ansehen, wieder verdecken.</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {spiel.spieler.map((p) => (
+          {spiel.spieler.map((p) => istBot(p) ? (
+            <div key={p.id} className="kante kante-s min-h-14 bg-foreground/[.04] px-3 py-2 font-semibold text-muted">{p.name}<span className="block text-xs font-normal">Bot, kennt seine Rolle</span></div>
+          ) : (
             <button key={p.id} type="button" onClick={() => { setAufgedeckt(p); setGesehen((g) => [...new Set([...g, p.id])]); }}
               className={cn("kante kante-s min-h-14 px-3 py-2 text-left font-semibold", gesehen.includes(p.id) ? "bg-foreground/[.04] text-muted" : "bg-foreground/[.09] hover:bg-foreground/[.14]")}>
               {p.name}{p.uid ? <span className="block text-xs font-normal">sieht Rolle am Handy</span> : gesehen.includes(p.id) && <span className="block text-xs font-normal">gesehen</span>}
