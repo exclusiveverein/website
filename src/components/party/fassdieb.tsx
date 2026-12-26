@@ -6,7 +6,7 @@ import { Konfetti } from "@/components/effekte";
 import { StufeWahl } from "@/components/stufe-wahl";
 import {
   abkuerzung, anfang, botAbkuerzung, botZiel, DORFPLATZ, fAktion, fTakt, kartenName, KNOTEN, MAX_PLAETZE, MIN_PLAETZE, ORTE, ortVon, posText, tatSatz,
-  WAFFEN, WEGE, ziele, type FAktion, type FStand, type FStatus, type Pos,
+  WAFFEN, WEGE, gepasst, ziele, type FAktion, type FStand, type FStatus, type Pos,
 } from "@/lib/fassdieb";
 import { spielName, useSpielTitel } from "@/lib/inhalte";
 import { mitspieler } from "@/lib/party-kanal";
@@ -28,7 +28,7 @@ export function FassdiebSeite() {
   if (!zustand) return <p className="mx-auto max-w-6xl px-4 py-12 text-muted">Lädt …</p>;
   if (zustand.beamer && zustand.raum) return <FSpiel raum={zustand.raum} beamer neu={false} onVerlassen={() => wechseln(null)} />;
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 md:px-8">
+    <div className={cn("mx-auto px-4 py-10 md:px-8", zustand.raum ? "max-w-7xl" : "max-w-6xl")}>
       <h1 className="breit text-[clamp(36px,6vw,64px)] leading-none">{NAME()}</h1>
       <p className="mt-3 mb-8 max-w-prose text-muted">Das goldene Fass ist weg. Wer hat es weggeschafft, womit und von wo? Verdächtigt, sammelt Hinweise im Notizblock und klagt an, wenn ihr euch sicher seid. Wer falsch anklagt, ist raus.</p>
       {zustand.raum
@@ -281,6 +281,7 @@ function Spielerliste({ stand, gross }: { stand: FStand; gross: boolean }) {
 function LetzterVerdacht({ stand, gross }: { stand: FStand; gross: boolean }) {
   const st = stand.db!, e = [...st.verlauf].reverse().find((x) => x.typ === "verdacht");
   if (!e) return null;
+  const pass = gepasst(e, stand.plaetze.length);
   const name = (i: number | null | undefined) => (i === null || i === undefined ? "" : stand.plaetze[i]?.name ?? "?");
   return (
     <div className={cn("kante bg-white/[.07] p-3", gross && "p-[1.5cqw]")}>
@@ -289,6 +290,9 @@ function LetzterVerdacht({ stand, gross }: { stand: FStand; gross: boolean }) {
       <p className={cn("mt-1 font-semibold", gross ? "text-[max(14px,1.5cqw)]" : "text-sm")}>
         {e.zeiger === null || e.zeiger === undefined ? "Niemand konnte eine Karte zeigen." : st.warte && st.warte.zeiger === e.zeiger ? `${name(e.zeiger)} sucht eine Karte aus …` : `${name(e.zeiger)} hat eine Karte gezeigt.`}
       </p>
+      {pass.length > 0 && e.zeiger !== null && e.zeiger !== undefined && (
+        <p className={cn("text-white/75", gross ? "text-[max(12px,1.1cqw)]" : "text-xs")}>Gepasst: {pass.map(name).join(", ")}</p>
+      )}
     </div>
   );
 }
@@ -300,6 +304,14 @@ function Ende({ stand }: { stand: FStand }) {
       <Konfetti an={st.sieger !== null} />
       <p className="breit text-2xl">{st.sieger !== null ? `${stand.plaetze[st.sieger]?.name} hat den Fall gelöst!` : "Niemand hat den Fall gelöst."}</p>
       {st.loesung && <p className="text-lg font-semibold">{tatSatz(st.loesung, st.verdaechtige)}.</p>}
+      {st.haende && (
+        <ul className="mt-1 grid gap-1 text-sm">
+          {stand.plaetze.map((p, i) => (
+            <li key={p.id}><span className="font-semibold">{p.name}:</span> {(st.haende![i] ?? []).map((k) => kartenName(k, st.verdaechtige)).join(", ") || "keine Karten"}</li>
+          ))}
+          {st.offen.length > 0 && <li><span className="font-semibold">Offen:</span> {st.offen.map((k) => kartenName(k, st.verdaechtige)).join(", ")}</li>}
+        </ul>
+      )}
     </div>
   );
 }
@@ -352,6 +364,8 @@ function Panel({ stand, uid, raum, mein, schicke, melden }: {
   const hier = ichPlatz >= 0 ? ortVon(stand.plaetze[ichPlatz].pos) : null;
   const meinVerdacht = st.verlauf.find((e) => e.typ === "verdacht" && e.zug === st.zug && e.von === ichPlatz);
   const gezeigtMir = meinVerdacht ? mein?.gesehen.find((g) => g.zug === st.zug) : undefined;
+  const gezeigtJetzt = mein?.gezeigt.find((g) => g.zug === st.zug);
+  const meinZug = gezeigtJetzt ? st.verlauf.find((e) => e.typ === "verdacht" && e.zug === st.zug) : undefined;
   const rpc = async (fn: "fd_verdacht" | "fd_anklage", karten: string[]) => {
     const { data } = await db.rpc(fn, { raum, zug: st.zug, karten });
     const d = data as { ok: boolean; fehler?: string; richtig?: boolean } | null;
@@ -378,7 +392,12 @@ function Panel({ stand, uid, raum, mein, schicke, melden }: {
       )}
       <div className="kante grid gap-3 bg-white/[.06] p-4">
         {ichPlatz < 0 ? <p className="font-semibold">Du schaust zu.</p>
-          : !ichDran ? <p className="font-semibold">{dran?.name} ist dran.{st.raus.includes(ichPlatz) ? " Du bist raus, zeigst aber weiter Karten." : ""}</p>
+          : !ichDran ? (
+            <>
+              <p className="font-semibold">{dran?.name} ist dran.{st.raus.includes(ichPlatz) ? " Du bist raus, zeigst aber weiter Karten." : ""}</p>
+              {gezeigtJetzt && <p className="text-sm">Du hast {name(gezeigtJetzt.an)} die Karte {kartenName(gezeigtJetzt.karte, st.verdaechtige)} gezeigt{(mein?.hand.filter((k) => meinZug?.karten.includes(k)).length ?? 0) === 1 ? ", deine einzige passende" : ""}.</p>}
+            </>
+          )
           : anklageOffen ? (
             <div className="grid gap-2">
               <p className="font-semibold">Wer hat das goldene Fass weggeschafft? Wer falsch anklagt, ist raus.</p>

@@ -44,9 +44,9 @@ export const KNOTEN: [number, number][] = [
 
 /** Wege zwischen zwei Knoten mit Zahl der Felder dazwischen. */
 export const WEGE: [number, number, number][] = [
-  [0, 1, 3], [1, 2, 3], [0, 3, 2], [2, 4, 2],
-  [3, 5, 2], [4, 8, 2], [5, 6, 2], [6, 7, 2], [7, 8, 2],
-  [DORFPLATZ, 1, 2], [DORFPLATZ, 3, 3], [DORFPLATZ, 4, 3], [DORFPLATZ, 6, 2], [DORFPLATZ, 7, 2],
+  [0, 1, 2], [1, 2, 2], [0, 3, 1], [2, 4, 1],
+  [3, 5, 1], [4, 8, 1], [5, 6, 1], [6, 7, 1], [7, 8, 1],
+  [DORFPLATZ, 1, 1], [DORFPLATZ, 3, 2], [DORFPLATZ, 4, 2], [DORFPLATZ, 6, 1], [DORFPLATZ, 7, 1],
 ];
 /** Abkürzungen: statt zu würfeln direkt in den anderen Ort. */
 export const ABKUERZUNGEN: [number, number][] = [[0, 8], [2, 5]];
@@ -99,6 +99,8 @@ export type FStatus = {
   verdaechtige: string[]; offen: string[]; anzahl: number[];
   warte: { von: number; zeiger: number; seit: number } | null;
   verlauf: Eintrag[]; loesung: string[] | null;
+  /** Erst am Ende: wer welche Karten hatte. */
+  haende?: string[][] | null;
 };
 export type FPlatz = { id: string; name: string; bot: boolean; pos: Pos };
 export type Modus = "karte" | "schnell";
@@ -159,6 +161,13 @@ function zugBeginn(s: FStand, jetzt: number): FStand {
 }
 
 /** Stand aus der Datenbank übernehmen und Ereignisse ins Protokoll schreiben. */
+/** Wer bei einem Verdacht reihum gepasst hat: alle Plätze zwischen Fragendem und Zeigendem (zeigt niemand, alle anderen). */
+export function gepasst(e: Eintrag, anzahl: number): number[] {
+  const r: number[] = [];
+  for (let h = (e.von + 1) % anzahl; h !== e.von && h !== e.zeiger; h = (h + 1) % anzahl) r.push(h);
+  return r;
+}
+
 function uebernehmen(s: FStand, st: FStatus, jetzt: number): FStand {
   const alt = s.db;
   if (alt && st.runde !== alt.runde) return s;
@@ -166,7 +175,9 @@ function uebernehmen(s: FStand, st: FStatus, jetzt: number): FStand {
   const name = (i: number | null | undefined) => (i === null || i === undefined ? "niemand" : s.plaetze[i]?.name ?? "?");
   for (const e of st.verlauf.slice(alt?.verlauf.length ?? 0)) {
     if (e.typ === "verdacht") {
-      n = notiz(n, `${name(e.von)}: „${tatSatz(e.karten, st.verdaechtige)}?“ ${e.zeiger === null || e.zeiger === undefined ? "Niemand kann etwas zeigen." : `${name(e.zeiger)} zeigt eine Karte.`}`);
+      const pass = gepasst(e, st.anzahl.length).map(name);
+      const passText = pass.length ? `${pass.join(", ")} ${pass.length > 1 ? "passen" : "passt"}. ` : "";
+      n = notiz(n, `${name(e.von)}: „${tatSatz(e.karten, st.verdaechtige)}?“ ${e.zeiger === null || e.zeiger === undefined ? "Niemand kann etwas zeigen." : `${passText}${name(e.zeiger)} zeigt eine Karte.`}`);
     } else n = notiz(n, `${name(e.von)} klagt an: ${tatSatz(e.karten, st.verdaechtige)}. ${e.richtig ? "Richtig!" : "Falsch, raus aus dem Rennen."}`);
   }
   if (st.ende) return { ...n, phase: "ende", weiter: null };
@@ -238,7 +249,10 @@ export function fAktion(s: FStand, a: FAktion, von: string, jetzt: number, da: s
       const plaetze = s.plaetze.map((p, k) => (k === i ? { ...p, pos: ziel! } : p));
       const ort = ortVon(ziel);
       const n = { ...n0, plaetze, schritt: ort === null ? "fertig" as const : "verdacht" as const };
-      return ort === null ? n : notiz(n, `${ich.name} geht zum Ort ${ORTE[ort].name}.`);
+      if (ort !== null) return notiz(n, `${ich.name} geht zum Ort ${ORTE[ort].name}.`);
+      const [wa, wb] = "w" in ziel ? WEGE[ziel.w] : [DORFPLATZ, DORFPLATZ];
+      const hin = (k: number) => (k === DORFPLATZ ? "Dorfplatz" : ORTE[k].name);
+      return notiz(n, "k" in ziel ? `${ich.name} geht zum Dorfplatz.` : `${ich.name} bleibt auf dem Weg zwischen ${hin(wa)} und ${hin(wb)} stehen.`);
     }
     case "zugEnde":
       if (!darfZiehen(s, von) || s.schritt === "wuerfeln" || (s.schritt === "ziehen" && s.modus === "karte" && !s.wurf) || s.db!.warte) return null;

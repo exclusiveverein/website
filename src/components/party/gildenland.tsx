@@ -28,7 +28,7 @@ export function GildenlandSeite() {
   if (!zustand) return <p className="mx-auto max-w-6xl px-4 py-12 text-muted">Lädt …</p>;
   if (zustand.beamer && zustand.raum) return <GSpiel raum={zustand.raum} beamer neu={false} onVerlassen={() => wechseln(null)} />;
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 md:px-8">
+    <div className={cn("mx-auto px-4 py-10 md:px-8", zustand.raum ? "max-w-7xl" : "max-w-6xl")}>
       <h1 className="breit text-[clamp(36px,6vw,64px)] leading-none">{NAME()}</h1>
       <p className="mt-3 mb-8 max-w-prose text-muted">Mit den Orten eurer Treffen: würfeln, kaufen, Miete kassieren, Zelte und Hütten bauen. Gehandelt wird am Handy, wer nicht kauft, lässt versteigern. Nach der eingestellten Zeit gewinnt, wer das meiste Vermögen hat.</p>
       {zustand.raum
@@ -567,17 +567,17 @@ function Leitung({ stand, schicke, anzahl }: { stand: GStand; schicke: (a: GAkti
   }
   return (
     <div className="kante mt-4 grid gap-5 bg-card p-5 md:grid-cols-2">
-      <div className="grid content-start gap-4">
+      <div className="grid min-w-0 content-start gap-4">
         <h2 className="breit text-xl">Einstellungen</h2>
         <div className="grid grid-cols-2 gap-3">
-          <label className="grid gap-1 text-sm font-semibold">Spielzeit
-            <select value={stand.minuten} onChange={(e) => schicke({ a: "einstellen", minuten: Number(e.target.value) })} className="h-10 border-b-2 border-border bg-foreground/[.04] px-2">
+          <label className="grid min-w-0 gap-1 text-sm font-semibold">Spielzeit
+            <select value={stand.minuten} onChange={(e) => schicke({ a: "einstellen", minuten: Number(e.target.value) })} className="h-10 w-full min-w-0 border-b-2 border-border bg-foreground/[.04] px-2">
               {[30, 45, 60, 90, 120].map((n) => <option key={n} value={n}>{n} Minuten</option>)}
               <option value={0}>bis einer übrig ist, höchstens 3 Stunden</option>
             </select>
           </label>
-          <label className="grid gap-1 text-sm font-semibold">Startgeld
-            <select value={stand.startgeld} onChange={(e) => schicke({ a: "einstellen", startgeld: Number(e.target.value) })} className="h-10 border-b-2 border-border bg-foreground/[.04] px-2">
+          <label className="grid min-w-0 gap-1 text-sm font-semibold">Startgeld
+            <select value={stand.startgeld} onChange={(e) => schicke({ a: "einstellen", startgeld: Number(e.target.value) })} className="h-10 w-full min-w-0 border-b-2 border-border bg-foreground/[.04] px-2">
               {[1000, 1500, 2000].map((n) => <option key={n} value={n}>{n} {G}</option>)}
             </select>
           </label>
@@ -598,9 +598,9 @@ function Leitung({ stand, schicke, anzahl }: { stand: GStand; schicke: (a: GAkti
           ))}
         </div>
       </div>
-      <div className="grid content-start gap-3">
+      <div className="grid min-w-0 content-start gap-3">
         <p className="text-sm text-muted">Die Orte auf dem Brett kommen aus eurer Chronik: je öfter ihr dort wart, desto teurer. Die Reihenfolge am Tisch wird beim Start gemischt.</p>
-        <Button disabled={anzahl < 1 || anzahl + stand.bots < 2} onClick={() => schicke({ a: "start" })}>
+        <Button className="h-auto min-h-10 py-2 whitespace-normal" disabled={anzahl < 1 || anzahl + stand.bots < 2} onClick={() => schicke({ a: "start" })}>
           {anzahl + stand.bots < 2 ? "Mindestens zwei Mitspieler, gern auch Bots" : `Spiel starten mit ${anzahl}${stand.bots ? ` und ${stand.bots} ${stand.bots === 1 ? "Bot" : "Bots"}` : ""}`}
         </Button>
       </div>
