@@ -71,7 +71,7 @@ export function WerwolfMitspielen({ startRaum }: { startRaum: string | null }) {
           <h2 className="breit text-xl">Mitspielen</h2>
           <p className="text-muted">Die Raumnummer steht auf der Bühne und bei der Spielleitung. Wer per E-Mail eingeladen ist, landet von selbst im Raum.</p>
           <input value={eingabe} onChange={(e) => setEingabe(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" aria-label="Raumnummer" placeholder="1234"
-            className="breit h-14 border-b-2 border-border bg-foreground/[.04] px-3 text-center text-3xl tracking-[.3em] outline-none focus:border-primary" />
+            className="breit h-14 w-full min-w-0 border-b-2 border-border bg-foreground/[.04] px-3 text-center text-3xl tracking-[.3em] outline-none focus:border-primary" />
           <Button disabled={eingabe.length !== 4}>Raum öffnen</Button>
         </form>
       </div>

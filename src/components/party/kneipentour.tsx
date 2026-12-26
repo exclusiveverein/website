@@ -71,7 +71,7 @@ export function KneipentourSeite() {
   if (!zustand) return <p className="mx-auto max-w-6xl px-4 py-12 text-muted">Lädt …</p>;
   if (zustand.beamer && zustand.raum) return <KSpiel raum={zustand.raum} beamer neu={false} onVerlassen={() => wechseln(null)} />;
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 md:px-8">
+    <div className={cn("mx-auto px-4 py-10 md:px-8", zustand.raum ? "max-w-7xl" : "max-w-6xl")}>
       <h1 className="breit text-[clamp(36px,6vw,64px)] leading-none">{NAME()}</h1>
       <p className="mt-3 mb-8 max-w-prose text-muted">Würfeln, Gulden sammeln, goldene Fässer kaufen. Nach jeder Runde spielen alle gleichzeitig ein Minispiel am Handy. Wer am Ende die meisten Fässer hat, gewinnt.</p>
       {zustand.raum
