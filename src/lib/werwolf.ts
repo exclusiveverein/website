@@ -7,7 +7,7 @@ export type Rolle = "werwolf" | "buerger" | "seher" | "hexe" | "jaeger";
 export const ROLLEN: Record<Rolle, { name: string; mehrzahl: string; team: "wolf" | "dorf"; text: string }> = {
   werwolf: { name: "Werwolf", mehrzahl: "Werwölfe", team: "wolf", text: "Erwacht nachts mit den anderen Werwölfen und sucht gemeinsam ein Opfer aus. Tagsüber tarnt er sich als Bürger." },
   buerger: { name: "Bürger", mehrzahl: "Bürger", team: "dorf", text: "Hat keine Sonderfähigkeit. Findet tagsüber mit den anderen die Werwölfe und stimmt ab." },
-  seher: { name: "Seher", mehrzahl: "Seher", team: "dorf", text: "Erwacht jede Nacht und erfährt die Rolle einer Person seiner Wahl." },
+  seher: { name: "Seher", mehrzahl: "Seher", team: "dorf", text: "Erwacht jede Nacht und erfährt von einer Person seiner Wahl, ob sie ein Werwolf ist." },
   hexe: { name: "Hexe", mehrzahl: "Hexen", team: "dorf", text: "Erfährt nachts das Opfer der Werwölfe. Hat einen Heiltrank (rettet das Opfer) und einen Gifttrank (tötet eine Person), jeden einmal im Spiel." },
   jaeger: { name: "Jäger", mehrzahl: "Jäger", team: "dorf", text: "Wenn er stirbt, egal wie, nimmt er sofort eine Person seiner Wahl mit in den Tod." },
 };
@@ -83,9 +83,10 @@ export function verteilen(leute: { name: string; uid?: string }[], anzahl: Recor
 export function abstimmung(s: Spiel): string | null {
   const o = s.offen[0];
   if (o && (s.phase === "morgen" || s.phase === "tag")) return `${o.art}-${s.runde}-${o.von}`;
-  if (s.phase === "nacht" && s.schritt === "seher" && lebt(s, "seher")) return `seher-${s.runde}`;
+  // Mit Anti-Schummeln bleibt der Schlüssel gleich, auch wenn Seher oder Hexe tot sind (abstimmen darf dann niemand)
+  if (s.phase === "nacht" && s.schritt === "seher" && (lebt(s, "seher") || s.antiCheat)) return `seher-${s.runde}`;
   if (s.phase === "nacht" && s.schritt === "werwolf") return `wolf-${s.runde}`;
-  if (s.phase === "nacht" && s.schritt === "hexe" && lebt(s, "hexe") && (s.heiltrank || s.gifttrank || s.geheilt || s.giftZiel)) return `hexe-${s.runde}`;
+  if (s.phase === "nacht" && s.schritt === "hexe" && ((lebt(s, "hexe") && (s.heiltrank || s.gifttrank || s.geheilt || s.giftZiel)) || s.antiCheat)) return `hexe-${s.runde}`;
   if (s.phase === "tag" && !s.offen.length && !s.bmGewaehlt) return `bm-${s.runde}`;
   if (s.phase === "tag" && !s.offen.length && !s.abgestimmt) return `tag-${s.runde}`;
   return null;
@@ -232,7 +233,7 @@ export function oeffentlich(s: Spiel, stimmen: { uid: string; ziel: number | nul
 /** Was die Spielleitung vorliest; der Beamer zeigt denselben Satz. */
 export const ANSAGE: Record<Nachtschritt, string> = {
   schlafen: "Es wird Nacht im Dorf. Alle schließen die Augen.",
-  seher: "Der Seher erwacht und zeigt auf eine Person, deren Rolle er erfahren will.",
+  seher: "Der Seher erwacht und zeigt auf eine Person. Er erfährt, ob sie ein Werwolf ist.",
   werwolf: "Die Werwölfe erwachen und einigen sich still auf ein Opfer.",
   hexe: "Die Hexe erwacht. Sie sieht das Opfer und darf ihre Tränke einsetzen.",
   aufwachen: "Der Morgen graut. Alle öffnen die Augen.",
@@ -270,6 +271,7 @@ export type Geheim = { gesehen?: { name: string; werwolf: boolean; runde: number
 export function geheimFuer(s: Spiel, p: Spieler): Geheim {
   if (p.rolle === "seher") return { gesehen: s.seherWissen.map((w) => ({ name: name(s, w.id), werwolf: w.werwolf, runde: w.runde })) };
   if (p.rolle === "hexe") {
+    if (!p.lebt) return { heiltrank: s.heiltrank, gifttrank: s.gifttrank };
     const jetzt = s.phase === "nacht" && s.schritt === "hexe";
     return { heiltrank: s.heiltrank || (jetzt && s.geheilt), gifttrank: s.gifttrank || (jetzt && s.giftZiel !== null), ...(jetzt ? { opfer: s.opfer ? name(s, s.opfer) : null } : {}) };
   }
@@ -296,7 +298,7 @@ export function auswerten(s: Spiel, stimmen: Stimme[], zufall: () => number = Ma
   const key = abstimmung(s);
   if (!key) return null;
   const m = zaehlen(s, stimmen);
-  if (key.startsWith("bm")) { const r = mehrheit(m, undefined, zufall); return r.id ? bmWaehlen(s, r.id) : null; }
+  if (key.startsWith("bm")) { const r = mehrheit(m, undefined, zufall); return r.id ? (r.gleich ? mit(bmWaehlen(s, r.id), "Bei Gleichstand hat das Los entschieden.") : bmWaehlen(s, r.id)) : null; }
   if (key.startsWith("tag")) {
     const bm = s.spieler.find((p) => p.bm && p.lebt);
     const bmStimme = bm ? stimmen.find((v) => v.uid === bm.uid)?.ziel ?? null : null;
@@ -318,7 +320,9 @@ export function autoWeiter(s: Spiel, stimmen: Stimme[], ms: number, zufall: () =
   if (o && (s.phase === "morgen" || s.phase === "tag")) {
     const p = s.spieler.find((x) => x.id === o.von);
     const v = p?.uid ? von(p.uid) : undefined;
-    return v ? offenErledigen(s, v.ziel) : null;
+    // nur Lebende außer sich selbst; „niemand“ ist erlaubt
+    if (!v || (v.ziel !== null && !lebende.some((x) => x.id === v.ziel && x.id !== o.von))) return null;
+    return offenErledigen(s, v.ziel);
   }
   if (s.phase === "nacht") {
     if (s.schritt === "schlafen") return ms >= 5000 ? weiter(s) : null;
@@ -328,14 +332,15 @@ export function autoWeiter(s: Spiel, stimmen: Stimme[], ms: number, zufall: () =
       if (!seher) return ms >= tarnung(s) ? weiter(s) : null;
       if (s.seherZiel) return ms >= 6000 ? weiter(s) : null; // Zeit zum Lesen
       const v = seher.uid ? von(seher.uid) : undefined;
-      return v?.ziel ? seherSieht(s, v.ziel) : null;
+      return v?.ziel && v.ziel !== seher.id && lebende.some((x) => x.id === v.ziel) ? seherSieht(s, v.ziel) : null;
     }
     if (s.schritt === "werwolf") {
       if (s.opfer) return ms >= 2500 ? weiter(s) : null;
       const woelfe = lebende.filter((p) => p.rolle === "werwolf");
       if (!woelfe.length || woelfe.some((w) => !w.uid)) return null;
       const ziele = woelfe.map((w) => von(w.uid)?.ziel ?? null);
-      return ziele.every((z) => z !== null && z === ziele[0]) ? woelfeWaehlen(s, ziele[0]!) : null; // einstimmig
+      const beute = (id: number | null) => lebende.some((x) => x.id === id && x.rolle !== "werwolf");
+      return ziele.every((z) => z !== null && z === ziele[0]) && beute(ziele[0]) ? woelfeWaehlen(s, ziele[0]!) : null; // einstimmig
     }
     if (s.schritt === "hexe") {
       const hexe = lebende.find((p) => p.rolle === "hexe");

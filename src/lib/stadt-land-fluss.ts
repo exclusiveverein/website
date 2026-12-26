@@ -109,8 +109,9 @@ function neueRunde(s: SStand, jetzt: number, zufall: () => number = Math.random)
 
 function zumPruefen(s: SStand): SStand {
   const antworten = { ...s.antworten };
-  for (const p of s.spieler) if (istBot(p.uid)) antworten[p.uid] = botAntworten(s);
-  return { ...s, phase: "pruefen", bis: null, antworten };
+  const fortschritt = { ...s.fortschritt };
+  for (const p of s.spieler) if (istBot(p.uid)) { antworten[p.uid] = botAntworten(s); fortschritt[p.uid] = antworten[p.uid].filter((w) => w.trim()).length; }
+  return { ...s, phase: "pruefen", bis: null, antworten, fortschritt };
 }
 
 function punkteEintragen(s: SStand, jetzt: number): SStand {
@@ -163,6 +164,9 @@ export function sAktion(s: SStand, a: SAktion, von: string, name: string, jetzt:
       return { ...s, antworten: { ...s.antworten, [von]: s.kategorien.map((_, i) => String(a.werte[i] ?? "").slice(0, 60)) } };
     case "veto": {
       if (s.phase !== "pruefen" || !dabei || a.fuer === von || istBot(von)) return null;
+      // nur echte Kategorien, echte Mitspieler und Antworten, die es gibt
+      if (!Number.isInteger(a.kat) || a.kat < 0 || a.kat >= s.kategorien.length || !s.spieler.some((p) => p.uid === a.fuer)) return null;
+      if (a.an && !String(s.antworten[a.fuer]?.[a.kat] ?? "").trim()) return null;
       const k = `${a.fuer}|${a.kat}`, alt = s.veto[k] ?? [];
       const neu = a.an ? [...new Set([...alt, von])] : alt.filter((u) => u !== von);
       return { ...s, veto: { ...s.veto, [k]: neu } };

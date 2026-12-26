@@ -8,7 +8,8 @@ export const MALEN = {
   essen: { name: "Essen & Trinken", woerter: ["Brezel", "Spaghetti", "Currywurst", "Ananas", "Popcorn", "Sushi", "Wassermelone", "Spiegelei", "Burger", "Zuckerwatte", "Banane", "Brokkoli", "Pommes", "Donut", "Croissant", "Eis am Stiel", "Kaffeemaschine", "Teekanne", "Wurstbrot", "Lebkuchen", "Erdbeere", "Karotte", "Knoblauch", "Hotdog", "Taco", "Pfannkuchen", "Muffin", "Weißwurst", "Gurke", "Zitrone"] },
   schwer: { name: "Abstrakt", woerter: ["Zeitreise", "Heimweh", "Muskelkater", "Stau", "Sonnenfinsternis", "Gänsehaut", "Ohrwurm", "Lampenfieber", "Kopfstand", "Winterschlaf", "Stromausfall", "Weltrekord", "Lottogewinn", "Bauchklatscher", "Schluckauf", "Sternschnuppe", "Echo", "Gewitter", "Regenbogen", "Erdbeben", "Fata Morgana", "Déjà-vu", "Funkloch", "Montagmorgen", "Feierabend", "Sommerzeit", "Fernweh", "Kurzschluss", "Geisterfahrer", "Sackgasse"] },
 } as const;
-export type MalKategorie = keyof typeof MALEN;
+/** „extra“: zusätzliche Liste aus der Datenbank (privat.inhalte → woerter_extra), siehe extra-woerter.ts */
+export type MalKategorie = keyof typeof MALEN | "extra";
 
 export const RATEN = {
   figuren: { name: "Figuren aus Film, Serie und Buch", woerter: ["Batman", "Pippi Langstrumpf", "Harry Potter", "Sherlock Holmes", "Shrek", "Homer Simpson", "Pumuckl", "Darth Vader", "Spongebob", "Super Mario", "Elsa", "James Bond", "Biene Maja", "Gandalf", "Pikachu", "Asterix", "Obelix", "Jack Sparrow", "Rotkäppchen", "Der Grinch", "Lara Croft", "Bob der Baumeister", "Kermit", "Sandmännchen", "Benjamin Blümchen", "Garfield", "Dracula", "Rapunzel", "Peter Pan", "Yoda", "Spider-Man", "Hulk", "Micky Maus", "Donald Duck", "Dagobert Duck", "Bart Simpson", "Barbie", "Tarzan", "Robin Hood", "Zorro", "Heidi", "Winnie Puuh", "Nemo", "Simba", "Aladdin", "Captain Hook", "Gollum", "Hermine Granger", "Frankensteins Monster", "Der kleine Prinz"] },
@@ -17,10 +18,10 @@ export const RATEN = {
   dinge: { name: "Gegenstände", woerter: ["Kühlschrank", "Toaster", "Klobürste", "Fernbedienung", "Regenschirm", "Zahnbürste", "Bierdeckel", "Kronkorken", "Socke", "Gartenzwerg", "Feuerlöscher", "Luftmatratze", "Taschenlampe", "Bierkasten", "Grill", "Kaffeetasse", "Wäscheklammer", "Duschvorhang", "Handy", "Fahrradschloss", "Rasenmäher", "Kuscheltier", "Hängematte", "Thermoskanne", "Schlitten"] },
   silvester: { name: "Silvester & Party", woerter: ["Sektkorken", "Wunderkerze", "Glücksschwein", "Bleifigur", "Böller", "Raclette-Pfännchen", "Luftschlange", "Konfetti", "Neujahrsvorsatz", "Kater", "Discokugel", "Beerpong-Becher", "Trichter", "Partyhut", "Mitternachtskuss", "Schnapsglas", "Rakete", "Countdown", "Glühwein", "Katerfrühstück"] },
 } as const;
-export type RatKategorie = keyof typeof RATEN;
+export type RatKategorie = keyof typeof RATEN | "extra";
 
 /** Stufen für Wer bin ich: leicht = kennt jeder, mittel = die ganze Liste oben, schwer = eigene, kniffligere Begriffe. */
-const RATEN_STUFE: Record<RatKategorie, { leicht: readonly string[]; schwer: readonly string[] }> = {
+const RATEN_STUFE: Record<keyof typeof RATEN, { leicht: readonly string[]; schwer: readonly string[] }> = {
   figuren: {
     leicht: ["Batman", "Harry Potter", "Shrek", "Homer Simpson", "Spongebob", "Super Mario", "Elsa", "James Bond", "Biene Maja", "Pikachu", "Asterix", "Rotkäppchen", "Micky Maus", "Donald Duck", "Spider-Man", "Barbie", "Heidi", "Nemo", "Simba", "Pumuckl", "Darth Vader", "Pippi Langstrumpf", "Benjamin Blümchen", "Sandmännchen"],
     schwer: ["Momo", "Jim Knopf", "Räuber Hotzenplotz", "Das Sams", "Rumpelstilzchen", "Frau Holle", "Struwwelpeter", "Pinocchio", "Moby Dick", "Dr. Jekyll", "Odysseus", "Medusa", "Robinson Crusoe", "Huckleberry Finn", "Gulliver", "Der gestiefelte Kater", "Rübezahl", "Lucky Luke", "Krümelmonster", "Wickie", "Alf", "Hui Buh", "Mephisto", "Kapitän Blaubär", "Mary Poppins", "Graf Zahl"],
@@ -42,7 +43,7 @@ const RATEN_STUFE: Record<RatKategorie, { leicht: readonly string[]; schwer: rea
     schwer: ["Feuerzangenbowle", "Wachsgießen", "Glückskeks", "Marzipanschwein", "Tischfeuerwerk", "Knallbonbon", "Sektkühler", "Neujahrsbrezel", "Pfannkuchen", "Hufeisen", "Fliegenpilz", "Vorsatzliste", "Raclette-Pfännchen", "Neujahrsvorsatz", "Katerfrühstück", "Bleifigur"],
   },
 };
-export const ratWoerter = (k: RatKategorie, stufe: Stufe = "mittel"): readonly string[] =>
+export const ratWoerter = (k: keyof typeof RATEN, stufe: Stufe = "mittel"): readonly string[] =>
   stufe === "mittel" ? RATEN[k].woerter : RATEN_STUFE[k][stufe];
 
 export const zufall = <T,>(liste: readonly T[]) => liste[Math.floor(Math.random() * liste.length)];

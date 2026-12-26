@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import { mitspieler, rundUmSilvester } from "@/lib/party-kanal";
-import { MALEN, mischen, type MalKategorie } from "@/lib/partywoerter";
+import { mischen } from "@/lib/partywoerter";
+import { malKategorien, malListe, malName } from "@/lib/extra-woerter";
 import {
   anfang, aufgedeckt, BREITEN, FARBEN, luecken, mAktion, mTakt, pruefwert,
   type MAktion, type MExtra, type MStand, type Strich,
@@ -179,7 +180,7 @@ function Runde({ stand, uid, beamer, zeichner, rest, nameVon, striche, bildV, ne
   useEffect(() => {
     if (!zeichner || stand.phase !== "waehlen") return;
     const t = setTimeout(() => {
-      const alle = stand.kategorien.flatMap((k) => [...MALEN[k].woerter]), pool = alle.filter((w) => !stand.gewesen.includes(w));
+      const alle = stand.kategorien.flatMap((k) => [...malListe(k)]), pool = alle.filter((w) => !stand.gewesen.includes(w));
       // leicht: kurze Wörter bevorzugen, schwer: lange
       const passt = (w: string) => (stand.stufe === "leicht" ? w.length <= 8 : stand.stufe === "schwer" ? w.length >= 7 : true);
       const auswahlPool = pool.filter(passt).length >= 3 ? pool.filter(passt) : pool.length >= 3 ? pool : alle;
@@ -465,7 +466,7 @@ function Ende({ stand }: { stand: MStand }) {
 
 /** Einstellungen und Knöpfe für die Person, die den Raum leitet. */
 function Leitung({ stand, schicke, anzahl }: { stand: MStand; schicke: (a: MAktion) => void; anzahl: number }) {
-  const kats = Object.keys(MALEN) as MalKategorie[];
+  const kats = malKategorien();
   if (stand.phase !== "warten") {
     return (
       <div className="kante mt-4 flex flex-wrap items-center gap-3 bg-card p-4">
@@ -511,7 +512,7 @@ function Leitung({ stand, schicke, anzahl }: { stand: MStand; schicke: (a: MAkti
               <label key={k} className="flex items-center gap-2 text-sm">
                 <input type="checkbox" className="size-4 accent-[#d40000]" checked={stand.kategorien.includes(k)}
                   onChange={(e) => schicke({ a: "einstellen", kategorien: e.target.checked ? [...stand.kategorien, k] : stand.kategorien.filter((x) => x !== k) })} />
-                {MALEN[k].name} <span className="text-muted tabular-nums">({MALEN[k].woerter.length})</span>
+                {malName(k)} <span className="text-muted tabular-nums">({malListe(k).length})</span>
               </label>
             ))}
           </div>

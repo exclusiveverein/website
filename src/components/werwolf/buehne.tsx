@@ -21,7 +21,7 @@ export function buehnenText(stand: Oeffentlich | null, verbunden: boolean) {
     zeile = !stand.bmGewaehlt ? "Wählt einen Bürgermeister. Seine Stimme zählt doppelt."
       : stand.abgestimmt ? (stand.neueTote.length ? "Das Dorf hat entschieden:" : "Heute stirbt niemand.")
       : "Wer ist ein Werwolf? Diskutiert und stimmt ab.";
-  } else { titel = stand.gewinner === "wolf" ? "Die Werwölfe gewinnen" : stand.gewinner === "dorf" ? "Das Dorf gewinnt" : "Niemand überlebt"; zeile = "Alle Rollen:"; }
+  } else { titel = stand.gewinner === "wolf" ? "Die Werwölfe gewinnen" : stand.gewinner === "dorf" ? "Das Dorf gewinnt" : "Niemand überlebt"; zeile = stand.neueTote.length ? `Zuletzt gestorben: ${stand.neueTote.map((x) => x.name).join(", ")}. Alle Rollen:` : "Alle Rollen:"; }
   if (stand.offen === "jaeger") zeile = "Der Jäger nimmt jemanden mit in den Tod …";
   if (stand.offen === "nachfolger") zeile = "Der Bürgermeister bestimmt seinen Nachfolger …";
   return { titel, zeile };

@@ -4,11 +4,14 @@ import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import { Konfetti } from "@/components/effekte";
 import {
-  anderes, anfang, dAktion, dTakt, gefunden, hinweisFehler, startFehler, TEAM_NAME, ziel,
-  type DAktion, type DStand, type Farbe, type Team,
+  anderes, anfang, dAktion, dTakt, gefunden, hinweisFehler, istBot, MAX_BOTS, startFehler, TEAM_NAME, ziel,
+  type DAktion, type DStand, type Farbe, type Team, type WoerterWahl,
 } from "@/lib/decknamen";
+import { BEGRIFFE } from "@/lib/decknamen-begriffe";
 import { ziehen } from "@/lib/decknamen-woerter";
-import { hatSpielName, spielName } from "@/lib/inhalte";
+import { alleBegriffe, extraName } from "@/lib/extra-woerter";
+import { hatSpielName, INHALT, spielName } from "@/lib/inhalte";
+import { StufeWahl } from "@/components/stufe-wahl";
 import { mitspieler, rundUmSilvester } from "@/lib/party-kanal";
 import { db } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -45,7 +48,7 @@ function DSpiel({ raum, beamer, neu, onVerlassen }: { raum: string; beamer: bool
   const r = useSpielraum<DStand, DAktion>({
     spiel: "decknamen", raum, rolle: beamer ? "beamer" : "spieler",
     aktion: (s, a, von, _n, jetzt) => dAktion(s, a, von, jetzt, daRef.current),
-    takt: dTakt,
+    takt: (s, jetzt, anwesend) => dTakt(s, jetzt, anwesend, alleBegriffe(BEGRIFFE)),
   });
   const { stand, uid, host, schicke } = r;
   useEffect(() => { daRef.current = mitspieler(r.anwesend).map((p) => p.uid); });
@@ -69,6 +72,24 @@ function DSpiel({ raum, beamer, neu, onVerlassen }: { raum: string; beamer: bool
       if (d?.ok && d.farbe) schicke({ a: "farbe", nr, farbe: d.farbe, offen: d.offen ?? [] });
       else fragt.current = null;
     });
+  }, [host, stand, raum, schicke]);
+
+  // Leitung: Hat ein Team einen Bot als Hinweisgeber, rechnet die Datenbank den Hinweis aus dem Plan aus
+  const botFragt = useRef<string | null>(null);
+  useEffect(() => {
+    if (!host || !stand || stand.phase !== "hinweis" || !istBot(stand.spione[stand.dran])) return;
+    const kennung = `${stand.runde}-${stand.verlauf.length}-${stand.dran}`;
+    if (botFragt.current === kennung) return;
+    botFragt.current = kennung;
+    const team = stand.dran, stufe = stand.botStufe ?? "mittel";
+    // kurz „überlegen“, damit alle mitbekommen, dass ein neuer Zug beginnt; der Timer läuft unabhängig von neuen Ständen
+    setTimeout(() => {
+      void db.rpc("dn_bot_hinweis", { raum, team, stufe }).then(({ data }) => {
+        const d = data as { ok: boolean; wort?: string; zahl?: number } | null;
+        if (d?.ok && d.wort) schicke({ a: "botHinweis", wort: d.wort, zahl: d.zahl ?? 1 });
+        else botFragt.current = null;
+      });
+    }, 2500);
   }, [host, stand, raum, schicke]);
 
   // Leitung: am Ende alles aufdecken, damit jeder sieht, wo was lag
@@ -175,7 +196,7 @@ function Warteraum({ stand, raum, beamer, uid, host, schicke }: { stand: DStand;
                   <span className="font-semibold">{p.name}{t && stand.spione[t] === p.uid && <span className="ml-2 text-sm font-normal">gibt Hinweise</span>}</span>
                   {host && !beamer && (
                     <span className="flex gap-1">
-                      {(["rot", "blau"] as Team[]).filter((x) => x !== t).map((x) => <button key={x} type="button" onClick={() => schicke({ a: "team", uid: p.uid, team: x })} className="kante kante-s bg-black/40 px-2 py-0.5 text-xs font-semibold">→ {TEAM_NAME[x]}</button>)}
+                      {!istBot(p.uid) && (["rot", "blau"] as Team[]).filter((x) => x !== t).map((x) => <button key={x} type="button" onClick={() => schicke({ a: "team", uid: p.uid, team: x })} className="kante kante-s bg-black/40 px-2 py-0.5 text-xs font-semibold">→ {TEAM_NAME[x]}</button>)}
                       {t && stand.spione[t] !== p.uid && <button type="button" onClick={() => schicke({ a: "spion", team: t, uid: p.uid })} className="kante kante-s bg-black/40 px-2 py-0.5 text-xs font-semibold">Hinweise</button>}
                     </span>
                   )}
@@ -347,11 +368,14 @@ function Leitung({ stand, raum, schicke }: { stand: DStand; raum: string; schick
     if (problem) return;
     setLaedt(true); setFehler(null);
     const beginnt: Team = Math.random() < 0.5 ? "rot" : "blau";
-    const { data } = await db.rpc("dn_neu", { raum, spion_rot: stand.spione.rot!, spion_blau: stand.spione.blau!, beginnt });
+    // Bots als Hinweisgeber gehen als „niemand“ an die Datenbank, dann darf nur dn_bot_hinweis ihren Hinweis ausrechnen
+    const spion = (t: Team) => (istBot(stand.spione[t]) ? null : stand.spione[t]);
+    const woerter = ziehen(25, Math.random, INHALT.woerter.decknamen, stand.woerterWahl ?? "allgemein");
+    const { data } = await db.rpc("dn_neu", { raum, spion_rot: spion("rot"), spion_blau: spion("blau"), beginnt, woerter });
     const d = data as { ok: boolean; runde?: number; fehler?: string } | null;
     setLaedt(false);
     if (!d?.ok) { setFehler(d?.fehler ?? "Die Datenbank hat die Runde nicht angelegt."); return; }
-    schicke({ a: "start", runde: d.runde!, woerter: ziehen(), beginnt });
+    schicke({ a: "start", runde: d.runde!, woerter, beginnt });
   };
   return (
     <div className="kante mt-4 grid gap-4 bg-card p-5 md:grid-cols-2">
@@ -365,6 +389,34 @@ function Leitung({ stand, raum, schicke }: { stand: DStand; raum: string; schick
                 {[60, 90, 120, 180].map((n) => <option key={n} value={n}>{n} Sekunden</option>)}
               </select>
             </label>
+            <div className="grid gap-2">
+              <p className="text-sm font-semibold">Bots</p>
+              {(["rot", "blau"] as Team[]).map((t) => {
+                const n = stand.bots?.[t] ?? 0;
+                return (
+                  <div key={t} className="flex items-center gap-2 text-sm">
+                    <span className="w-24">Team {TEAM_NAME[t]}</span>
+                    <Button size="sm" variant="outline" aria-label={`Einen Bot weniger in Team ${TEAM_NAME[t]}`} disabled={n <= 0} onClick={() => schicke({ a: "bots", team: t, anzahl: n - 1 })}>−</Button>
+                    <span className="w-6 text-center font-semibold tabular-nums">{n}</span>
+                    <Button size="sm" variant="outline" aria-label={`Einen Bot mehr in Team ${TEAM_NAME[t]}`} disabled={n >= MAX_BOTS} onClick={() => schicke({ a: "bots", team: t, anzahl: n + 1 })}>+</Button>
+                  </div>
+                );
+              })}
+              <p className="text-xs text-muted">Bots raten mit und können auch die Hinweise geben: in der Teamliste „Hinweise“ antippen. Den Hinweis eines Bots rechnet die Datenbank aus, auch die Leitung sieht den Plan nicht.</p>
+              {((stand.bots?.rot ?? 0) + (stand.bots?.blau ?? 0) > 0) && (
+                <StufeWahl wert={stand.botStufe ?? "mittel"} setzen={(st) => schicke({ a: "einstellen", botStufe: st })} titel="Stärke der Bots"
+                  text={{ leicht: "Bots tippen öfter daneben, ihre Hinweise riskieren auch Wörter des anderen Teams.", mittel: "Bots geben sichere Hinweise für ein bis drei Wörter und raten danach.", schwer: "Bots suchen den Hinweis mit den meisten eigenen Wörtern und raten zügig." }[stand.botStufe ?? "mittel"]} />
+              )}
+            </div>
+            {INHALT.woerter.decknamen.length > 0 && (
+              <label className="grid gap-1 text-sm font-semibold">Wörter
+                <select value={stand.woerterWahl ?? "allgemein"} onChange={(e) => schicke({ a: "einstellen", woerterWahl: e.target.value as WoerterWahl })} className="h-10 border-b-2 border-border bg-foreground/[.04] px-2">
+                  <option value="allgemein">Allgemein</option>
+                  <option value="gemischt">Gemischt mit {extraName()}</option>
+                  <option value="extra">Nur {extraName()}</option>
+                </select>
+              </label>
+            )}
             <div role="radiogroup" aria-label="Aussehen" className="flex gap-2">
               {(["silvester", "klassisch"] as const).map((t) => (
                 <button key={t} type="button" role="radio" aria-checked={stand.thema === t} onClick={() => schicke({ a: "einstellen", thema: t })}
@@ -391,7 +443,7 @@ function Leitung({ stand, raum, schicke }: { stand: DStand; raum: string; schick
             ausloeser={(auf) => <Button variant="outline" onClick={auf}>Runde abbrechen</Button>} />
         )}
         {fehler && <p className="text-sm text-primary">{fehler}</p>}
-        <p className="text-xs text-muted">Den geheimen Plan würfelt die Datenbank aus und gibt ihn nur den beiden Hinweisgebern. Auch die Leitung sieht ihn nicht.</p>
+        <p className="text-xs text-muted">Den geheimen Plan würfelt die Datenbank aus und gibt ihn nur den Hinweisgebern aus Fleisch und Blut. Auch die Leitung sieht ihn nicht.</p>
       </div>
     </div>
   );

@@ -15,14 +15,17 @@ export type MiniDef = {
   zeigen: (w: number) => string;
 };
 
+/** Dezimalzahl mit Komma, wie man sie im Deutschen schreibt */
+export const komma = (x: number, stellen: number) => x.toFixed(stellen).replace(".", ",");
+
 export const MINISPIELE: MiniDef[] = [
   { id: "anstich", name: "Fass-Anstich", anleitung: "Warte, bis „Jetzt!“ erscheint, dann so schnell wie möglich tippen. Wer zu früh tippt, bekommt zwei Sekunden Strafe.", dauer: 9, besser: "niedrig", grenzen: [80, 9000], zeigen: (w) => `${Math.round(w)} ms` },
-  { id: "zapfen", name: "Zapfmeister", anleitung: "Halt den Zapfhahn gedrückt und lass genau am Eichstrich los. Ein Versuch.", dauer: 12, besser: "niedrig", grenzen: [0, 100], zeigen: (w) => `${w.toFixed(1)} daneben` },
+  { id: "zapfen", name: "Zapfmeister", anleitung: "Halt den Zapfhahn gedrückt und lass genau am Eichstrich los. Ein Versuch.", dauer: 12, besser: "niedrig", grenzen: [0, 100], zeigen: (w) => `${komma(w, 1)} daneben` },
   { id: "trommeln", name: "Tischtrommeln", anleitung: "Tipp so oft du kannst, sechs Sekunden lang.", dauer: 6, besser: "hoch", grenzen: [0, 150], zeigen: (w) => `${w}×` },
-  { id: "stoppuhr", name: "Blind gestoppt", anleitung: "Die Uhr verschwindet nach anderthalb Sekunden. Stopp genau bei der Zielzeit.", dauer: 14, besser: "niedrig", grenzen: [0, 14000], zeigen: (w) => `${(w / 1000).toFixed(2)} s daneben` },
+  { id: "stoppuhr", name: "Blind gestoppt", anleitung: "Die Uhr verschwindet nach anderthalb Sekunden. Stopp genau bei der Zielzeit.", dauer: 14, besser: "niedrig", grenzen: [0, 14000], zeigen: (w) => `${komma(w / 1000, 2)} s daneben` },
   { id: "memory", name: "Bierdeckel-Memory", anleitung: "Merk dir, welche Deckel aufleuchten, und tipp sie in derselben Reihenfolge nach. Jede Runde kommt einer dazu.", dauer: 60, besser: "hoch", grenzen: [0, 40], zeigen: (w) => `${w} Deckel` },
   { id: "deckel", name: "Deckel zählen", anleitung: "Rechne so viele Aufgaben wie möglich in 20 Sekunden. Falsch kostet einen Punkt.", dauer: 20, besser: "hoch", grenzen: [-50, 100], zeigen: (w) => `${w} Punkte` },
-  { id: "becher", name: "Becherspiel", anleitung: "Unter einem Becher liegt der Kronkorken. Folg den Bechern und tipp den richtigen an. Drei Durchgänge.", dauer: 40, besser: "hoch", grenzen: [0, 3000], zeigen: (w) => `${Math.floor(w / 1000)} von 3 in ${(((999 - (w % 1000)) * 30) / 1000).toFixed(1).replace(".", ",")} s` },
+  { id: "becher", name: "Becherspiel", anleitung: "Unter einem Becher liegt der Kronkorken. Folg den Bechern und tipp den richtigen an. Drei Durchgänge.", dauer: 40, besser: "hoch", grenzen: [0, 3000], zeigen: (w) => `${Math.floor(w / 1000)} von 3 in ${komma(((999 - (w % 1000)) * 30) / 1000, 1)} s` },
   { id: "farbsturz", name: "Farbsturz", anleitung: "Tipp die Farbe, in der das Wort geschrieben ist, nicht das Wort selbst. 20 Sekunden.", dauer: 20, besser: "hoch", grenzen: [-50, 100], zeigen: (w) => `${w} Punkte` },
 ];
 export const miniDef = (id: MiniId) => MINISPIELE.find((m) => m.id === id)!;

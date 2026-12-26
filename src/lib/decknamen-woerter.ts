@@ -28,16 +28,25 @@ export const DECKWOERTER = [
   "Zoll", "Zucker", "Zug", "Zunge", "Zwerg", "Zwiebel", "Akku", "Alarm", "Album", "Ampel", "Angel", "Atlas", "Bagger", "Ballon",
   "Banane", "Batterie", "Besen", "Blase", "Bombe", "Boxer", "Brezel", "Bühne", "Chor", "Clown", "Daune", "Dose", "Echo", "Eule",
   "Fackel", "Fallschirm", "Fernseher", "Feuerwehr", "Flagge", "Flamme", "Föhn", "Gitarre", "Gondel", "Gruft", "Hai", "Handy", "Harz", "Hexe",
-  "Hütte", "Igel", "Iglu", "Joker", "Kaktus", "Kamera", "Kanu", "Kapitän", "Karussell", "Kater", "Kegel", "Klippe", "Kobold", "Komet",
+  "Hütte", "Igel", "Iglu", "Joker", "Kaktus", "Kamera", "Kanu", "Kapitän", "Karussell", "Kegel", "Klippe", "Kobold", "Komet",
   "Kompass", "Krokodil", "Labor", "Lasso", "Lawine", "Leuchtturm", "Limo", "Lupe", "Magnet", "Mammut", "Marathon", "Matrose", "Medaille", "Mikrofon",
   "Mumie", "Münze", "Oase", "Orden", "Panzer", "Papagei", "Pinguin", "Pinsel", "Pistole", "Planet", "Pokal", "Popcorn", "Pyramide", "Radio",
   "Robbe", "Roboter", "Rucksack", "Safe", "Satellit", "Schatten", "Schnecke", "Skelett", "Sofa", "Spion", "Stempel", "Taucher", "Tiger", "Trommel",
   "Trompete", "Tunnel", "Ufo", "Vampir", "Wecker", "Zauberer", "Zebra", "Ziegel", "Zylinder",
 ] as const;
 
-/** 25 verschiedene Wörter für eine Runde. */
-export function ziehen(anzahl = 25, zufall: () => number = Math.random): string[] {
-  const l = [...DECKWOERTER] as string[];
+const mischen = (liste: readonly string[], zufall: () => number) => {
+  const l = [...liste];
   for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
-  return l.slice(0, anzahl);
+  return l;
+};
+
+/** 25 verschiedene Wörter für eine Runde. Mit Extra-Liste: „gemischt“ nimmt bis zu 8 davon, „extra“ möglichst alle 25. */
+export function ziehen(anzahl = 25, zufall: () => number = Math.random, extra: readonly string[] = [], wahl: "allgemein" | "gemischt" | "extra" = "allgemein"): string[] {
+  const klein = (w: string) => w.trim().toLowerCase();
+  const eigen = [...new Map(extra.filter((w) => typeof w === "string" && w.trim() && w.length <= 40).map((w) => [klein(w), w.trim()])).values()];
+  const n = wahl === "extra" ? Math.min(anzahl, eigen.length) : wahl === "gemischt" ? Math.min(8, eigen.length) : 0;
+  const aus = mischen(eigen, zufall).slice(0, n);
+  const rest = mischen(DECKWOERTER, zufall).filter((w) => !aus.some((x) => klein(x) === klein(w))).slice(0, anzahl - aus.length);
+  return mischen([...aus, ...rest], zufall);
 }

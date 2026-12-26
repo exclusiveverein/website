@@ -43,7 +43,8 @@ export type Database = {
       zugang_einloesen: { Args: { schluessel: string }; Returns: Json };
       wbi_erraten: { Args: { raum: string; fuer: string; wert?: boolean }; Returns: Json };
       wbi_zuruecksetzen: { Args: { raum: string }; Returns: Json };
-      dn_neu: { Args: { raum: string; spion_rot: string; spion_blau: string; beginnt: string }; Returns: Json };
+      dn_neu: { Args: { raum: string; spion_rot: string | null; spion_blau: string | null; beginnt: string; woerter?: string[] }; Returns: Json };
+      dn_bot_hinweis: { Args: { raum: string; team: string; stufe: string }; Returns: Json };
       dn_schluessel: { Args: { raum: string }; Returns: Json };
       dn_aufdecken: { Args: { raum: string; nr: number }; Returns: Json };
       dn_offen: { Args: { raum: string }; Returns: Json };

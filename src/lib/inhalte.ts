@@ -22,6 +22,9 @@ export const INHALT = {
   treffen: {} as Record<string, TreffenInhalt>,
   /** Bekannte Namen der Spiele (Schlüssel „spielnamen“: Spiel-Id → Name). Nur für Mitglieder, nie im Code. */
   spielnamen: {} as Record<string, string>,
+  /** Zusätzliche Wörter für die Ratespiele (Schlüssel „woerter_extra“): Name der Liste, Malwörter, Wer-bin-ich-Begriffe je Stufe,
+   *  Decknamen-Wörter und deren Oberbegriffe für die Bots. Nur für Mitglieder, nie im Code. */
+  woerter: { name: "", malen: [] as string[], raten: { leicht: [] as string[], mittel: [] as string[], schwer: [] as string[] }, decknamen: [] as string[], begriffe: {} as Record<string, string[]> },
   regeln: {
     beerpong: { ablauf: [] as Paare, regeln: [] as Paare },
     flunkyball: { ablauf: [] as Paare, strafen: [] as Paare },
@@ -62,6 +65,12 @@ export async function inhalteLaden() {
   ersetzen(INHALT.termine, (d.termine ?? []).map((t) => ({ ...t, start: datum(t.start), ende: datum(t.ende), ort: INHALT.orte[t.ort] ?? { name: t.ort, link: "" } })));
   ueberschreiben(INHALT.treffen, d.treffen);
   ueberschreiben(INHALT.spielnamen, d.spielnamen);
+  const w = (d as { woerter_extra?: Partial<typeof INHALT.woerter> }).woerter_extra ?? {};
+  INHALT.woerter.name = typeof w.name === "string" ? w.name : "";
+  ersetzen(INHALT.woerter.malen, Array.isArray(w.malen) ? w.malen : []);
+  for (const st of ["leicht", "mittel", "schwer"] as const) ersetzen(INHALT.woerter.raten[st], Array.isArray(w.raten?.[st]) ? w.raten![st] : []);
+  ersetzen(INHALT.woerter.decknamen, Array.isArray(w.decknamen) ? w.decknamen : []);
+  ueberschreiben(INHALT.woerter.begriffe, w.begriffe && typeof w.begriffe === "object" ? w.begriffe : {});
   for (const s of ["beerpong", "flunkyball", "ragecage", "kingscup", "busfahren", "montagsmaler", "werbinich", "stadtlandfluss", "gildenland", "decknamen", "kneipentour"] as const) Object.assign(INHALT.regeln[s], d.regeln?.[s] ?? {});
   geladen = true;
   return true;
