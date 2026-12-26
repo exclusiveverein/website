@@ -22,7 +22,8 @@ const neuerStand = () => ({ ...anfang(), thema: rundUmSilvester() ? "silvester" 
 
 /** Farben der Karten: kräftig und gut unterscheidbar, auch am Beamer. */
 const FLAECHE: Record<Farbe, string> = { rot: "bg-[#c8000a] text-white", blau: "bg-[#1f5fc4] text-white", neutral: "bg-[#c9bfa6] text-black", kater: "bg-black text-white ring-2 ring-white" };
-const RAND: Record<Farbe, string> = { rot: "ring-[#ff3b3b]", blau: "ring-[#4d8dff]", neutral: "ring-[#c9bfa6]", kater: "ring-white" };
+/** Plan der Hinweisgeber: verdeckte Wörter leicht eingefärbt, die schwarze Karte ganz schwarz mit weißer Schrift. */
+const GEHEIM: Record<Farbe, string> = { rot: "bg-[#4a0a0e] text-white ring-[#ff3b3b]", blau: "bg-[#0f2a55] text-white ring-[#4d8dff]", neutral: "bg-[#3a3528] text-white ring-[#c9bfa6]", kater: "bg-black text-white ring-white" };
 const TEAM_TEXT: Record<Team, string> = { rot: "text-[#ff5c5c]", blau: "text-[#6aa2ff]" };
 
 /** /decknamen: Raum wählen, mitspielen oder (?beamer=<raum>) das Spielfeld für alle zeigen. */
@@ -35,7 +36,7 @@ export function DecknamenSeite() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 md:px-8">
       <h1 className="breit text-[clamp(36px,6vw,64px)] leading-none">{NAME()}</h1>
-      <p className="mt-3 mb-8 max-w-prose text-muted">Zwei Teams, 25 Wörter. Je eine Person kennt den geheimen Plan und gibt ihrem Team Hinweise aus einem Wort und einer Zahl. Wer zuerst alle eigenen Wörter findet, gewinnt. Wer den Kater erwischt, hat sofort verloren.</p>
+      <p className="mt-3 mb-8 max-w-prose text-muted">Zwei Teams, 25 Wörter. Je eine Person kennt den geheimen Plan und gibt ihrem Team Hinweise aus einem Wort und einer Zahl. Wer zuerst alle eigenen Wörter findet, gewinnt. Wer die schwarze Karte erwischt, hat sofort verloren.</p>
       {zustand.raum
         ? <DSpiel raum={zustand.raum} beamer={false} neu={neu} onVerlassen={() => { setNeu(false); wechseln(null); }} />
         : <RaumWahl spiel="decknamen" onRaum={(r, n) => { setNeu(n); wechseln(r); }} />}
@@ -237,14 +238,12 @@ function Spielfeld({ stand, uid, beamer, plan, rest, schicke }: { stand: DStand;
           return (
             <button key={`${stand.runde}-${i}`} type="button" disabled={!darfRaten || !!offen}
               onClick={() => schicke({ a: "vorschlag", nr: gewaehlt ? null : i })}
-              aria-label={`${w}${offen ? `, aufgedeckt: ${farbe === "kater" ? "Kater" : farbe === "neutral" ? "Passant" : `Team ${TEAM_NAME[farbe as Team]}`}` : ""}`}
+              aria-label={`${w}${offen ? `, aufgedeckt: ${farbe === "kater" ? "schwarze Karte" : farbe === "neutral" ? "Passant" : `Team ${TEAM_NAME[farbe as Team]}`}` : ""}`}
               className={cn("kante kante-s relative flex min-h-[max(52px,6.5cqw)] items-center justify-center px-1 py-2 text-center font-semibold leading-tight transition-transform",
                 beamer ? "text-[clamp(13px,1.9cqw,40px)]" : "text-[clamp(11px,2.6cqw,22px)]",
-                farbe ? cn(FLAECHE[farbe], spaet && "[background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.38)_0_7px,transparent_7px_14px)]") : geheim ? cn("bg-[#262626] text-white ring-4 ring-inset", RAND[geheim]) : "bg-[#f2efe6] text-black",
+                farbe ? cn(FLAECHE[farbe], spaet && "[background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.38)_0_7px,transparent_7px_14px)]") : geheim ? cn("ring-4 ring-inset", GEHEIM[geheim]) : "bg-[#f2efe6] text-black",
                 offen && "ani-drehen", gewaehlt && "-translate-y-1 outline outline-4 outline-[#ffd23f]", darfRaten && !offen && "hover:-translate-y-0.5")}>
-              <span lang="de" className={cn("hyphens-auto break-words", farbe === "kater" && "line-through decoration-[#e30009] decoration-4")}>{w}</span>
-              {farbe === "kater" && <span className="absolute right-1 top-0.5 text-[0.7em]">Kater</span>}
-              {!offen && geheim === "kater" && <span className="absolute right-1 top-0.5 text-[0.7em] text-[#ff5c5c]">Kater</span>}
+              <span lang="de" className="hyphens-auto break-words">{w}</span>
               {!offen && andere.length > 0 && !beamer && <span className="absolute bottom-0.5 left-1 text-[0.65em] font-bold text-[#7a5a00]">{andere.join(", ")}</span>}
             </button>
           );
@@ -260,7 +259,7 @@ function Spielfeld({ stand, uid, beamer, plan, rest, schicke }: { stand: DStand;
           <ul className="mt-1 grid gap-0.5">
             {stand.verlauf.map((v, i) => {
               const laeuft = i === stand.verlauf.length - 1 && stand.phase === "raten";
-              const tipps = v.getippt.map((g) => `${g.wort} (${g.farbe === "kater" ? "Kater" : g.farbe === "neutral" ? "Passant" : TEAM_NAME[g.farbe as Team]})`).join(", ");
+              const tipps = v.getippt.map((g) => `${g.wort} (${g.farbe === "kater" ? "schwarze Karte" : g.farbe === "neutral" ? "Passant" : TEAM_NAME[g.farbe as Team]})`).join(", ");
               return (
                 <li key={i}><b className={TEAM_TEXT[v.team]}>{TEAM_NAME[v.team]}</b>: „{v.wort}“ {v.zahl} → {tipps || (laeuft ? "" : "nichts")}{laeuft ? (tipps ? ", rät noch …" : "rät noch …") : v.schluss === "aufgehoert" ? ", dann aufgehört" : v.schluss === "zeit" ? ", dann war die Zeit um" : ""}</li>
               );
@@ -289,7 +288,7 @@ function Kopf({ stand, beamer, rest }: { stand: DStand; beamer: boolean; rest: n
       <div key={`${stand.phase}-${stand.hinweis?.wort}-${stand.dran}`} className="ani-rein min-w-[min(100%,13rem)] flex-1 text-right">
         {ende ? (
           <>
-            <p className="text-[max(14px,1.5cqw)] font-semibold">{stand.grund === "kater" ? `Team ${TEAM_NAME[anderes(stand.gewinner!)]} hat den Kater erwischt.` : "Alle Wörter gefunden."}</p>
+            <p className="text-[max(14px,1.5cqw)] font-semibold">{stand.grund === "kater" ? `Team ${TEAM_NAME[anderes(stand.gewinner!)]} hat die schwarze Karte erwischt.` : "Alle Wörter gefunden."}</p>
             <p className={cn("ani-pop breit origin-right text-[clamp(28px,5cqw,110px)] leading-none", TEAM_TEXT[stand.gewinner!])}>Team {TEAM_NAME[stand.gewinner!]} gewinnt</p>
             <p className="text-[max(12px,1.1cqw)] tabular-nums">Stand: Rot {stand.stand.rot}, Blau {stand.stand.blau}</p>
           </>
@@ -319,7 +318,7 @@ function SpionPult({ stand, plan, meinTeam, schicke }: { stand: DStand; plan: Fa
   return (
     <div className="kante grid gap-3 bg-white/[.07] p-4">
       {!plan ? <p className="font-semibold">Lade den geheimen Plan …</p> : (
-        <p className="text-sm">Nur du siehst die Farben. Eure Wörter: <b>{meine.join(", ") || "alle gefunden"}</b>. Den Kater meiden.</p>
+        <p className="text-sm">Nur du siehst die Farben. Eure Wörter: <b>{meine.join(", ") || "alle gefunden"}</b>. Die schwarze Karte meiden.</p>
       )}
       {dran ? (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (!fehler && wort.trim()) { schicke({ a: "hinweis", wort: wort.trim(), zahl }); setWort(""); } }}>
