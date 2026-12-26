@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { db } from "./supabase";
 
 // Inhalte der Seite (Termine, Orte, Chronik, Treffen, Regeln) stehen nicht im öffentlichen Code,
@@ -76,7 +77,9 @@ export async function inhalteLaden() {
   return true;
 }
 
-/** Name eines Spiels für Mitglieder: der bekannte Name aus der Datenbank, sonst unser eigener. */
+/** Name eines Spiels für Mitglieder: der bekannte Name aus der Datenbank, sonst unser eigener (nur noch als Rückfall im Code). */
 export const spielName = (id: string, eigen: string) => INHALT.spielnamen[id] || eigen;
-/** true, wenn für das Spiel ein bekannter Name hinterlegt ist (dann steht unser eigener Name klein darunter). */
-export const hatSpielName = (id: string) => !!INHALT.spielnamen[id];
+/** Setzt den Titel im Browser-Tab auf den bekannten Namen (im Code steht nur der eigene). */
+export function useSpielTitel(id: string | null, eigen: string) {
+  useEffect(() => { document.title = `${id ? spielName(id, eigen) : eigen} – Exclusive. e.V.`; }, [id, eigen]);
+}

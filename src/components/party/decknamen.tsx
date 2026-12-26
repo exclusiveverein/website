@@ -10,7 +10,7 @@ import {
 import { BEGRIFFE } from "@/lib/decknamen-begriffe";
 import { ziehen } from "@/lib/decknamen-woerter";
 import { alleBegriffe, extraName } from "@/lib/extra-woerter";
-import { hatSpielName, INHALT, spielName } from "@/lib/inhalte";
+import { INHALT, spielName, useSpielTitel } from "@/lib/inhalte";
 import { StufeWahl } from "@/components/stufe-wahl";
 import { mitspieler, rundUmSilvester } from "@/lib/party-kanal";
 import { db } from "@/lib/supabase";
@@ -28,13 +28,13 @@ const TEAM_TEXT: Record<Team, string> = { rot: "text-[#ff5c5c]", blau: "text-[#6
 /** /decknamen: Raum wählen, mitspielen oder (?beamer=<raum>) das Spielfeld für alle zeigen. */
 export function DecknamenSeite() {
   const { zustand, wechseln } = useRaumAusAdresse("decknamen");
+  useSpielTitel("decknamen", "Decknamen");
   const [neu, setNeu] = useState(false);
   if (!zustand) return <p className="mx-auto max-w-6xl px-4 py-12 text-muted">Lädt …</p>;
   if (zustand.beamer && zustand.raum) return <DSpiel raum={zustand.raum} beamer neu={false} onVerlassen={() => wechseln(null)} />;
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 md:px-8">
       <h1 className="breit text-[clamp(36px,6vw,64px)] leading-none">{NAME()}</h1>
-      {hatSpielName("decknamen") && <p className="mt-1 font-semibold text-primary">Bei uns: Decknamen</p>}
       <p className="mt-3 mb-8 max-w-prose text-muted">Zwei Teams, 25 Wörter. Je eine Person kennt den geheimen Plan und gibt ihrem Team Hinweise aus einem Wort und einer Zahl. Wer zuerst alle eigenen Wörter findet, gewinnt. Wer den Kater erwischt, hat sofort verloren.</p>
       {zustand.raum
         ? <DSpiel raum={zustand.raum} beamer={false} neu={neu} onVerlassen={() => { setNeu(false); wechseln(null); }} />
