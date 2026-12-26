@@ -42,6 +42,8 @@ export type KStand = {
   log: string[];
   /** Minispiel der Runde */
   mini: { id: MiniId; saat: number; start: number; bis: number; bots?: Record<string, { wert: number; um: number }> } | null;
+  /** Für wen der Bot in diesem Zug schon spielt (Handy weg): dann ohne neue 20 Sekunden Wartezeit weiter */
+  vertreten?: string | null;
   ergebnisse: Record<string, Ergebnis>;
   /** Ausgewertete Plätze der letzten Runde */
   wertung: { uid: string; platz: number; gulden: number; wert: number }[] | null;
@@ -104,12 +106,13 @@ const KARTEN: { text: string; tun: (s: KStand, i: number, z: () => number) => KS
     return guldenAn(mit(n, i, (q) => ({ ...q, gulden: q.gulden - b })), k, b);
   }, s) },
   { text: "Taxi! Du tauschst den Platz mit jemand Zufälligem.", tun: (s, i, z) => {
-    const andere = s.spieler.map((_, k) => k).filter((k) => k !== i);
-    if (!andere.length) return s;
+    // nur mit jemandem, der woanders steht, sonst wäre der Tausch wirkungslos
+    const andere = s.spieler.map((_, k) => k).filter((k) => k !== i && s.spieler[k].pos !== s.spieler[i].pos);
+    if (!andere.length) return notiz(s, "Aber alle anderen stehen auf demselben Feld, das Taxi fährt leer weiter.");
     const k = andere[Math.floor(z() * andere.length)], a = s.spieler[i].pos, b = s.spieler[k].pos;
     return notiz(mit(mit(s, i, (p) => ({ ...p, pos: b })), k, (p) => ({ ...p, pos: a })), `${s.spieler[i].name} und ${s.spieler[k].name} tauschen die Plätze.`);
   } },
-  { text: "Das goldene Fass zieht in eine andere Kneipe.", tun: (s, _i, z) => ({ ...s, fass: fassUmziehen(s, z) }) },
+  { text: "Das goldene Fass zieht auf ein anderes Feld.", tun: (s, _i, z) => ({ ...s, fass: fassUmziehen(s, z) }) },
   { text: "Abkürzung: Du stehst direkt vor dem goldenen Fass.", tun: (s, i) => mit(s, i, (p) => ({ ...p, pos: (s.fass + BRETT.length - 1) % BRETT.length })) },
 ];
 
@@ -150,7 +153,7 @@ function laufen(s: KStand, i: number, schritte: number, z: () => number): KStand
 }
 
 function naechster(s: KStand, jetzt: number, z: () => number): KStand {
-  const n: KStand = { ...s, wurf: null, karte: null, einsatz: null, rest: 0, schritt: "wuerfeln", zugSeit: jetzt };
+  const n: KStand = { ...s, wurf: null, karte: null, einsatz: null, rest: 0, schritt: "wuerfeln", zugSeit: jetzt, vertreten: null };
   if (s.dran + 1 < s.spieler.length) return { ...n, dran: s.dran + 1 };
   return minispielStarten({ ...n, dran: 0 }, jetzt, z);
 }
@@ -353,10 +356,12 @@ export function kTakt(s: KStand, jetzt: number, anwesend: Anwesend[], tempo = BO
   if (s.phase !== "zug" || jetzt < s.botBis) return null;
   const p = s.spieler[s.dran];
   if (!p) return null;
-  const vertreten = istBot(p.uid) || (!da.includes(p.uid) && jetzt - s.zugSeit > ABWESEND_MS && da.length > 0);
-  if (!vertreten) return null;
+  // Wer das Handy weggelegt hat, wird nach 20 s vertreten; danach spielt der Bot den Zug im Bot-Tempo zu Ende
+  const weg = !da.includes(p.uid) && da.length > 0 && (jetzt - s.zugSeit > ABWESEND_MS || s.vertreten === p.uid);
+  if (!istBot(p.uid) && !weg) return null;
   const a = botZug(s, p.uid, z);
   if (!a) return null;
-  const n = kAktion(s, a, p.uid, jetzt, da, z);
+  const basis = weg && s.vertreten !== p.uid ? notiz({ ...s, vertreten: p.uid }, `${p.name} ist gerade nicht da, der Bot spielt den Zug.`) : s;
+  const n = kAktion(basis, a, p.uid, jetzt, da, z);
   return n ? { ...n, botBis: jetzt + tempo } : null;
 }

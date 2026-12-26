@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { miniDef, saatZufall, type MiniId } from "@/lib/kneipentour-spiele";
+import { komma, miniDef, saatZufall, type MiniId } from "@/lib/kneipentour-spiele";
 import { cn } from "@/lib/utils";
 
 /* Minispiele der Kneipentour fürs Handy. Alle starten zur selben Zeit (Uhr der Leitung),
@@ -93,7 +93,7 @@ function Zapfen({ saat, start, jetzt, onFertig }: Props) {
         </div>
         <div className="absolute inset-x-0 border-t-4 border-dashed border-[#e30009]" style={{ bottom: `${ziel * 100}%` }} />
       </div>
-      {stand !== null ? <p className="font-semibold">{stand > 1 ? "Übergelaufen!" : `${(Math.abs(stand - ziel) * 100).toFixed(1)} daneben. Warte auf die anderen.`}</p> : (
+      {stand !== null ? <p className="font-semibold">{stand > 1 ? "Übergelaufen!" : `${komma(Math.abs(stand - ziel) * 100, 1)} daneben. Warte auf die anderen.`}</p> : (
         <button type="button" onPointerDown={(e) => { e.preventDefault(); if (halt === null) setHalt(t); }} onPointerUp={loslassen} onPointerLeave={loslassen} onPointerCancel={loslassen}
           className="kante brand h-20 w-full max-w-xs touch-none select-none text-xl font-semibold">{halt === null ? "Gedrückt halten" : "Loslassen am Strich!"}</button>
       )}
@@ -124,9 +124,9 @@ function Stoppuhr({ saat, start, jetzt, onFertig }: Props) {
   const sichtbar = t < 1500 || stopp !== null;
   return (
     <div className="grid gap-4 p-3">
-      <p className="text-center font-semibold">Ziel: {(ziel / 1000).toFixed(2)} Sekunden</p>
-      <Gross className="tabular-nums">{sichtbar ? ((stopp ?? t) / 1000).toFixed(2) : "?.??"}</Gross>
-      {stopp !== null ? <p className="text-center font-semibold">{(Math.abs(stopp - ziel) / 1000).toFixed(2)} s daneben. Warte auf die anderen.</p>
+      <p className="text-center font-semibold">Ziel: {komma(ziel / 1000, 2)} Sekunden</p>
+      <Gross className="tabular-nums">{sichtbar ? komma((stopp ?? t) / 1000, 2) : "?,??"}</Gross>
+      {stopp !== null ? <p className="text-center font-semibold">{komma(Math.abs(stopp - ziel) / 1000, 2)} s daneben. Warte auf die anderen.</p>
         : <Taste onDruck={() => { setStopp(t); melden(Math.abs(t - ziel)); }} className="brand h-32 w-full text-2xl text-white">Stopp</Taste>}
     </div>
   );

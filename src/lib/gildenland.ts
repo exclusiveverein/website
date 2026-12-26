@@ -229,7 +229,7 @@ function landen(s: GStand, i: number, augen: number, z: () => number, karteSchon
       if (!b) return { ...n, schritt: "kaufen" };
       if (b.von === p.uid) return nachFeld(n);
       const m = miete(n, p.pos, augen), wem = n.spieler[idx(n, b.von)];
-      n = notiz(n, `${p.name} zahlt ${m} Miete an ${wem.name}.`);
+      n = notiz(n, p.geld >= m ? `${p.name} zahlt ${m} Miete an ${wem.name}.` : `${p.name} muss ${m} Miete an ${wem.name} zahlen, hat aber nur ${p.geld}.`);
       return nachFeld(zahlen(n, i, b.von, m));
     }
     case "karte": {

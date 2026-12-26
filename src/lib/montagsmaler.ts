@@ -119,7 +119,8 @@ export function mAktion(s: MStand, a: MAktion, von: string, name: string, jetzt:
       if (s.phase !== "malen" || a.fuer === s.zeichner || s.erraten.some((e) => e.uid === a.fuer)) return null;
       if (!(von === a.fuer || zeichnet || leitung) || !s.spieler.some((p) => p.uid === a.fuer)) return null;
       const anteil = Math.max(0, Math.min(1, ((s.bis ?? jetzt) - jetzt) / (s.dauer * 1000)));
-      const punkte = 50 + Math.round(anteil * 10) * 5;
+      // 100 für sofort, 50 kurz vor Schluss; auf den Punkt genau, damit wer schneller rät auch mehr bekommt
+      const punkte = 50 + Math.round(anteil * 50);
       const erraten = [...s.erraten, { uid: a.fuer, punkte }];
       const spieler = s.spieler.map((p) => (p.uid === a.fuer ? { ...p, punkte: p.punkte + punkte } : p.uid === s.zeichner ? { ...p, punkte: p.punkte + 25 } : p));
       const neu = { ...s, erraten, spieler };

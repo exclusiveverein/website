@@ -8,12 +8,14 @@ import { FARBE, jeStufe, kante, text, type Automat, type Eingabe, type Stufe, ty
 const W = 30, H = 20, Z = 16, LEISTE = 44, TIEFE = 5;
 type Viech = { x: number; y: number; art: number; lp: number };
 type Ding = { x: number; y: number; art: "gold" | "brezel" | "krug" | "fass"; wert: number };
+// der/die für die Meldungen: „Du triffst den Kellergeist“, „Die Ratte beißt dich“
 const ARTEN = [
-  { name: "Ratte", zeichen: "r", lp: 3, schaden: 2, ep: 2, farbe: "#bfbfbf" },
-  { name: "Spinne", zeichen: "s", lp: 5, schaden: 3, ep: 4, farbe: "#ff8a65" },
-  { name: "Kellergeist", zeichen: "g", lp: 8, schaden: 4, ep: 7, farbe: "#b18cff" },
-  { name: "Fassgeist", zeichen: "F", lp: 18, schaden: 4, ep: 30, farbe: FARBE.rot },
+  { name: "Ratte", der: "die", den: "die", tut: "beißt", zeichen: "r", lp: 3, schaden: 2, ep: 2, farbe: "#bfbfbf" },
+  { name: "Spinne", der: "die", den: "die", tut: "beißt", zeichen: "s", lp: 5, schaden: 3, ep: 4, farbe: "#ff8a65" },
+  { name: "Kellergeist", der: "der", den: "den", tut: "erwischt", zeichen: "g", lp: 8, schaden: 4, ep: 7, farbe: "#b18cff" },
+  { name: "Fassgeist", der: "der", den: "den", tut: "erwischt", zeichen: "F", lp: 18, schaden: 5, ep: 30, farbe: FARBE.rot },
 ];
+const gross = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export class Keller implements Automat {
   readonly breite = W * Z;
@@ -58,7 +60,7 @@ export class Keller implements Automat {
     const letzter = raeume[raeume.length - 1], [lx, ly] = mitte(letzter);
     this.dinge = []; this.viecher = [];
     if (this.tiefe < TIEFE) this.karte[ly][lx] = 2;
-    else { this.dinge.push({ x: lx, y: ly, art: "fass", wert: 2000 }); this.viecher.push({ x: Math.max(letzter.x, lx - 1), y: ly, art: 3, lp: this.koeder ? 9999 : ARTEN[3].lp }); }
+    else { this.dinge.push({ x: lx, y: ly, art: "fass", wert: 2000 }); this.viecher.push({ x: Math.max(letzter.x, lx - 1), y: ly, art: 3, lp: this.koeder ? 9999 : jeStufe(this.stufeWahl, 22, 30, 40) }); }
     const frei = () => { for (let v = 0; v < 500; v++) { const r = raeume[this.zw(1, raeume.length - 1)], xx = this.zw(r.x, r.x + r.b - 1), yy = this.zw(r.y, r.y + r.h - 1); if (this.karte[yy][xx] === 1 && !this.belegt(xx, yy) && !this.dinge.some((d) => d.x === xx && d.y === yy)) return [xx, yy]; } return null; };
     for (let i = 0; i < Math.round((2 + this.tiefe * 2) * jeStufe(this.stufeWahl, 0.7, 1, 1.3)); i++) { const p = frei(); if (p) { const art = Math.min(2, Math.floor(this.z() * (1 + this.tiefe * 0.6))); this.viecher.push({ x: p[0], y: p[1], art, lp: ARTEN[art].lp }); } }
     for (let i = 0; i < this.zw(3, 5); i++) { const p = frei(); if (p) this.dinge.push({ x: p[0], y: p[1], art: "gold", wert: this.zw(5, 15) * this.tiefe }); }
@@ -98,12 +100,17 @@ export class Keller implements Automat {
       this.effekte.zahl(vx, vy - 8, `-${s}`, FARBE.weiss, 12);
       if (v.lp <= 0) {
         this.viecher = this.viecher.filter((q) => q !== v); this.erlegt++; this.punkte += 10 * (v.art + 1); this.ep += a.ep;
-        this.melden(`${a.name} erledigt.`);
+        this.melden(`Du triffst ${a.den} ${a.name} (${s}), erledigt.`);
         while (this.ep >= this.stufe * 10) { this.ep -= this.stufe * 10; this.stufe++; this.maxLp += 4; this.angriff++; this.lp = this.maxLp; this.melden(`Level ${this.stufe}: mehr Kraft und Lebenspunkte.`); this.effekte.blitz(FARBE.bier, 0.5); this.effekte.zahl(this.x * Z + Z / 2, this.y * Z - 6, `Level ${this.stufe}`, FARBE.bier, 16); }
-      } else this.melden(`Du triffst die ${a.name} (${s}).`);
+      } else this.melden(`Du triffst ${a.den} ${a.name} (${s}).`);
+    } else if ((dx || dy) && !this.frei(nx, ny)) {
+      // Gegen die Wand kostet keinen Zug, die Viecher bleiben stehen
+      if (this.meldungen.at(-1) !== "Da ist eine Wand.") this.melden("Da ist eine Wand.");
+      return;
     } else if ((dx || dy) && this.frei(nx, ny)) {
       this.x = nx; this.y = ny;
-      const d = this.dinge.find((q) => q.x === nx && q.y === ny);
+      const d = this.dinge.find((q) => q.x === nx && q.y === ny && !(q.art === "brezel" && this.lp >= this.maxLp));
+      if (!d && this.dinge.some((q) => q.x === nx && q.y === ny)) this.melden("Du bist satt, die Brezel bleibt liegen.");
       if (d) {
         this.dinge = this.dinge.filter((q) => q !== d);
         const dx2 = nx * Z + Z / 2, dy2 = ny * Z + Z / 2;
@@ -119,25 +126,27 @@ export class Keller implements Automat {
           this.punkte += 25; this.melden("Fast! Das goldene Fass rollt davon, irgendwo anders hin."); this.effekte.funken(dx2, dy2, ["#ffd23f", FARBE.bier, FARBE.weiss], 30, 200); this.effekte.wackeln(5, 0.3);
         } else if (d.art === "fass") { this.punkte += d.wert; this.gewonnen = true; this.vorbei = true; this.melden("Das goldene Fass gehört dir!"); for (let i = 0; i < 5; i++) this.effekte.explosion(dx2 + (i - 2) * 30, dy2 - (i % 2) * 20, ["#ffd23f", FARBE.bier, FARBE.weiss]); this.effekte.blitz("#ffd23f", 0.8); return; }
       }
-      if (this.karte[ny][nx] === 2) { this.tiefe++; this.punkte += 100; this.geschoss(); this.effekte.blitz(FARBE.weiss, 0.4); return; }
+      if (this.karte[ny][nx] === 2) { this.tiefe++; this.punkte += 100; this.geschoss(); this.effekte.blitz(FARBE.weiss, 0.4); this.halten = -0.6; return; }
     }
     this.viecherZiehen();
     this.sehen();
   }
   private viecherZiehen() {
     for (const v of this.viecher) {
-      const a = ARTEN[v.art], abst = Math.max(Math.abs(v.x - this.x), Math.abs(v.y - this.y));
+      const a = ARTEN[v.art], abst = Math.abs(v.x - this.x) + Math.abs(v.y - this.y);
       if (abst === 1) {
-        const s = this.zw(1, a.schaden); this.lp -= s; this.melden(`Die ${a.name} beißt dich (${s}).`);
+        const s = this.zw(1, a.schaden); this.lp -= s; this.melden(`${gross(a.der)} ${a.name} ${a.tut} dich (${s}).`);
         this.effekte.blitz(FARBE.rot, 0.3); this.effekte.wackeln(3 + s, 0.25); this.effekte.zahl(this.x * Z + Z / 2, this.y * Z - 4, `-${s}`, FARBE.rot, 13);
-        if (this.lp <= 0) { this.lp = 0; this.vorbei = true; this.melden(`Die ${a.name} war zu viel. Vorbei.`); return; }
+        if (this.lp <= 0) { this.lp = 0; this.vorbei = true; this.melden(`${gross(a.der)} ${a.name} war zu viel. Vorbei.`); return; }
         continue;
       }
-      if (abst > 8 || !this.sichtlinie(v.x, v.y, this.x, this.y)) {
+      if (abst > 11 || !this.sichtlinie(v.x, v.y, this.x, this.y)) {
         if (this.z() < 0.3) { const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(this.z() * 4)]; if (this.frei(v.x + dx, v.y + dy) && !this.belegt(v.x + dx, v.y + dy) && !(v.x + dx === this.x && v.y + dy === this.y)) { v.x += dx; v.y += dy; } }
         continue;
       }
-      const schritte = [[Math.sign(this.x - v.x), Math.sign(this.y - v.y)], [Math.sign(this.x - v.x), 0], [0, Math.sign(this.y - v.y)]];
+      // nur gerade Schritte, zuerst in der Richtung mit dem größeren Abstand
+      const wx = [Math.sign(this.x - v.x), 0], wy = [0, Math.sign(this.y - v.y)];
+      const schritte = Math.abs(this.x - v.x) >= Math.abs(this.y - v.y) ? [wx, wy] : [wy, wx];
       for (const [dx, dy] of schritte) {
         if (!dx && !dy) continue;
         const nx = v.x + dx, ny = v.y + dy;
@@ -149,10 +158,10 @@ export class Keller implements Automat {
   schritt(dt: number, e: Eingabe) {
     if (this.vorbei) return;
     const n = e.neu;
-    if (n.hoch) { this.zug(0, -1); this.halten = -0.25; return; }
-    if (n.runter) { this.zug(0, 1); this.halten = -0.25; return; }
-    if (n.links) { this.zug(-1, 0); this.halten = -0.25; return; }
-    if (n.rechts) { this.zug(1, 0); this.halten = -0.25; return; }
+    if (n.hoch) { this.zug(0, -1); this.halten = Math.min(this.halten, -0.25); return; }
+    if (n.runter) { this.zug(0, 1); this.halten = Math.min(this.halten, -0.25); return; }
+    if (n.links) { this.zug(-1, 0); this.halten = Math.min(this.halten, -0.25); return; }
+    if (n.rechts) { this.zug(1, 0); this.halten = Math.min(this.halten, -0.25); return; }
     if (n.aktion) { this.zug(0, 0); return; }
     if (e.hoch || e.runter || e.links || e.rechts) {
       this.halten += dt;
