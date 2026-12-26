@@ -48,6 +48,14 @@ export type Database = {
       dn_schluessel: { Args: { raum: string }; Returns: Json };
       dn_aufdecken: { Args: { raum: string; nr: number }; Returns: Json };
       dn_offen: { Args: { raum: string }; Returns: Json };
+      fd_neu: { Args: { raum: string; plaetze: Json; stufe: string }; Returns: Json };
+      fd_status: { Args: { raum: string }; Returns: Json };
+      fd_meine: { Args: { raum: string }; Returns: Json };
+      fd_verdacht: { Args: { raum: string; zug: number; karten: string[] }; Returns: Json };
+      fd_anklage: { Args: { raum: string; zug: number; karten: string[] }; Returns: Json };
+      fd_zeigen: { Args: { raum: string; karte: string }; Returns: Json };
+      fd_zeigen_zufall: { Args: { raum: string }; Returns: Json };
+      fd_weiter: { Args: { raum: string; zug: number }; Returns: Json };
       sprueche_laden: { Args: Record<string, never>; Returns: Json };
       spruch_aktion: { Args: { was: string; d: Json }; Returns: Json };
       verlauf_aktion: { Args: { was: string; d: Json }; Returns: Json };

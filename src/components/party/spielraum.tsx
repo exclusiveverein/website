@@ -32,16 +32,20 @@ export function useSpielraum<S extends Basis, A, X = never>(opt: {
   const senden = useRef<(n: PN<S, A, X>) => void>(() => {});
   const daRef = useRef<Anwesend[]>([]);
   const setzenRef = useRef<(s: S) => void>(() => {});
+  // Ein Beamer-Tab leitet nie, auch wenn er zum selben Konto gehört wie die Leitung (sonst rechnen zwei Tabs jede Aktion doppelt)
+  const rolleRef = useRef(rolle);
+  useEffect(() => { rolleRef.current = rolle; });
+  const leite = (s: S | null) => !!s && s.host === uidRef.current && rolleRef.current !== "beamer";
 
   const party = useParty<PN<S, A, X>>(spiel, raum, rolle, (n, von) => {
     const o = optRef.current, alt = standRef.current;
     if (n.typ === "stand") {
       if (!alt || n.s.seq >= alt.seq) { standRef.current = n.s; versatz.current = n.s.jetzt - Date.now(); setStand(n.s); }
     } else if (n.typ === "hallo") {
-      if (alt && alt.host === uidRef.current) senden.current?.({ typ: "stand", s: { ...alt, jetzt: Date.now() } });
+      if (alt && leite(alt)) senden.current?.({ typ: "stand", s: { ...alt, jetzt: Date.now() } });
       o.hallo?.();
     } else if (n.typ === "a") {
-      if (alt && alt.host === uidRef.current) { const neu = o.aktion(alt, n.a, von, n.name, Date.now()); if (neu) setzenRef.current(neu); }
+      if (alt && leite(alt)) { const neu = o.aktion(alt, n.a, von, n.name, Date.now()); if (neu) setzenRef.current(neu); }
     } else o.extra?.(n.x, von);
   });
   const { uid, name, anwesend, verbunden, schicken } = party;
@@ -72,7 +76,7 @@ export function useSpielraum<S extends Basis, A, X = never>(opt: {
     return () => { clearTimeout(t); clearInterval(i); };
   }, [raum, verbunden]);
 
-  const host = !!stand && !!uid && stand.host === uid;
+  const host = !!stand && !!uid && stand.host === uid && rolle !== "beamer";
   // Leitung: regelmäßig Stand schicken und den Takt des Spiels laufen lassen
   useEffect(() => {
     if (!host) return;
@@ -105,7 +109,7 @@ export function useSpielraum<S extends Basis, A, X = never>(opt: {
     schicke: (a: A) => {
       const s = standRef.current;
       if (!s || !uid) return;
-      if (s.host === uid) { const n = optRef.current.aktion(s, a, uid, name ?? "", Date.now()); if (n) setzen(n); }
+      if (s.host === uid && rolle !== "beamer") { const n = optRef.current.aktion(s, a, uid, name ?? "", Date.now()); if (n) setzen(n); }
       else schicken({ typ: "a", a, name: name ?? "" });
     },
     x: (x: X) => schicken({ typ: "x", x }),
