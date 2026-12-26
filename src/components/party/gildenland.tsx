@@ -9,7 +9,7 @@ import {
 } from "@/lib/gildenland";
 import { mitspieler, rundUmSilvester } from "@/lib/party-kanal";
 import { useBewegung } from "@/lib/bewegung";
-import { hatSpielName, spielName } from "@/lib/inhalte";
+import { spielName, useSpielTitel } from "@/lib/inhalte";
 
 /** Name des Spiels für Mitglieder (bekannter Name aus der Datenbank, sonst Gildenland). */
 const NAME = () => spielName("gildenland", "Gildenland");
@@ -23,13 +23,13 @@ const G = WAEHRUNG;
 /** /gildenland: Raum wählen, mitspielen oder (?beamer=<raum>) das Brett für alle zeigen. */
 export function GildenlandSeite() {
   const { zustand, wechseln } = useRaumAusAdresse("gildenland");
+  useSpielTitel("gildenland", "Gildenland");
   const [neu, setNeu] = useState(false);
   if (!zustand) return <p className="mx-auto max-w-6xl px-4 py-12 text-muted">Lädt …</p>;
   if (zustand.beamer && zustand.raum) return <GSpiel raum={zustand.raum} beamer neu={false} onVerlassen={() => wechseln(null)} />;
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 md:px-8">
       <h1 className="breit text-[clamp(36px,6vw,64px)] leading-none">{NAME()}</h1>
-      {hatSpielName("gildenland") && <p className="mt-1 font-semibold text-primary">Bei uns: Gildenland</p>}
       <p className="mt-3 mb-8 max-w-prose text-muted">Mit den Orten eurer Treffen: würfeln, kaufen, Miete kassieren, Zelte und Hütten bauen. Gehandelt wird am Handy, wer nicht kauft, lässt versteigern. Nach der eingestellten Zeit gewinnt, wer das meiste Vermögen hat.</p>
       {zustand.raum
         ? <GSpiel raum={zustand.raum} beamer={false} neu={neu} onVerlassen={() => { setNeu(false); wechseln(null); }} />

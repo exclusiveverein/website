@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { SPIELE, spielDef, type SpielDef, type SpielId, type Taste } from "@/lib/spielhalle";
 import { ruhe, STUFEN, type Automat, type Eingabe, type Stufe } from "@/lib/spielhalle/typen";
 import { useBewegung } from "@/lib/bewegung";
-import { hatSpielName, spielName } from "@/lib/inhalte";
+import { spielName, useSpielTitel } from "@/lib/inhalte";
 import { db } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +32,7 @@ function useStufe(): [Stufe, (s: Stufe) => void] {
 /** /spielhalle: sechs Automaten, gemeinsame Bestenliste. */
 export function SpielhalleSeite() {
   const [gewaehlt, setGewaehlt] = useState<SpielDef | null>(null);
+  useSpielTitel(gewaehlt?.id ?? null, gewaehlt?.name ?? "Spielhalle");
   const [liste, setListe] = useState<Liste>({});
   const laden = useCallback(async () => {
     const { data } = await db.rpc("spielhalle_bestenliste");
@@ -53,7 +54,6 @@ export function SpielhalleSeite() {
         <>
           <button type="button" onClick={() => waehlen(null)} className="mb-4 text-sm font-semibold underline underline-offset-4">Zurück zur Spielhalle</button>
           <h1 className="breit text-[clamp(30px,5vw,52px)] leading-none">{spielName(gewaehlt.id, gewaehlt.name)}</h1>
-          {hatSpielName(gewaehlt.id) && <p className="mt-1 font-semibold text-primary">Bei uns: {gewaehlt.name}</p>}
           <p className="mt-2 max-w-prose text-muted">{gewaehlt.text}</p>
           <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
             <AutomatSpiel key={gewaehlt.id} def={gewaehlt} onEingetragen={laden} />
@@ -73,7 +73,6 @@ export function SpielhalleSeite() {
                     <Vorschau def={d} />
                     <span>
                       <span className="breit block text-xl group-hover:underline group-hover:underline-offset-4">{spielName(d.id, d.name)}</span>
-                      {hatSpielName(d.id) && <span className="block text-sm font-semibold text-[#ff6b6b]">Bei uns: {d.name}</span>}
                     </span>
                     <span className="text-sm text-white/85">{d.text}</span>
                     <span className="text-sm font-semibold">{erster ? `Rekord ${STUFE_NAME[erster.st]}: ${erster.e!.punkte} von ${erster.e!.name}` : "Noch kein Rekord"}</span>

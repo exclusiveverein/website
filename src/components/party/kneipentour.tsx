@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FliegendeZahlen, Konfetti, ZaehlZahl } from "@/components/effekte";
 import { StufeWahl } from "@/components/stufe-wahl";
 import { useBewegung } from "@/lib/bewegung";
-import { hatSpielName, spielName } from "@/lib/inhalte";
+import { spielName, useSpielTitel } from "@/lib/inhalte";
 import {
   anfang, BRETT, DINGE, FASS_PREIS, kAktion, kTakt, MAX_DINGE, rangliste, type Ding, type KAktion, type KStand, type Feldart,
 } from "@/lib/kneipentour";
@@ -53,13 +53,13 @@ const LAGE: [number, number][] = (() => {
 /** /kneipentour: Raum wählen, mitspielen oder (?beamer=<raum>) das Brett für alle zeigen. */
 export function KneipentourSeite() {
   const { zustand, wechseln } = useRaumAusAdresse("kneipentour");
+  useSpielTitel("kneipentour", "Kneipentour");
   const [neu, setNeu] = useState(false);
   if (!zustand) return <p className="mx-auto max-w-6xl px-4 py-12 text-muted">Lädt …</p>;
   if (zustand.beamer && zustand.raum) return <KSpiel raum={zustand.raum} beamer neu={false} onVerlassen={() => wechseln(null)} />;
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 md:px-8">
       <h1 className="breit text-[clamp(36px,6vw,64px)] leading-none">{NAME()}</h1>
-      {hatSpielName("kneipentour") && <p className="mt-1 font-semibold text-primary">Bei uns: Kneipentour</p>}
       <p className="mt-3 mb-8 max-w-prose text-muted">Würfeln, Gulden sammeln, goldene Fässer kaufen. Nach jeder Runde spielen alle gleichzeitig ein Minispiel am Handy. Wer am Ende die meisten Fässer hat, gewinnt.</p>
       {zustand.raum
         ? <KSpiel raum={zustand.raum} beamer={false} neu={neu} onVerlassen={() => { setNeu(false); wechseln(null); }} />
