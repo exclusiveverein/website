@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Bestaetigen } from "@/components/ui/bestaetigen";
 import { Button } from "@/components/ui/button";
 import { Konfetti } from "@/components/effekte";
 import { StufeWahl } from "@/components/stufe-wahl";
 import {
   abkuerzung, anfang, botAbkuerzung, botZiel, DORFPLATZ, fAktion, fTakt, kartenName, KNOTEN, MAX_PLAETZE, MIN_PLAETZE, ORTE, ortVon, posText, tatSatz,
-  WAFFEN, WEGE, gepasst, ziele, type FAktion, type FStand, type FStatus, type Pos,
+  WAFFEN, WEGE, gepasst, ziele, type Eintrag, type FAktion, type FStand, type FStatus, type Pos,
 } from "@/lib/fassdieb";
 import { spielName, useSpielTitel } from "@/lib/inhalte";
 import { mitspieler } from "@/lib/party-kanal";
@@ -14,23 +15,24 @@ import { db } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { PartyBuehne, RaumLeiste, RaumWahl, useRaumAusAdresse, useSpielraum } from "./spielraum";
 
-const NAME = () => spielName("fassdieb", "Fassdieb");
+const NAME = () => spielName("fassdieb", "Bierdieb");
 const FARBEN = ["#e30009", "#ffffff", "#ffd23f", "#4da3ff", "#3ddc84", "#ff8ad8"] as const;
-const BOT_PAUSE = 1300, ZEIGEN_FRIST = 46000;
+/** Bots lassen sich Zeit wie Menschen; ein Verdacht steht mindestens FRAGE_MS als Frage und dann ANTWORT_MS mit der Antwort im Fenster. */
+const BOT_PAUSE = 2600, ZEIGEN_FRIST = 46000, FRAGE_MS = 2500, ANTWORT_MS = 5000;
 type X = { typ: "sync" };
 type Meine = { runde: number; platz: number; hand: string[]; gesehen: { zug: number; von: number; karte: string }[]; gezeigt: { zug: number; an: number; karte: string }[]; warte: { von: number; karten: string[] } | null };
 
 /** /fassdieb: Raum wählen, mitspielen oder (?beamer=<raum>) die Dorfkarte für alle zeigen. */
 export function FassdiebSeite() {
   const { zustand, wechseln } = useRaumAusAdresse("fassdieb");
-  useSpielTitel("fassdieb", "Fassdieb");
+  useSpielTitel("fassdieb", "Bierdieb");
   const [neu, setNeu] = useState(false);
   if (!zustand) return <p className="mx-auto max-w-6xl px-4 py-12 text-muted">Lädt …</p>;
   if (zustand.beamer && zustand.raum) return <FSpiel raum={zustand.raum} beamer neu={false} onVerlassen={() => wechseln(null)} />;
   return (
     <div className={cn("mx-auto px-4 py-10 md:px-8", zustand.raum ? "max-w-7xl" : "max-w-6xl")}>
       <h1 className="breit text-[clamp(36px,6vw,64px)] leading-none">{NAME()}</h1>
-      <p className="mt-3 mb-8 max-w-prose text-muted">Das goldene Fass ist weg. Wer hat es weggeschafft, womit und von wo? Verdächtigt, sammelt Hinweise im Notizblock und klagt an, wenn ihr euch sicher seid. Wer falsch anklagt, ist raus.</p>
+      <p className="mt-3 mb-8 max-w-prose text-muted">Das letzte Bier ist weg, irgendwer hat es heimlich getrunken. Wer war es, womit hat er es aufgemacht und wo? Verdächtigt, sammelt Hinweise im Notizblock und klagt an, wenn ihr euch sicher seid. Wer falsch anklagt, ist raus.</p>
       {zustand.raum
         ? <FSpiel raum={zustand.raum} beamer={false} neu={neu} onVerlassen={() => { setNeu(false); wechseln(null); }} />
         : <RaumWahl spiel="fassdieb" onRaum={(r, n) => { setNeu(n); wechseln(r); }} />}
@@ -97,11 +99,14 @@ function FSpiel({ raum, beamer, neu, onVerlassen }: { raum: string; beamer: bool
     return () => clearTimeout(t);
   });
 
+  // Jeder Verdacht erscheint als Fenster; solange es offen ist, warten die Bots.
+  const anzeige = useVerdachtAnzeige(stand?.phase === "warten" ? null : stand?.db ?? null);
+
   // Leitung: Bots ziehen lassen. Was ein Bot weiß, rechnet nur die Bot-Funktion auf dem Server.
   const botSchritt = useRef<string | null>(null);
   const botOrte = useRef<{ zug: number; orte: number[] } | null>(null);
   useEffect(() => {
-    if (!host || !stand?.db || stand.phase !== "spiel" || stand.db.ende || stand.weiter !== null || stand.db.warte) return;
+    if (!host || !stand?.db || stand.phase !== "spiel" || stand.db.ende || stand.weiter !== null || stand.db.warte || anzeige.offen) return;
     const p = stand.plaetze[stand.db.dran];
     if (!p?.bot) return;
     const zug = stand.db.zug, key = `${stand.db.runde}-${zug}-${stand.schritt}-${stand.wurf ?? ""}`;
@@ -155,6 +160,7 @@ function FSpiel({ raum, beamer, neu, onVerlassen }: { raum: string; beamer: bool
     return () => { ab = true; clearInterval(i); };
   }, [spieleMit, raum, nachfrage, stand?.phase]);
   const mein = meine && stand?.db && meine.runde === stand.db.runde ? meine : null;
+  const melden = () => { if (host) void holen(); else r.x({ typ: "sync" }); };
 
   const oben = beamer
     ? <>Mitspielen: {NAME()} → Raum <span className="breit text-[1.35em] tabular-nums">{raum}</span></>
@@ -173,16 +179,29 @@ function FSpiel({ raum, beamer, neu, onVerlassen }: { raum: string; beamer: bool
       ) : (
         <div className={cn("grid min-h-0 flex-1 gap-[max(12px,2cqw)]", beamer ? "grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start" : "@4xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]")}>
           <Dorfkarte stand={stand} uid={beamer ? null : uid} schicke={schicke} />
-          {beamer ? <BeamerSeite stand={stand} /> : <Panel stand={stand} uid={uid} raum={raum} mein={mein} schicke={schicke} melden={() => { if (host) void holen(); else r.x({ typ: "sync" }); }} />}
+          {beamer ? <BeamerSeite stand={stand} /> : <Panel stand={stand} uid={uid} raum={raum} mein={mein} schicke={schicke} melden={melden} />}
         </div>
       )}
     </PartyBuehne>
   );
-  if (beamer) return buehne;
+  const ichPlatz = stand ? stand.plaetze.findIndex((p) => p.id === uid) : -1;
+  const fenster = stand?.db && anzeige.eintrag && (anzeige.sichtbar || (!!mein?.warte && !beamer)) && (
+    <VerdachtFenster key={anzeige.key} stand={stand} e={anzeige.eintrag} phase={anzeige.phase} beamer={beamer} ichPlatz={beamer ? -1 : ichPlatz}
+      mein={beamer ? null : mein} raum={raum} melden={melden} onZu={anzeige.schliessen} />
+  );
+  if (beamer) return <>{buehne}{fenster}</>;
   return (
     <div>
       <RaumLeiste raum={raum} anwesend={r.anwesend} verbunden={r.verbunden} hostWeg={r.hostWeg} onUebernehmen={r.uebernehmen} onVerlassen={onVerlassen} />
       {buehne}
+      {fenster}
+      {stand?.db && stand.phase !== "warten" && stand.db.verlauf.length > 0 && (
+        <section className="kante mt-4 bg-card p-5" aria-label="Verdächtigungen">
+          <h2 className="breit text-xl">Verdächtigungen</h2>
+          <p className="mt-1 text-sm text-muted">Wer in welcher Runde was gefragt hat, wer gepasst und wer gezeigt hat. Welche Karte dir gezeigt wurde oder welche du gezeigt hast, siehst nur du.</p>
+          <VerdachtZeilen stand={stand} ichPlatz={ichPlatz} mein={mein} gross={false} />
+        </section>
+      )}
       {stand && mein && stand.phase !== "warten" && <Notizblock stand={stand} raum={raum} mein={mein} />}
       {stand && host && <Leitung stand={stand} raum={raum} anwesend={mitspieler(r.anwesend).map((p) => p.uid)} schicke={schicke} />}
       {stand && !host && stand.phase === "warten" && <p className="mt-4 text-muted">{stand.spieler.find((p) => p.uid === stand.host)?.name ?? "Die Leitung"} startet das Spiel, sobald alle da sind.</p>}
@@ -264,14 +283,16 @@ function Dorfkarte({ stand, uid, schicke }: { stand: FStand; uid: string | null;
 
 /* ---------- Seitenleiste ---------- */
 
+const standort = (p: Pos) => ("k" in p ? (p.k < ORTE.length ? `steht ${ORTE[p.k].wo}` : "auf dem Dorfplatz") : "unterwegs");
+
 function Spielerliste({ stand, gross }: { stand: FStand; gross: boolean }) {
   const st = stand.db!;
   return (
     <ul className={cn("grid gap-1", gross ? "text-[max(14px,1.5cqw)]" : "text-sm")}>
       {stand.plaetze.map((p, i) => (
-        <li key={p.id} className={cn("flex items-center justify-between gap-2", st.raus.includes(i) && "line-through opacity-60")}>
+        <li key={p.id} className={cn("grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-baseline gap-x-3", st.raus.includes(i) && "line-through opacity-60")}>
           <span className="font-semibold"><span aria-hidden className="mr-2 inline-block size-3 rounded-full align-middle" style={{ background: FARBEN[i % FARBEN.length] }} />{p.name}{i === st.dran && !st.ende ? " · ist dran" : ""}</span>
-          <span className="tabular-nums">{st.anzahl[i]} Karten{p.pos && "k" in p.pos && p.pos.k < ORTE.length ? ` · ${ORTE[p.pos.k].name}` : ""}</span>
+          <span className={cn("text-right tabular-nums", gross && "text-[0.85em]")}>{st.anzahl[i]} Karten auf der Hand · {standort(p.pos)}</span>
         </li>
       ))}
     </ul>
@@ -294,6 +315,195 @@ function LetzterVerdacht({ stand, gross }: { stand: FStand; gross: boolean }) {
         <p className={cn("text-white/75", gross ? "text-[max(12px,1.1cqw)]" : "text-xs")}>Gepasst: {pass.map(name).join(", ")}</p>
       )}
     </div>
+  );
+}
+
+/* ---------- Verdacht als Fenster ---------- */
+
+type Anzeige = { key: string; frageAb: number; antwortAb: number | null };
+/**
+ * Merkt sich auf diesem Gerät, wann der neueste Verdacht auftauchte und wann die Antwort kam.
+ * Erst steht die Frage (mindestens FRAGE_MS, bei Menschen bis sie gewählt haben), dann ANTWORT_MS lang, wer gezeigt hat.
+ */
+function useVerdachtAnzeige(st: FStatus | null) {
+  let idx = -1;
+  if (st) for (let i = st.verlauf.length - 1; i >= 0; i--) if (st.verlauf[i].typ === "verdacht") { idx = i; break; }
+  const eintrag = st && idx >= 0 ? st.verlauf[idx] : null;
+  const key = st ? (eintrag ? `${st.runde}-${idx}` : "") : null;
+  const geloest = !!eintrag && !st?.warte;
+  const [anz, setAnz] = useState<Anzeige | null>(null);
+  const [jetzt, setJetzt] = useState(0);
+  const [zu, setZu] = useState<string | null>(null);
+  const alt = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (key === null) return;
+    const t = setTimeout(() => {
+      const now = Date.now();
+      // Beim Öffnen der Seite keinen alten, schon beantworteten Verdacht aufpoppen lassen
+      if (alt.current === undefined) { alt.current = geloest ? key : null; if (geloest) return; }
+      if (!key || key === alt.current) return;
+      setJetzt(now);
+      setAnz((a) => (!a || a.key !== key ? { key, frageAb: now, antwortAb: geloest ? now : null } : geloest && a.antwortAb === null ? { ...a, antwortAb: now } : a));
+    }, 0);
+    return () => clearTimeout(t);
+  }, [key, geloest]);
+  const aktiv = !!anz && anz.key === key;
+  const antwortStart = aktiv && anz.antwortAb !== null ? Math.max(anz.antwortAb, anz.frageAb + FRAGE_MS) : null;
+  const offen = aktiv && (antwortStart === null || jetzt < antwortStart + ANTWORT_MS);
+  useEffect(() => {
+    if (!offen) return;
+    const i = setInterval(() => setJetzt(Date.now()), 250);
+    return () => clearInterval(i);
+  }, [offen]);
+  return {
+    key: key ?? "", eintrag: aktiv ? eintrag : null, offen,
+    phase: (antwortStart === null || jetzt < antwortStart ? "frage" : "antwort") as "frage" | "antwort",
+    sichtbar: offen && zu !== key,
+    schliessen: () => setZu(key),
+  };
+}
+
+/** Folgt dem Vollbild, damit das Fenster auch dort erscheint. */
+function useVollbild() {
+  const [el, setEl] = useState<Element | null>(null);
+  useEffect(() => {
+    const f = () => setEl(document.fullscreenElement);
+    document.addEventListener("fullscreenchange", f);
+    return () => document.removeEventListener("fullscreenchange", f);
+  }, []);
+  return el;
+}
+
+const ART: Record<string, { titel: string; farbe: string }> = {
+  v: { titel: "Wer", farbe: "bg-[#7a0006] text-white border-[#e30009]" },
+  w: { titel: "Womit", farbe: "bg-[#ffd23f] text-black border-[#fff2b0]" },
+  o: { titel: "Wo", farbe: "bg-[#1f3a24] text-white border-[#3ddc84]" },
+};
+/** Eine Spielkarte. Mit onClick ist sie wählbar. */
+function Karte({ k, st, klein = false, gross = false, gewaehlt = false, onClick, hinweis }: {
+  k: string; st: FStatus; klein?: boolean; gross?: boolean; gewaehlt?: boolean; onClick?: () => void; hinweis?: string;
+}) {
+  const art = ART[k[0]] ?? ART.v;
+  const inhalt = (
+    <>
+      <span className={cn("font-semibold opacity-80", klein ? "text-[10px]" : "text-xs")}>{art.titel}</span>
+      <span className={cn("breit hyphens-auto break-words leading-tight", klein ? "text-sm" : gross ? "text-[clamp(20px,2.4vw,44px)]" : "text-lg")} lang="de">{kartenName(k, st.verdaechtige)}</span>
+      {hinweis && <span className="text-[11px] font-semibold leading-tight">{hinweis}</span>}
+    </>
+  );
+  const klasse = cn("kante grid content-between border-2 text-left", art.farbe,
+    klein ? "h-24 w-[5.6rem] p-2" : gross ? "h-[clamp(150px,22vh,280px)] w-[clamp(110px,14vw,210px)] p-3" : "h-40 w-[6.6rem] p-2.5",
+    gewaehlt && "-translate-y-1.5 ring-4 ring-white");
+  return onClick
+    ? <button type="button" aria-pressed={gewaehlt} onClick={onClick} className={cn(klasse, "cursor-pointer transition-transform")}>{inhalt}</button>
+    : <div className={klasse}>{inhalt}</div>;
+}
+
+function VerdachtFenster({ stand, e, phase, beamer, ichPlatz, mein, raum, melden, onZu }: {
+  stand: FStand; e: Eintrag; phase: "frage" | "antwort"; beamer: boolean; ichPlatz: number; mein: Meine | null; raum: string; melden: () => void; onZu: () => void;
+}) {
+  const st = stand.db!;
+  const ziel = useVollbild();
+  const name = (i: number) => (i === ichPlatz ? "du" : stand.plaetze[i]?.name ?? "?");
+  const Name = (i: number) => (i === ichPlatz ? "Du" : stand.plaetze[i]?.name ?? "?");
+  const zeiger = e.zeiger ?? null;
+  const muss = mein?.warte && mein.warte.von === e.von ? mein.warte : null;
+  const [wahl, setWahl] = useState<string | null>(null);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [schickt, setSchickt] = useState(false);
+  const zeigen = async () => {
+    if (!wahl) return;
+    setSchickt(true);
+    const { data } = await db.rpc("fd_zeigen", { raum, karte: wahl });
+    setSchickt(false);
+    if ((data as { ok: boolean } | null)?.ok) melden(); else setFehler("Zeigen hat nicht geklappt, bitte noch einmal.");
+  };
+  const mirGezeigt = e.von === ichPlatz ? mein?.gesehen.find((g) => g.zug === e.zug) : undefined;
+  const vonMir = zeiger === ichPlatz ? mein?.gezeigt.find((g) => g.zug === e.zug) : undefined;
+  const pass = gepasst(e, stand.plaetze.length);
+  const gross = beamer;
+  const text = gross ? "text-[clamp(16px,1.6vw,30px)]" : "text-sm";
+  const kasten = (
+    <div className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Verdacht">
+      <div className={cn("kante relative grid w-full gap-3 border-2 border-white/20 bg-[#1a0204] p-5 text-white", gross ? "max-w-[min(1400px,92vw)] gap-[2vh] p-[3vh]" : "max-w-md", !beamer && "ani-pop")}>
+        <p className={cn("font-semibold", gross ? "text-[clamp(18px,2vw,40px)]" : "text-sm")}>{e.von === ichPlatz ? "Du verdächtigst" : `${Name(e.von)} verdächtigt`}</p>
+        <p className={cn("breit leading-tight", gross ? "text-[clamp(26px,3.4vw,72px)]" : "text-xl")}>{tatSatz(e.karten, st.verdaechtige)}?</p>
+        <div className={cn("flex flex-wrap", gross ? "gap-[1.2vw]" : "gap-2")}>{e.karten.map((k) => <Karte key={k} k={k} st={st} klein={!gross} gross={gross} />)}</div>
+        {muss ? (
+          <div className="grid gap-2 border-t border-white/20 pt-3">
+            <p className="font-semibold">{muss.karten.length > 1 ? "Du hast passende Karten." : "Du hast eine passende Karte."} Welche zeigst du {name(muss.von)}?</p>
+            <div className="flex flex-wrap gap-2">
+              {muss.karten.map((k) => (
+                <Karte key={k} k={k} st={st} gewaehlt={wahl === k} onClick={() => setWahl(k)}
+                  hinweis={mein?.gezeigt.some((g) => g.karte === k && g.an === muss.von) ? `kennt ${name(muss.von)} schon` : undefined} />
+              ))}
+            </div>
+            <Button className="h-12" disabled={!wahl || schickt} onClick={() => void zeigen()}>{wahl ? `${kartenName(wahl, st.verdaechtige)} zeigen` : "Karte antippen"}</Button>
+            <p className="text-xs text-white/80">Nur {name(muss.von)} sieht, welche Karte du zeigst. Die anderen sehen nur, dass du eine zeigst.</p>
+            {fehler && <p className="text-sm font-semibold" role="status">{fehler}</p>}
+          </div>
+        ) : (
+          <div className={cn("grid gap-2 border-t border-white/20 pt-3", gross && "gap-[1vh] pt-[2vh]")}>
+            {phase === "frage" ? (
+              <p className={cn("font-semibold", gross ? "text-[clamp(20px,2.4vw,48px)]" : "text-lg")}>{zeiger === null ? "Reihum wird geprüft …" : `${Name(zeiger)} ${zeiger === ichPlatz ? "suchst" : "sucht"} eine Karte aus …`}</p>
+            ) : zeiger === null ? (
+              <p className={cn("breit", gross ? "text-[clamp(26px,3.4vw,72px)]" : "text-2xl")}>Niemand kann eine Karte zeigen.</p>
+            ) : mirGezeigt ? (
+              <div className="grid justify-items-start gap-2">
+                <p className="text-lg font-semibold">{Name(zeiger)} zeigt dir:</p>
+                <Karte k={mirGezeigt.karte} st={st} />
+              </div>
+            ) : e.von === ichPlatz ? (
+              <p className="text-lg font-semibold">{Name(zeiger)} zeigt dir eine Karte …</p>
+            ) : vonMir ? (
+              <p className="text-lg font-semibold">Du hast {name(e.von)} die Karte {kartenName(vonMir.karte, st.verdaechtige)} gezeigt.</p>
+            ) : (
+              <p className={cn("breit", gross ? "text-[clamp(26px,3.4vw,72px)]" : "text-2xl")}>{Name(zeiger)} zeigt {name(e.von)} eine Karte.</p>
+            )}
+            {phase === "antwort" && pass.length > 0 && zeiger !== null && <p className={cn("text-white/85", text)}>Gepasst: {pass.map(Name).join(", ")}</p>}
+          </div>
+        )}
+        {!muss && !beamer && <button type="button" onClick={onZu} className="justify-self-end text-sm font-semibold underline decoration-2 underline-offset-4">Schließen</button>}
+      </div>
+    </div>
+  );
+  return createPortal(kasten, ziel ?? document.body);
+}
+
+/** Alle Verdächtigungen und Anklagen mit Runde, wer gepasst und wer gezeigt hat; Privates nur aus fd_meine dieses Geräts. */
+function VerdachtZeilen({ stand, ichPlatz, mein, gross, max }: { stand: FStand; ichPlatz: number; mein: Meine | null; gross: boolean; max?: number }) {
+  const st = stand.db!;
+  const name = (i: number) => (i === ichPlatz ? "du" : stand.plaetze[i]?.name ?? "?");
+  const Name = (i: number) => (i === ichPlatz ? "Du" : stand.plaetze[i]?.name ?? "?");
+  const liste = st.verlauf.map((e, i) => ({ e, i })).reverse().slice(0, max ?? undefined);
+  if (!liste.length) return null;
+  return (
+    <ol className={cn("mt-3 grid", gross ? "gap-[0.8vh] text-[max(13px,1.15cqw)]" : "gap-2 text-sm")}>
+      {liste.map(({ e, i }) => {
+        const runde = stand.zugRunde?.[e.zug];
+        const pass = e.typ === "verdacht" ? gepasst(e, stand.plaetze.length) : [];
+        const offen = e.typ === "verdacht" && i === st.verlauf.length - 1 && !!st.warte;
+        const mir = e.von === ichPlatz ? mein?.gesehen.find((g) => g.zug === e.zug) : undefined;
+        const ich = e.zeiger === ichPlatz ? mein?.gezeigt.find((g) => g.zug === e.zug) : undefined;
+        return (
+          <li key={i} className={cn("grid grid-cols-[4.2rem_minmax(0,1fr)] gap-x-3 border-t pt-2", gross ? "border-white/15" : "border-border")}>
+            <span className={cn("text-right text-xs font-semibold tabular-nums", gross ? "text-white/70" : "text-muted")}>{runde ? `Runde ${runde}` : ""}</span>
+            <div className="min-w-0">
+              <p><span className="font-semibold">{Name(e.von)}</span> {e.typ === "anklage" ? "klagt an:" : "fragt:"} {e.karten.map((k) => kartenName(k, st.verdaechtige)).join(" · ")}</p>
+              <p className={gross ? "text-white/80" : "text-muted"}>
+                {e.typ === "anklage"
+                  ? (e.richtig ? "Richtig, Fall gelöst." : "Falsch, raus aus dem Rennen.")
+                  : e.zeiger === null || e.zeiger === undefined
+                    ? "Niemand konnte zeigen."
+                    : <>{pass.length > 0 && <>Gepasst: {pass.map(Name).join(", ")} · </>}{offen ? `${Name(e.zeiger)} sucht aus …` : `Zeigt: ${Name(e.zeiger)}`}</>}
+                {mir && <> · dir gezeigt: <span className={cn("font-semibold", gross ? "text-white" : "text-foreground")}>{kartenName(mir.karte, st.verdaechtige)}</span></>}
+                {ich && <> · du hast {name(e.von)} <span className={cn("font-semibold", gross ? "text-white" : "text-foreground")}>{kartenName(ich.karte, st.verdaechtige)}</span> gezeigt</>}
+              </p>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -324,7 +534,7 @@ function BeamerSeite({ stand }: { stand: FStand }) {
       <LetzterVerdacht stand={stand} gross />
       <Spielerliste stand={stand} gross />
       {st.offen.length > 0 && <p className="text-[max(13px,1.2cqw)] font-semibold">Offen auf dem Tisch: {st.offen.map((k) => kartenName(k, st.verdaechtige)).join(", ")}</p>}
-      <ul className="grid gap-0.5 text-[max(13px,1.15cqw)] text-white/90">{stand.log.slice(-5).reverse().map((t, k) => <li key={k}>{t}</li>)}</ul>
+      <VerdachtZeilen stand={stand} ichPlatz={-1} mein={null} gross max={5} />
     </div>
   );
 }
@@ -341,10 +551,10 @@ function KartenWahl({ st, wo, onFertig, knopf }: { st: FStatus; wo: number | nul
         <select value={w} onChange={(e) => setW(e.target.value)} className={auswahl}>{WAFFEN.map((x, i) => <option key={i} value={`w${i}`} className="text-black">{x.name}</option>)}</select>
       </label>
       {wo === null
-        ? <label className="grid gap-1 text-sm font-semibold">Von wo
+        ? <label className="grid gap-1 text-sm font-semibold">Wo
             <select value={o} onChange={(e) => setO(e.target.value)} className={auswahl}>{ORTE.map((x, i) => <option key={i} value={`o${i}`} className="text-black">{x.name}</option>)}</select>
           </label>
-        : <p className="text-sm font-semibold">Von wo: {ORTE[wo].name} (hier stehst du)</p>}
+        : <p className="text-sm font-semibold">Wo: {ORTE[wo].name} (hier stehst du)</p>}
       <Button className="h-12">{knopf}</Button>
     </form>
   );
@@ -365,16 +575,11 @@ function Panel({ stand, uid, raum, mein, schicke, melden }: {
   const meinVerdacht = st.verlauf.find((e) => e.typ === "verdacht" && e.zug === st.zug && e.von === ichPlatz);
   const gezeigtMir = meinVerdacht ? mein?.gesehen.find((g) => g.zug === st.zug) : undefined;
   const gezeigtJetzt = mein?.gezeigt.find((g) => g.zug === st.zug);
-  const meinZug = gezeigtJetzt ? st.verlauf.find((e) => e.typ === "verdacht" && e.zug === st.zug) : undefined;
   const rpc = async (fn: "fd_verdacht" | "fd_anklage", karten: string[]) => {
     const { data } = await db.rpc(fn, { raum, zug: st.zug, karten });
     const d = data as { ok: boolean; fehler?: string; richtig?: boolean } | null;
     if (!d?.ok) setMeldung(d?.fehler ?? "Hat nicht geklappt, bitte noch einmal.");
     else { setMeldung(fn === "fd_anklage" ? (d.richtig ? "Richtig! Du hast den Fall gelöst." : "Leider falsch. Du bist raus, musst aber weiter Karten zeigen.") : null); melden(); }
-  };
-  const zeigen = async (karte: string) => {
-    const { data } = await db.rpc("fd_zeigen", { raum, karte });
-    if ((data as { ok: boolean } | null)?.ok) melden(); else setMeldung("Zeigen hat nicht geklappt, bitte noch einmal.");
   };
 
   if (st.ende) return <div className="grid content-start gap-4"><Ende stand={stand} /><Spielerliste stand={stand} gross={false} /></div>;
@@ -383,24 +588,18 @@ function Panel({ stand, uid, raum, mein, schicke, melden }: {
   );
   return (
     <div className="grid min-w-0 content-start gap-4">
-      {mein?.warte && (
-        <div className="kante ani-pop grid gap-2 bg-[#ffd23f] p-4 text-black">
-          <p className="font-semibold">{name(mein.warte.von)} fragt nach einer deiner Karten. Welche zeigst du?</p>
-          <div className="flex flex-wrap gap-2">{mein.warte.karten.map((k) => <Button key={k} className="h-11" onClick={() => void zeigen(k)}>{kartenName(k, st.verdaechtige)}</Button>)}</div>
-          <p className="text-xs">Nur {name(mein.warte.von)} sieht, welche Karte du zeigst.</p>
-        </div>
-      )}
       <div className="kante grid gap-3 bg-white/[.06] p-4">
         {ichPlatz < 0 ? <p className="font-semibold">Du schaust zu.</p>
           : !ichDran ? (
             <>
               <p className="font-semibold">{dran?.name} ist dran.{st.raus.includes(ichPlatz) ? " Du bist raus, zeigst aber weiter Karten." : ""}</p>
-              {gezeigtJetzt && <p className="text-sm">Du hast {name(gezeigtJetzt.an)} die Karte {kartenName(gezeigtJetzt.karte, st.verdaechtige)} gezeigt{(mein?.hand.filter((k) => meinZug?.karten.includes(k)).length ?? 0) === 1 ? ", deine einzige passende" : ""}.</p>}
+              {mein?.warte && <p className="text-sm font-semibold">{name(mein.warte.von)} wartet auf deine Karte.</p>}
+              {gezeigtJetzt && <p className="text-sm">Du hast {name(gezeigtJetzt.an)} die Karte {kartenName(gezeigtJetzt.karte, st.verdaechtige)} gezeigt.</p>}
             </>
           )
           : anklageOffen ? (
             <div className="grid gap-2">
-              <p className="font-semibold">Wer hat das goldene Fass weggeschafft? Wer falsch anklagt, ist raus.</p>
+              <p className="font-semibold">Wer hat das letzte Bier getrunken? Wer falsch anklagt, ist raus.</p>
               <KartenWahl st={st} wo={null} knopf="Anklage prüfen" onFertig={(k) => setAnklagen(k)} />
               <Bestaetigen titel="Wirklich anklagen?" frage={anklagen ? `${tatSatz(anklagen, st.verdaechtige)}. Wenn das falsch ist, bist du raus.` : ""} aktion="Anklagen"
                 onBestaetigt={() => { if (anklagen) void rpc("fd_anklage", anklagen); setAnklageOffen(false); setAnklagen(null); }}
@@ -453,7 +652,17 @@ function Panel({ stand, uid, raum, mein, schicke, melden }: {
       {mein && (
         <div className="grid gap-1.5">
           <p className="text-sm font-semibold">Deine Karten</p>
-          <div className="flex flex-wrap gap-1.5">{mein.hand.map((k) => <span key={k} className="kante kante-s bg-white/15 px-2.5 py-1 text-sm font-semibold">{kartenName(k, st.verdaechtige)}</span>)}</div>
+          <div className="flex flex-wrap gap-2">
+            {mein.hand.map((k) => {
+              const an = [...new Set(mein.gezeigt.filter((g) => g.karte === k).map((g) => name(g.an)))];
+              return (
+                <div key={k} className="grid w-[5.6rem] content-start gap-1">
+                  <Karte k={k} st={st} klein />
+                  <p className="text-[11px] leading-tight text-white/80">{an.length ? `gezeigt: ${an.join(", ")}` : "noch nicht gezeigt"}</p>
+                </div>
+              );
+            })}
+          </div>
           {st.offen.length > 0 && <p className="text-xs">Offen auf dem Tisch: {st.offen.map((k) => kartenName(k, st.verdaechtige)).join(", ")}</p>}
         </div>
       )}
@@ -487,7 +696,10 @@ function Notizblock({ stand, raum, mein }: { stand: FStand; raum: string; mein: 
     try { localStorage.setItem(schluessel, JSON.stringify(n)); } catch { /* egal */ }
   };
   const herkunft = (k: string) => {
-    if (mein.hand.includes(k)) return "deine Karte";
+    if (mein.hand.includes(k)) {
+      const an = [...new Set(mein.gezeigt.filter((g) => g.karte === k).map((g) => stand.plaetze[g.an]?.name ?? "?"))];
+      return an.length ? `deine, gezeigt: ${an.join(", ")}` : "deine Karte";
+    }
     if (st.offen.includes(k)) return "offen";
     const g = mein.gesehen.find((x) => x.karte === k);
     return g ? `bei ${stand.plaetze[g.von]?.name ?? "?"}` : "";
@@ -495,7 +707,7 @@ function Notizblock({ stand, raum, mein }: { stand: FStand; raum: string; mein: 
   const gruppen: [string, string[]][] = [
     ["Wer", st.verdaechtige.map((_, i) => `v${i}`)],
     ["Womit", WAFFEN.map((_, i) => `w${i}`)],
-    ["Von wo", ORTE.map((_, i) => `o${i}`)],
+    ["Wo", ORTE.map((_, i) => `o${i}`)],
   ];
   return (
     <section className="kante mt-4 bg-card p-5" aria-label="Notizblock">
@@ -539,7 +751,7 @@ function Warteraum({ stand, raum, beamer }: { stand: FStand; raum: string; beame
       <div>
         <p className="breit text-[clamp(32px,7cqw,150px)] leading-[.92]">{NAME()}</p>
         <p className="mt-[1.5cqw] max-w-[60ch] text-[max(15px,1.9cqw)] font-semibold leading-snug">
-          {beamer ? "Handy raus, Spiel öffnen und mit dem Code beitreten." : "Das goldene Fass ist weg. Wer war es, womit und von wo?"}
+          {beamer ? "Handy raus, Spiel öffnen und mit dem Code beitreten." : "Das letzte Bier ist weg. Wer war es, womit aufgemacht und wo?"}
         </p>
         <ul className="mt-[2.5cqw] flex flex-wrap gap-2">
           {stand.spieler.map((p) => <li key={p.uid} className="kante kante-s bg-white/10 px-3 py-1.5 text-[max(14px,1.5cqw)] font-semibold">{p.name}</li>)}

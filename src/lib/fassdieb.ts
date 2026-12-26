@@ -2,30 +2,31 @@ import { mitspieler, type Anwesend } from "./party-kanal";
 import type { Stufe } from "./spielhalle/typen";
 
 /*
- * Fassdieb: Wer hat das goldene Fass weggeschafft, womit und von wo?
+ * Bierdieb (Id fassdieb): Wer hat heimlich das letzte Bier getrunken, womit hat er es aufgemacht und wo?
  * Geheim ist alles in der Datenbank (privat.fd_runde): Lösung, Karten auf der Hand, welche Karte wem gezeigt wurde.
  * Die Leitung hält nur, was alle sehen dürfen: Figuren auf der Karte, Würfel, Schritt im Zug und den Stand aus fd_status.
  * Karten heißen v0–v5 (Verdächtige, Spitznamen aus der Datenbank), w0–w5 (womit) und o0–o8 (Orte).
  */
 
+/** Womit das letzte Bier aufgemacht wurde. */
 export const WAFFEN = [
-  { name: "Bollerwagen", mit: "mit dem Bollerwagen" },
-  { name: "Schubkarre", mit: "mit der Schubkarre" },
-  { name: "Luftmatratze", mit: "mit der Luftmatratze" },
-  { name: "Trichter", mit: "mit dem Trichter" },
-  { name: "Strohhalm", mit: "mit dem Strohhalm" },
-  { name: "Bierkrug", mit: "mit dem Bierkrug" },
+  { name: "Feuerzeug", mit: "mit dem Feuerzeug" },
+  { name: "Flaschenöffner", mit: "mit dem Flaschenöffner" },
+  { name: "Löffel", mit: "mit einem Löffel" },
+  { name: "Tischkante", mit: "an der Tischkante" },
+  { name: "Zähne", mit: "mit den Zähnen" },
+  { name: "Grillzange", mit: "mit der Grillzange" },
 ] as const;
 export const ORTE = [
-  { name: "Seeufer", von: "vom Seeufer" },
-  { name: "Lagerfeuer", von: "vom Lagerfeuer" },
-  { name: "Keller", von: "aus dem Keller" },
-  { name: "Festwiese", von: "von der Festwiese" },
-  { name: "Grillplatz", von: "vom Grillplatz" },
-  { name: "Parkplatz", von: "vom Parkplatz" },
-  { name: "Kiosk", von: "aus dem Kiosk" },
-  { name: "Sanitärhaus", von: "aus dem Sanitärhaus" },
-  { name: "Hütte", von: "aus der Hütte" },
+  { name: "Seeufer", wo: "am Seeufer" },
+  { name: "Lagerfeuer", wo: "am Lagerfeuer" },
+  { name: "Keller", wo: "im Keller" },
+  { name: "Festwiese", wo: "auf der Festwiese" },
+  { name: "Grillplatz", wo: "am Grillplatz" },
+  { name: "Parkplatz", wo: "auf dem Parkplatz" },
+  { name: "Kiosk", wo: "am Kiosk" },
+  { name: "Sanitärhaus", wo: "im Sanitärhaus" },
+  { name: "Hütte", wo: "in der Hütte" },
 ] as const;
 export const VERDAECHTIGE = 6;
 export const KARTEN = [...Array.from({ length: VERDAECHTIGE }, (_, i) => `v${i}`), ...WAFFEN.map((_, i) => `w${i}`), ...ORTE.map((_, i) => `o${i}`)];
@@ -118,6 +119,9 @@ export type FStand = {
   /** Leitung soll fd_weiter für diesen Zug rufen */
   weiter: number | null;
   zugSeit: number; botBis: number;
+  /** Spielrunde (einmal reihum) und zu welcher Runde jeder Zug gehört; zählt die Leitung beim Abgleich mit. */
+  spielrunde?: number;
+  zugRunde?: Record<number, number>;
   log: string[];
 };
 export type FAktion =
@@ -136,7 +140,7 @@ export const istBot = (id: string) => id.startsWith("bot-");
 
 export const anfang = (): Omit<FStand, "host" | "seq" | "jetzt"> => ({
   phase: "warten", modus: "karte", bots: 2, botStufe: "mittel", spieler: [], plaetze: [], db: null,
-  schritt: "wuerfeln", wurf: null, startOrt: null, weiter: null, zugSeit: 0, botBis: 0, log: [],
+  schritt: "wuerfeln", wurf: null, startOrt: null, weiter: null, zugSeit: 0, botBis: 0, spielrunde: 1, zugRunde: {}, log: [],
 });
 
 /** Name einer Karte; Verdächtige kommen aus dem Stand der Datenbank. */
@@ -144,10 +148,10 @@ export function kartenName(k: string, verdaechtige: string[]) {
   const i = Number(k.slice(1));
   return k[0] === "v" ? verdaechtige[i] ?? "?" : k[0] === "w" ? WAFFEN[i]?.name ?? "?" : ORTE[i]?.name ?? "?";
 }
-/** „Kai hat das goldene Fass mit dem Bollerwagen vom Grillplatz weggeschafft“ */
+/** „Kai hat das letzte Bier am Grillplatz mit dem Feuerzeug aufgemacht“ */
 export function tatSatz(karten: string[], verdaechtige: string[]) {
   const [v, w, o] = karten;
-  return `${kartenName(v, verdaechtige)} hat das goldene Fass ${WAFFEN[Number(w.slice(1))]?.mit ?? ""} ${ORTE[Number(o.slice(1))]?.von ?? ""} weggeschafft`;
+  return `${kartenName(v, verdaechtige)} hat das letzte Bier ${ORTE[Number(o.slice(1))]?.wo ?? ""} ${WAFFEN[Number(w.slice(1))]?.mit ?? ""} aufgemacht`;
 }
 const notiz = (s: FStand, t: string): FStand => ({ ...s, log: [...s.log, t].slice(-30) });
 const pruefeKarten = (k: unknown): k is string[] =>
@@ -172,6 +176,12 @@ function uebernehmen(s: FStand, st: FStatus, jetzt: number): FStand {
   const alt = s.db;
   if (alt && st.runde !== alt.runde) return s;
   let n: FStand = { ...s, db: st };
+  // Spielrunden zählen: Beginnt der nächste Zug wieder vorn am Tisch, ist eine Runde um.
+  if (!alt) n = { ...n, spielrunde: 1, zugRunde: { [st.zug]: 1 } };
+  else if (st.zug !== alt.zug) {
+    const runde = (s.spielrunde ?? 1) + (st.dran <= alt.dran ? 1 : 0);
+    n = { ...n, spielrunde: runde, zugRunde: { ...(s.zugRunde ?? {}), [st.zug]: runde } };
+  }
   const name = (i: number | null | undefined) => (i === null || i === undefined ? "niemand" : s.plaetze[i]?.name ?? "?");
   for (const e of st.verlauf.slice(alt?.verlauf.length ?? 0)) {
     if (e.typ === "verdacht") {
@@ -216,7 +226,7 @@ export function fAktion(s: FStand, a: FAktion, von: string, jetzt: number, da: s
       if (pl.some((p) => typeof p?.id !== "string" || typeof p?.name !== "string")) return null;
       const plaetze = pl.map((p): FPlatz => ({ id: p.id, name: p.name.slice(0, 40), bot: istBot(p.id), pos: { k: DORFPLATZ } }));
       const st: FStand = { ...n0, phase: "spiel", plaetze, db: null, log: [], weiter: null, botBis: jetzt + 1500 };
-      return notiz(uebernehmen(st, a.status, jetzt), `Das goldene Fass ist weg! ${plaetze[0].name} fängt an.`);
+      return notiz(uebernehmen(st, a.status, jetzt), `Das letzte Bier ist weg! ${plaetze[0].name} fängt an.`);
     }
     case "sync":
       if (!leitung || s.phase === "warten" || !a.status) return null;
