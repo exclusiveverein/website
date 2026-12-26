@@ -286,7 +286,7 @@ function Kopf({ stand, beamer, rest }: { stand: DStand; beamer: boolean; rest: n
           </div>
         ))}
       </div>
-      <div key={`${stand.phase}-${stand.hinweis?.wort}-${stand.dran}`} className="ani-rein min-w-0 flex-1 text-right">
+      <div key={`${stand.phase}-${stand.hinweis?.wort}-${stand.dran}`} className="ani-rein min-w-[min(100%,13rem)] flex-1 text-right">
         {ende ? (
           <>
             <p className="text-[max(14px,1.5cqw)] font-semibold">{stand.grund === "kater" ? `Team ${TEAM_NAME[anderes(stand.gewinner!)]} hat den Kater erwischt.` : "Alle Wörter gefunden."}</p>
