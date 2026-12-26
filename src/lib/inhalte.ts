@@ -38,6 +38,7 @@ export const INHALT = {
     gildenland: { ablauf: [] as Paare, regeln: [] as Paare },
     decknamen: { ablauf: [] as Paare, regeln: [] as Paare },
     kneipentour: { ablauf: [] as Paare, regeln: [] as Paare },
+    fassdieb: { ablauf: [] as Paare, regeln: [] as Paare },
   },
 };
 
@@ -72,7 +73,7 @@ export async function inhalteLaden() {
   for (const st of ["leicht", "mittel", "schwer"] as const) ersetzen(INHALT.woerter.raten[st], Array.isArray(w.raten?.[st]) ? w.raten![st] : []);
   ersetzen(INHALT.woerter.decknamen, Array.isArray(w.decknamen) ? w.decknamen : []);
   ueberschreiben(INHALT.woerter.begriffe, w.begriffe && typeof w.begriffe === "object" ? w.begriffe : {});
-  for (const s of ["beerpong", "flunkyball", "ragecage", "kingscup", "busfahren", "montagsmaler", "werbinich", "stadtlandfluss", "gildenland", "decknamen", "kneipentour"] as const) Object.assign(INHALT.regeln[s], d.regeln?.[s] ?? {});
+  for (const s of ["beerpong", "flunkyball", "ragecage", "kingscup", "busfahren", "montagsmaler", "werbinich", "stadtlandfluss", "gildenland", "decknamen", "kneipentour", "fassdieb"] as const) Object.assign(INHALT.regeln[s], d.regeln?.[s] ?? {});
   geladen = true;
   return true;
 }

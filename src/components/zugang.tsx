@@ -8,7 +8,7 @@ import { useKonto } from "@/lib/use-konto";
 
 const OFFEN = ["/intern", "/datenschutz", "/impressum"];
 /** Alle Seiten der App. Was hier nicht steht, ist die Fehlerseite (404) und für alle sichtbar. Neue Seiten hier eintragen. */
-const SEITEN = ["/beerpong", "/decknamen", "/gildenland", "/kneipentour", "/log", "/montagsmaler", "/spielhalle", "/stadt-land-fluss", "/treffen", "/turnier", "/turniere", "/verwaltung", "/wer-bin-ich", "/werwolf"];
+const SEITEN = ["/beerpong", "/decknamen", "/fassdieb", "/gildenland", "/kneipentour", "/log", "/montagsmaler", "/spielhalle", "/stadt-land-fluss", "/treffen", "/turnier", "/turniere", "/verwaltung", "/wer-bin-ich", "/werwolf"];
 
 /** Die ganze Seite ist nur für freigeschaltete Mitglieder. Frei bleiben nur Anmeldung und Datenschutz.
  *  Für Mitglieder werden vorher die Inhalte (Termine, Chronik, Pläne, Regeln) aus der Datenbank geladen. */

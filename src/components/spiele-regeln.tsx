@@ -21,6 +21,7 @@ const SPIELE = {
   decknamen: { name: "Decknamen", text: <>Zwei Teams, 25 Wörter und ein Hinweis aus einem Wort: Wer den geheimen Plan kennt, lotst sein Team zu den eigenen Wörtern. Den Plan sieht nur die Datenbank und wer die Hinweise gibt: <SpielLink href="/decknamen" id="decknamen" eigen="Decknamen" />.</> },
   kneipentour: { name: "Kneipentour", text: <>Würfeln, über das Brett ziehen, Gulden sammeln und goldene Fässer kaufen. Nach jeder Runde spielen alle gleichzeitig ein Minispiel am Handy, Bots auf Wunsch: <SpielLink href="/kneipentour" id="kneipentour" eigen="Kneipentour" />.</> },
   gildenland: { name: "Gildenland", text: <>Unser Kauf-und-Bau-Spiel mit den Orten eurer Treffen: würfeln, kaufen, Zelte bauen, handeln und versteigern, Bots auf Wunsch: <SpielLink href="/gildenland" id="gildenland" eigen="Gildenland" />.</> },
+  fassdieb: { name: "Fassdieb", text: <>Das goldene Fass ist weg: Wer aus dem Verein hat es weggeschafft, womit und von wo? Mit Dorfkarte und Würfel oder schnell mit freier Ortswahl, Bots auf Wunsch. Lösung und Karten kennt nur die Datenbank: <SpielLink href="/fassdieb" id="fassdieb" eigen="Fassdieb" />.</> },
   spielhalle: { name: "Spielhalle", text: <>Sechs Automaten für zwischendurch, jeder in drei Stufen und mit Bestenliste des Vereins: <Link href="/spielhalle" className="font-semibold text-primary underline underline-offset-4">Zur Spielhalle</Link>.</> },
   kingscup: { name: "Kings Cup", text: <>Kartenspiel für den Tisch. Ihr braucht ein Kartenspiel mit 52 Karten und einen großen Becher.</> },
   busfahren: { name: "Busfahren", text: <>Kartenspiel in drei Teilen: vier Fragen, die Pyramide und am Ende die Busfahrt für den, der die meisten Karten übrig hat. Wer austeilt, bestimmt den Multiplikator.</> },
@@ -35,7 +36,7 @@ function SpielLink({ href, id, eigen }: { href: string; id: string; eigen: strin
 /** Oben die Trinkspiele, darunter die Spiele ohne Trinken. */
 const ZEILEN: [string, Spiel[]][] = [
   ["Trinkspiele", ["flunkyball", "beerpong", "ragecage", "kingscup", "busfahren"]],
-  ["Spiele", ["werwolf", "montagsmaler", "werbinich", "stadtlandfluss", "decknamen", "gildenland", "kneipentour", "spielhalle"]],
+  ["Spiele", ["werwolf", "montagsmaler", "werbinich", "stadtlandfluss", "decknamen", "gildenland", "kneipentour", "fassdieb", "spielhalle"]],
 ];
 
 /** Regeln aller Spiele an einer Stelle: oben das Spiel wählen, darunter die Regeln. #regeln-beerpong usw. öffnet direkt das Spiel. */
@@ -87,6 +88,7 @@ export function SpieleRegeln() {
           : spiel === "gildenland" ? <AblaufUndRegeln {...INHALT.regeln.gildenland} />
           : spiel === "decknamen" ? <AblaufUndRegeln {...INHALT.regeln.decknamen} />
           : spiel === "kneipentour" ? <AblaufUndRegeln {...INHALT.regeln.kneipentour} />
+          : spiel === "fassdieb" ? <AblaufUndRegeln {...INHALT.regeln.fassdieb} />
           : spiel === "spielhalle" ? <SpielhalleUebersicht />
           : spiel === "kingscup" ? <KingsCup /> : spiel === "busfahren" ? <Busfahren /> : <RageCage />}
       </div>
