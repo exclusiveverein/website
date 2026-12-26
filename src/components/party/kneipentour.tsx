@@ -27,28 +27,41 @@ const FELD: Record<Feldart, { klasse: string; text: string; name: string }> = {
 };
 const neuerStand = () => ({ ...anfang(), thema: rundUmSilvester() ? "silvester" as const : "klassisch" as const });
 
-/** Lage der Felder auf einer runden Bahn (Prozent der Fläche), Start unten in der Mitte, im Uhrzeigersinn. */
+/* Dorfstraße statt Oval: geschlossene, geschwungene Strecke mit Einbuchtungen (Fläche 100 × 64), Start unten in der Mitte,
+   im Uhrzeigersinn. Die Felder liegen in gleichen Abständen auf der Kurve. */
+const BAHN: [number, number][] = [
+  [50, 57], [38, 58], [28, 53], [18, 58], [8, 52], [6, 40], [15, 32], [6, 22], [10, 10], [23, 6], [34, 15], [46, 8],
+  [58, 6], [67, 15], [78, 6], [91, 9], [94, 22], [85, 31], [94, 41], [92, 53], [80, 58], [70, 52], [60, 58],
+];
+/** Geschlossene Catmull-Rom-Kurve durch die Bahnpunkte. */
+const KURVE: [number, number][] = BAHN.flatMap((p1, i) => {
+  const n = BAHN.length, p0 = BAHN[(i - 1 + n) % n], p2 = BAHN[(i + 1) % n], p3 = BAHN[(i + 2) % n];
+  return Array.from({ length: 24 }, (_, s): [number, number] => {
+    const t = s / 24, f = (k: 0 | 1) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t ** 3);
+    return [f(0), f(1)];
+  });
+});
+const STRASSE = `M${KURVE.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join("L")}Z`;
+/** Felder in gleichen Abständen auf der Kurve, als Prozent von Breite und Höhe. */
 const LAGE: [number, number][] = (() => {
-  const B = 100, H = 64, R = 16, rand = 6, w = B - 2 * rand, h = H - 2 * rand;
-  const gerade = w - 2 * R, hoch = h - 2 * R, bogen = (Math.PI * R) / 2, L = 2 * gerade + 2 * hoch + 4 * bogen;
-  const punkt = (s: number): [number, number] => {
-    // los unten Mitte nach links
-    const teile: [number, (u: number) => [number, number]][] = [
-      [gerade / 2, (u) => [B / 2 - u, H - rand]],
-      [bogen, (u) => { const a = Math.PI / 2 + u / R; return [rand + R + Math.cos(a) * R, H - rand - R + Math.sin(a) * R]; }],
-      [hoch, (u) => [rand, H - rand - R - u]],
-      [bogen, (u) => { const a = Math.PI + u / R; return [rand + R + Math.cos(a) * R, rand + R + Math.sin(a) * R]; }],
-      [gerade, (u) => [rand + R + u, rand]],
-      [bogen, (u) => { const a = -Math.PI / 2 + u / R; return [B - rand - R + Math.cos(a) * R, rand + R + Math.sin(a) * R]; }],
-      [hoch, (u) => [B - rand, rand + R + u]],
-      [bogen, (u) => { const a = u / R; return [B - rand - R + Math.cos(a) * R, H - rand - R + Math.sin(a) * R]; }],
-      [gerade / 2, (u) => [B - rand - R - u, H - rand]],
-    ];
-    for (const [laenge, f] of teile) { if (s <= laenge) return f(s); s -= laenge; }
-    return [B / 2, H - rand];
-  };
-  return BRETT.map((_, i) => { const [x, y] = punkt((i / BRETT.length) * L); return [x, (y / H) * 100]; });
+  const laengen = [0];
+  for (let i = 1; i <= KURVE.length; i++) laengen.push(laengen[i - 1] + Math.hypot(KURVE[i % KURVE.length][0] - KURVE[i - 1][0], KURVE[i % KURVE.length][1] - KURVE[i - 1][1]));
+  const gesamt = laengen[KURVE.length];
+  return BRETT.map((_, i) => {
+    const ziel = (i / BRETT.length) * gesamt;
+    let j = 0; while (laengen[j + 1] < ziel) j++;
+    const a = KURVE[j], b = KURVE[(j + 1) % KURVE.length], t = (ziel - laengen[j]) / (laengen[j + 1] - laengen[j] || 1);
+    return [a[0] + (b[0] - a[0]) * t, ((a[1] + (b[1] - a[1]) * t) / 64) * 100];
+  });
 })();
+/** Kulisse in den Einbuchtungen der Straße (nur Schmuck). */
+const BAEUME: [number, number, number][] = [
+  [17, 16, 1.6], [21, 21, 2], [16, 24, 1.4], [80, 16, 1.8], [85, 20, 1.5], [79, 24, 1.3], [17, 46, 1.7], [23, 44, 1.4],
+  [83, 46, 1.8], [79, 43, 1.3], [5, 3, 1.4], [33, 3, 1.3], [38, 3, 1.1], [69, 3, 1.3], [4, 60, 1.2], [71, 60, 1.2],
+];
+const HAEUSER: [number, number][] = [[23, 40], [77, 39], [26, 18], [41, 50]];
+/** Kneipen neben den Kneipen-Feldern. */
+const KNEIPEN: [number, number][] = [[21, 34], [54, 16], [66, 46]];
 
 /** /kneipentour: Raum wählen, mitspielen oder (?beamer=<raum>) das Brett für alle zeigen. */
 export function KneipentourSeite() {
@@ -174,15 +187,54 @@ function Wuerfel({ wurf, kennung }: { wurf: number[]; kennung: string }) {
   );
 }
 
+/** Hintergrund des Bretts: Wiese, Teich in der Mitte, Straße mit Mittellinie, Bäume, Häuser, Kneipen und Startbanner. */
+function Kulisse({ winter }: { winter: boolean }) {
+  return (
+    <svg viewBox="0 0 100 64" aria-hidden className="absolute inset-0 h-full w-full">
+      <polygon points="2,0 100,0 100,62 98,64 0,64 0,2" fill={winter ? "#0f1a22" : "#0c1a10"} />
+      <ellipse cx="50" cy="33" rx="26" ry="13" fill="#0a2440" stroke="#1f5fc4" strokeOpacity=".5" strokeWidth=".4" />
+      <path d="M36 30q3-1.5 6 0t6 0M54 37q3-1.5 6 0t6 0M44 41q2.5-1.2 5 0" fill="none" stroke="#4da3ff" strokeOpacity=".35" strokeWidth=".4" strokeLinecap="round" />
+      <path d={STRASSE} fill="none" stroke="#000" strokeOpacity=".55" strokeWidth="8.4" strokeLinejoin="round" />
+      <path d={STRASSE} fill="none" stroke="#3a3a3a" strokeWidth="7" strokeLinejoin="round" />
+      <path d={STRASSE} fill="none" stroke="#fff" strokeOpacity=".22" strokeWidth=".35" strokeDasharray="1.6 1.6" />
+      {BAEUME.map(([x, y, r], k) => (
+        <g key={k}>
+          <rect x={x - 0.25} y={y} width=".5" height={r * 0.9} fill="#4a3220" />
+          <circle cx={x} cy={y} r={r} fill={k % 3 ? "#1f5a2a" : "#2a6e34"} />
+          {winter && <path d={`M${x - r * 0.9} ${y - r * 0.2}a${r * 0.9} ${r * 0.7} 0 0 1 ${r * 1.8} 0z`} fill="#e9f3ff" />}
+        </g>
+      ))}
+      {HAEUSER.map(([x, y], k) => (
+        <g key={k}>
+          <rect x={x - 1.8} y={y - 1} width="3.6" height="2.8" fill="#d9d9d9" />
+          <path d={`M${x - 2.3} ${y - 0.9}L${x} ${y - 3}L${x + 2.3} ${y - 0.9}z`} fill={winter ? "#e9f3ff" : "#8c1d18"} />
+          <rect x={x - 0.5} y={y + 0.5} width="1" height="1.3" fill="#3a3a3a" />
+        </g>
+      ))}
+      {KNEIPEN.map(([x, y], k) => (
+        <g key={k}>
+          <rect x={x - 2.6} y={y - 1.4} width="5.2" height="3.6" fill="#ffb000" />
+          <path d={`M${x - 3.2} ${y - 1.3}L${x} ${y - 4}L${x + 3.2} ${y - 1.3}z`} fill={winter ? "#e9f3ff" : "#7a4a00"} />
+          <rect x={x - 1.6} y={y - 0.6} width="1.2" height="1.2" fill="#fff6d0" />
+          <rect x={x + 0.4} y={y - 0.6} width="1.2" height="1.2" fill="#fff6d0" />
+          <rect x={x - 0.5} y={y + 0.8} width="1" height="1.4" fill="#7a4a00" />
+        </g>
+      ))}
+      <g transform="translate(43.5 48)">
+        <rect x="0" y="0" width=".4" height="5" fill="#d9d9d9" />
+        {[0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => <rect key={`${r}-${c}`} x={0.4 + c * 0.8} y={r * 0.8} width=".8" height=".8" fill={(r + c) % 2 ? "#000" : "#fff"} />))}
+      </g>
+    </svg>
+  );
+}
+
 function Brett({ stand, uid }: { stand: KStand; uid: string | null }) {
   const position = useLaufwege(stand);
   const dran = stand.spieler[stand.dran];
   return (
     <div className="@container relative aspect-[100/64] w-full">
       <Konfetti an={stand.phase === "ende"} />
-      <svg viewBox="0 0 100 64" aria-hidden className="absolute inset-0 h-full w-full">
-        <polygon points={LAGE.map(([x, y]) => `${x},${(y / 100) * 64}`).join(" ")} fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="5" strokeLinejoin="round" />
-      </svg>
+      <Kulisse winter={stand.thema === "silvester"} />
       {BRETT.map((art, i) => {
         const [x, y] = LAGE[i], hier = stand.spieler.filter((p) => position(p.uid, p.pos) === i), fass = stand.fass === i;
         return (
@@ -202,7 +254,7 @@ function Brett({ stand, uid }: { stand: KStand; uid: string | null }) {
           </div>
         );
       })}
-      <div className="absolute left-1/2 top-1/2 grid w-[56%] -translate-x-1/2 -translate-y-1/2 justify-items-center gap-[1.2cqw] text-center">
+      <div className="absolute left-1/2 top-[52%] grid w-[46%] -translate-x-1/2 -translate-y-1/2 justify-items-center gap-[1cqw] text-center">
         <p className="breit text-[max(16px,4.2cqw)] leading-none">{NAME()}</p>
         {stand.phase === "zug" && dran && (
           <>
@@ -214,7 +266,7 @@ function Brett({ stand, uid }: { stand: KStand; uid: string | null }) {
         {stand.phase === "ergebnis" && <p className="text-[2.4cqw] font-semibold">Auswertung des Minispiels</p>}
         {stand.phase === "ende" && <p className="ani-pop text-[2.8cqw] font-semibold">{rangliste(stand)[0]?.name} gewinnt!</p>}
         {stand.karte && stand.phase === "zug" && <p key={`${stand.zugSeit}-${stand.karte}`} className="ani-drehen kante kante-s max-w-[95%] bg-[#1f9d4c] px-[1.6cqw] py-[1cqw] text-[1.8cqw] font-semibold">{stand.karte}</p>}
-        <ul className="w-full text-[max(9px,1.55cqw)] leading-snug opacity-90">{stand.log.slice(-3).map((t, k) => <li key={k} className="truncate">{t}</li>)}</ul>
+        <ul className="w-[88%] text-[max(9px,1.4cqw)] leading-snug opacity-90 @max-md:hidden">{stand.log.slice(-2).map((t, k) => <li key={k} className="truncate">{t}</li>)}</ul>
       </div>
     </div>
   );
