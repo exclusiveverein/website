@@ -87,7 +87,7 @@ function aufTeilen(alle: string[]) {
   return { a: m.slice(0, haelfte), b: m.slice(haelfte) };
 }
 
-/** Neues Turnier für ein GT aus zwei Töpfen auslosen. Silvester ist Beerpong, sonst Flunkyball. */
+/** Neues Turnier für ein GT auslosen, mit zwei Töpfen oder ohne (alle in einer Liste). Silvester ist Beerpong, sonst Flunkyball. */
 export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurniere>; neu: (id: string) => void }) {
   const { turniere, offen, meldung } = daten;
   const gts = gtListe();
@@ -95,6 +95,8 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
   const [art, setArt] = useState<Spielart>(spielFuerGt(naechstesGt() ?? gts[0]?.gt ?? "2026-3"));
   const [topf1, setTopf1] = useState("");
   const [topf2, setTopf2] = useState("");
+  // Ohne Töpfe: alle Namen stehen in Topf 1, Topf 2 bleibt leer
+  const [ohne, setOhne] = useState(false);
   const [show, setShow] = useState<{ id: string; teams: Team[] } | null>(null);
   const [entwurf, setEntwurf] = useState<"laedt" | "bereit" | "speichert" | "gespeichert">("laedt");
   const geladenFuer = useRef("");
@@ -109,6 +111,7 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
       const { data } = await db.from("topf_entwurf").select("topf1, topf2").eq("gt", gt).eq("spiel", art).maybeSingle();
       if (aus) return;
       setTopf1((data?.topf1 ?? []).join("\n")); setTopf2((data?.topf2 ?? []).join("\n"));
+      if (data?.topf1?.length) setOhne(!data.topf2?.length);
       gespeichert.current = JSON.stringify([data?.topf1 ?? [], data?.topf2 ?? []]);
       geladenFuer.current = schluessel; setEntwurf("bereit");
     }, 0);
@@ -134,6 +137,13 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
   const [sicher, setSicher] = useState(false);
 
   const t1 = zerlege(topf1), t2 = zerlege(topf2);
+  const personen = t1.length + t2.length;
+
+  /** Zwischen „Mit Töpfen“ und „Ohne Töpfe“ wechseln. Alle Namen landen erst einmal in einer Liste. */
+  function modus(neu: boolean) {
+    if (neu === ohne) return;
+    setTopf1([...new Set([...t1, ...t2])].join("\n")); setTopf2(""); setOhne(neu); setSicher(false);
+  }
 
   // Abgleich mit der Anwesenheitsliste (nur für angemeldete Mitglieder lesbar): Turniertag ist der zweite Tag des Treffens
   const { aktiv } = useKonto();
@@ -158,12 +168,13 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
   const zuviel = dabei ? [...t1, ...t2].filter((n) => !dabei.some((d) => d.toLowerCase() === n.toLowerCase()) && !vielleicht.includes(n.toLowerCase())) : [];
   function fehlendeRein() {
     const a = [...t1], b = [...t2];
-    for (const n of fehlen) (b.length < a.length ? b : a).push(n);
+    for (const n of fehlen) (!ohne && b.length < a.length ? b : a).push(n);
     setTopf1(a.join("\n")); setTopf2(b.join("\n")); setSicher(false);
   }
-  const anzahl = teamsAusToepfen(t1.length, t2.length);
+  const anzahl = ohne ? Math.ceil(personen / 2) : teamsAusToepfen(t1.length, t2.length);
   const f = format(anzahl);
-  const gueltig = t1.length > 0 && t2.length > 0 && t1.length + t2.length >= 4 && t1.length + t2.length <= 32;
+  const gueltig = (ohne || (t1.length > 0 && t2.length > 0)) && personen >= 4 && personen <= 32;
+  const liste = ohne ? "Liste" : "Töpfe";
   const info = gts.find((g) => g.gt === gt);
   const titel = `${SPIELNAME[art]} ${info?.titel ?? ""}`.trim();
   const vorhanden = turniere.find((x) => x.gt === gt && x.spiel === art && x.status !== "fertig");
@@ -177,7 +188,10 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
   async function losen() {
     if (vorhanden && !sicher) { setSicher(true); return; }
     setSicher(false); setLaeuft(true);
-    const a = await offen("losen_toepfe", { name: titel, tische, topf1: t1, topf2: t2, spiel: art, gt });
+    // Ohne Töpfe: zufällig halbieren, die Datenbank lost dann über Kreuz. Jede Paarung ist so gleich wahrscheinlich.
+    const alle = mischen([...t1, ...t2]), h = Math.ceil(alle.length / 2);
+    const [p1, p2] = ohne ? [alle.slice(0, h), alle.slice(h)] : [t1, t2];
+    const a = await offen("losen_toepfe", { name: titel, tische, topf1: p1, topf2: p2, spiel: art, gt });
     setLaeuft(false);
     if (a?.id) {
       await db.rpc("topf_entwurf_speichern", { gt, spiel: art, topf1: [], topf2: [], getrennt: [] });
@@ -189,9 +203,17 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
 
   return (
     <Card id="auslosen" title="Neues Turnier auslosen">
-      {show && <AuslosungShow titel={titel} teams={show.teams} fertig={() => { const id = show.id; setShow(null); neu(id); }} />}
+      {show && <AuslosungShow titel={titel} teams={show.teams} toepfe={!ohne} fertig={() => { const id = show.id; setShow(null); neu(id); }} />}
       {meldung && <p role="alert" className="kante kante-s brand mb-3 p-3 font-semibold text-white">{meldung}</p>}
-      <p className="mb-3 text-muted">Je eine Person aus Topf 1 und Topf 2 bilden ein Team. Bleiben in einem Topf Personen übrig, werden sie untereinander gelost.</p>
+      <div role="radiogroup" aria-label="Art der Auslosung" className="mb-2 flex flex-wrap items-center gap-1.5">
+        {([[false, "Mit zwei Töpfen"], [true, "Ohne Töpfe"]] as const).map(([w, k]) => (
+          <button key={k} type="button" role="radio" aria-checked={ohne === w} onClick={() => modus(w)}
+            className={cn("kante kante-s px-3 py-1.5 text-sm font-semibold", ohne === w ? "bg-foreground text-background" : "bg-foreground/[.06] hover:bg-foreground/[.12]")}>{k}</button>
+        ))}
+      </div>
+      <p className="mb-3 text-muted">{ohne
+        ? "Alle kommen in einen Topf, je zwei werden zufällig zu einem Team gelost. Bei ungerader Zahl spielt eine Person allein."
+        : "Je eine Person aus Topf 1 und Topf 2 bilden ein Team. Bleiben in einem Topf Personen übrig, werden sie untereinander gelost."}</p>
       <div className="mb-3 grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 font-semibold">Treffen
           <select value={gt} onChange={(e) => { setGt(e.target.value); setArt(spielFuerGt(e.target.value)); setSicher(false); }} className={cn(inputClass, "font-normal")}>
@@ -205,31 +227,33 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
         </label>
       </div>
       <p className="mb-3 flex flex-wrap justify-between gap-2 text-sm"><span>Turnier: <b>{titel}</b></span>
-        <span className="text-muted" aria-live="polite">{entwurf === "laedt" ? "Lädt Töpfe …" : entwurf === "speichert" ? "Speichert …" : entwurf === "gespeichert" ? "Töpfe gespeichert, alle sehen sie" : "Töpfe werden für alle gespeichert"}</span></p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {([["Topf 1", topf1, setTopf1, t1.length], ["Topf 2", topf2, setTopf2, t2.length]] as const).map(([k, wert, setzen, n]) => (
+        <span className="text-muted" aria-live="polite">{entwurf === "laedt" ? `Lädt ${liste} …` : entwurf === "speichert" ? "Speichert …" : entwurf === "gespeichert" ? `${liste} gespeichert, alle sehen sie` : `${liste} ${ohne ? "wird" : "werden"} für alle gespeichert`}</span></p>
+      <div className={cn("grid gap-3", !ohne && "sm:grid-cols-2")}>
+        {(ohne ? [["Alle, die mitspielen", topf1, setTopf1, t1.length]] as const : [["Topf 1", topf1, setTopf1, t1.length], ["Topf 2", topf2, setTopf2, t2.length]] as const).map(([k, wert, setzen, n]) => (
           <label key={k} className="grid gap-1 font-semibold">
             <span className="flex justify-between">{k}<span className="font-normal text-muted">{n} Personen</span></span>
-            <textarea value={wert} onChange={(e) => { setzen(e.target.value); setSicher(false); }} placeholder="Ein Name pro Zeile" className="min-h-40 border-b-2 border-border bg-foreground/[.04] p-3 font-normal outline-none focus:border-primary" />
+            <textarea value={wert} onChange={(e) => { setzen(e.target.value); setSicher(false); }} placeholder="Ein Name pro Zeile" className={cn("border-b-2 border-border bg-foreground/[.04] p-3 font-normal outline-none focus:border-primary", ohne ? "min-h-64" : "min-h-40")} />
           </label>
         ))}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button variant="outline" type="button" disabled={t1.length + t2.length < 2} onClick={verteilen}>Zufällig auf Töpfe verteilen</Button>
-      </div>
+      {!ohne && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button variant="outline" type="button" disabled={personen < 2} onClick={verteilen}>Zufällig auf Töpfe verteilen</Button>
+        </div>
+      )}
       <div className={cn("kante kante-s mt-3 p-3 text-sm", dabei && (fehlen.length || zuviel.length) ? "border-l-4 border-primary bg-primary/[.06]" : "bg-foreground/[.04]")} aria-live="polite">
-        {!aktiv ? <span className="text-muted">Angemeldet gleicht die Seite die Töpfe mit der Anwesenheitsliste ab.</span>
+        {!aktiv ? <span className="text-muted">Angemeldet gleicht die Seite die {liste} mit der Anwesenheitsliste ab.</span>
           : dabei === null ? <span className="text-muted">Anwesenheitsliste wird geladen …</span>
           : !dabei.length ? <span className="text-muted">Auf der Anwesenheitsliste steht für {turniertag?.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })} noch niemand.</span>
-          : !fehlen.length && !zuviel.length ? <span><b>Alles vollständig:</b> Alle {dabei.length} von der Anwesenheitsliste ({turniertag?.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })}) sind in den Töpfen.</span>
+          : !fehlen.length && !zuviel.length ? <span><b>Alles vollständig:</b> Alle {dabei.length} von der Anwesenheitsliste ({turniertag?.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })}) sind {ohne ? "in der Liste" : "in den Töpfen"}.</span>
           : (
             <div className="grid gap-2">
               <b>Abgleich mit der Anwesenheitsliste ({turniertag?.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })}, {dabei.length} da)</b>
               {fehlen.length > 0 && (
-                <span className="flex flex-wrap items-center gap-2">Fehlen in den Töpfen: <b>{fehlen.join(", ")}</b>
+                <span className="flex flex-wrap items-center gap-2">Fehlen {ohne ? "in der Liste" : "in den Töpfen"}: <b>{fehlen.join(", ")}</b>
                   <Button size="sm" type="button" onClick={fehlendeRein}>Hinzufügen</Button></span>
               )}
-              {zuviel.length > 0 && <span>Im Topf, aber an dem Tag nicht auf der Liste: <b>{zuviel.join(", ")}</b></span>}
+              {zuviel.length > 0 && <span>{ohne ? "Eingetragen" : "Im Topf"}, aber an dem Tag nicht auf der Anwesenheitsliste: <b>{zuviel.join(", ")}</b></span>}
             </div>
           )}
       </div>
@@ -239,11 +263,11 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
         {sicher && <Button variant="outline" onClick={() => setSicher(false)}>Abbrechen</Button>}
       </div>
       {sicher && <p className="mt-2 text-sm text-muted">„{vorhanden?.name}“ läuft schon für dieses Treffen. Ein neues Turnier ersetzt es nicht, das alte bleibt gespeichert.</p>}
-      {t1.length + t2.length > 0 && (
+      {personen > 0 && (
         <p className="mt-3 kante kante-s bg-foreground/[.05] p-3 text-sm">
-          {!gueltig ? (t1.length + t2.length > 32 ? "Höchstens 32 Personen." : "Mindestens 4 Personen, in beiden Töpfen jemand.")
+          {!gueltig ? (personen > 32 ? "Höchstens 32 Personen." : ohne ? "Mindestens 4 Personen." : "Mindestens 4 Personen, in beiden Töpfen jemand.")
             : <>
-                <b>{anzahl} Teams</b>{t1.length !== t2.length && ` (${Math.abs(t1.length - t2.length)} ${Math.abs(t1.length - t2.length) === 1 ? "Person" : "Personen"} ohne Partner aus dem anderen Topf${(Math.abs(t1.length - t2.length)) % 2 ? ", eine spielt allein" : ""})`} ·{" "}
+                <b>{anzahl} Teams</b>{ohne ? personen % 2 === 1 && " (eine Person spielt allein)" : t1.length !== t2.length && ` (${Math.abs(t1.length - t2.length)} ${Math.abs(t1.length - t2.length) === 1 ? "Person" : "Personen"} ohne Partner aus dem anderen Topf${(Math.abs(t1.length - t2.length)) % 2 ? ", eine spielt allein" : ""})`} ·{" "}
                 {f.gruppen ? `${f.gruppen} ${f.gruppen === 1 ? "Gruppe" : "Gruppen"} (${f.groessen.join(" + ")}), ${f.gruppenspiele} Gruppenspiele, dann ${f.koSpiele} K.-o.-Spiele` : "direkt ein Finale"}
                 {" "}· ca. {dauer(f.gruppenspiele + f.koSpiele, tische)} bei {tische} {feld}{tische > 1 ? (art === "flunkyball" ? "ern" : "en") : ""}
               </>}

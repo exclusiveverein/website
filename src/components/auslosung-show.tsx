@@ -23,17 +23,21 @@ function Walze({ namen, ziel, dreht, topf }: { namen: string[]; ziel: string; dr
   }, [dreht, ziel, namen]);
   return (
     <div className="kante grid min-h-28 place-items-center bg-white/[.06] px-3 py-4 text-center">
-      <span className="text-xs font-semibold text-white/50">{topf}</span>
+      {topf && <span className="text-xs font-semibold text-white/50">{topf}</span>}
       <span className={`breit block text-2xl leading-tight sm:text-3xl ${dreht ? "text-white/60 blur-[0.5px]" : "text-white"}`}>{anzeige || "–"}</span>
     </div>
   );
 }
 
-/** Auslosung als Show: Team für Team aus beiden Töpfen ziehen, dann die Gruppen zeigen. Überspringen jederzeit. */
-export function AuslosungShow({ titel, teams, fertig }: { titel: string; teams: Team[]; fertig: () => void }) {
+/**
+ * Auslosung als Show: Team für Team ziehen, dann die Gruppen zeigen. Überspringen jederzeit.
+ * `toepfe`: true = zwei Töpfe (Walzen je Topf), false = ohne Töpfe. Ohne Angabe (Wiederholung) laufen beide Walzen über alle Namen.
+ */
+export function AuslosungShow({ titel, teams, toepfe, fertig }: { titel: string; teams: Team[]; toepfe?: boolean; fertig: () => void }) {
   const [reihe] = useState(() => mischen(teams));
-  const topf1 = teams.map((t) => t.spieler1).filter(Boolean);
-  const topf2 = teams.map((t) => t.spieler2).filter(Boolean);
+  const alle = teams.flatMap((t) => [t.spieler1, t.spieler2]).filter(Boolean);
+  const topf1 = toepfe ? teams.map((t) => t.spieler1).filter(Boolean) : alle;
+  const topf2 = toepfe ? teams.map((t) => t.spieler2).filter(Boolean) : alle;
   const [p, setP] = useState<Phase>(() => ({ i: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? teams.length : 0, schritt: "dreht" }));
   const knopf = useRef<HTMLButtonElement>(null);
   const ende = p.i >= reihe.length;
@@ -64,10 +68,10 @@ export function AuslosungShow({ titel, teams, fertig }: { titel: string; teams: 
           <div className="mt-8" aria-live="polite">
             <p className="mb-3 text-white/70">Team {p.i + 1} von {reihe.length}</p>
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-              <Walze namen={topf1} ziel={aktuell.spieler1} dreht={p.schritt === "dreht"} topf="Topf 1" />
+              <Walze namen={topf1} ziel={aktuell.spieler1} dreht={p.schritt === "dreht"} topf={toepfe ? "Topf 1" : ""} />
               <span className="breit text-3xl text-[#e30009]">&</span>
               {aktuell.spieler2
-                ? <Walze namen={topf2.length ? topf2 : topf1} ziel={aktuell.spieler2} dreht={p.schritt === "dreht"} topf="Topf 2" />
+                ? <Walze namen={topf2.length ? topf2 : topf1} ziel={aktuell.spieler2} dreht={p.schritt === "dreht"} topf={toepfe ? "Topf 2" : ""} />
                 : <div className="kante grid min-h-28 place-items-center bg-white/[.06] p-3 text-center text-white/60">spielt allein</div>}
             </div>
             <p className={`mt-4 text-center text-lg transition-opacity duration-500 ${p.schritt === "steht" ? "opacity-100" : "opacity-0"}`}>
