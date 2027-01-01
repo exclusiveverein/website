@@ -8,7 +8,7 @@ import { Verlauf } from "@/components/verlauf";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, inputClass } from "@/components/ui/input";
-import { format, gruppenName, teamsAusToepfen, vorschauBaum } from "@/lib/format";
+import { format, gruppenName, MIN_TEAMS, teamsAusToepfen, vorschauBaum } from "@/lib/format";
 import type { Spiel, Team, Turnier } from "@/lib/supabase";
 import { gruppenTabelle, SPIELNAME, spielFuerGt, type Spielart } from "@/lib/turnier";
 import { gtListe, naechstesGt, TERMINE } from "@/lib/termine";
@@ -62,7 +62,7 @@ export function TurnierAnsicht({ daten, t }: { daten: ReturnType<typeof useTurni
             </div>
             <Card title="Turnierbaum (startet nach der Gruppenphase)">
               <p className="mb-2 text-sm text-muted">Markierte Plätze kommen weiter. Sobald das letzte Gruppenspiel eingetragen ist, entsteht der Baum automatisch.</p>
-              <Turnierbaum spiele={vorschauBaum(format(meine.length)) as Spiel[]} name={(id) => id ?? "offen"} />
+              <Turnierbaum spiele={vorschauBaum({ ...format(meine.length), gruppen: new Set(meine.map((m) => m.gruppe).filter(Boolean)).size, weiter: t.weiter ?? format(meine.length).weiter }) as Spiel[]} name={(id) => id ?? "offen"} />
             </Card>
           </>
         )}
@@ -133,6 +133,7 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topf1, topf2]);
   const [tische, setTische] = useState(2);
+  const [gruppenWahl, setGruppenWahl] = useState<0 | 1 | 2>(0); // 0 = nach Teamzahl
   const [laeuft, setLaeuft] = useState(false);
   const [sicher, setSicher] = useState(false);
 
@@ -172,7 +173,8 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
     setTopf1(a.join("\n")); setTopf2(b.join("\n")); setSicher(false);
   }
   const anzahl = ohne ? Math.ceil(personen / 2) : teamsAusToepfen(t1.length, t2.length);
-  const f = format(anzahl);
+  const f = format(anzahl, gruppenWahl || undefined);
+  const standard = format(anzahl);
   const gueltig = (ohne || (t1.length > 0 && t2.length > 0)) && personen >= 4 && personen <= 32;
   const liste = ohne ? "Liste" : "Töpfe";
   const info = gts.find((g) => g.gt === gt);
@@ -191,7 +193,7 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
     // Ohne Töpfe: zufällig halbieren, die Datenbank lost dann über Kreuz. Jede Paarung ist so gleich wahrscheinlich.
     const alle = mischen([...t1, ...t2]), h = Math.ceil(alle.length / 2);
     const [p1, p2] = ohne ? [alle.slice(0, h), alle.slice(h)] : [t1, t2];
-    const a = await offen("losen_toepfe", { name: titel, tische, topf1: p1, topf2: p2, spiel: art, gt });
+    const a = await offen("losen_toepfe", { name: titel, tische, topf1: p1, topf2: p2, spiel: art, gt, ...(gruppenWahl ? { gruppen: gruppenWahl } : {}) });
     setLaeuft(false);
     if (a?.id) {
       await db.rpc("topf_entwurf_speichern", { gt, spiel: art, topf1: [], topf2: [], getrennt: [] });
@@ -259,6 +261,11 @@ export function NeuesTurnier({ daten, neu }: { daten: ReturnType<typeof useTurni
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <select aria-label={`${feld}e`} value={tische} onChange={(e) => setTische(Number(e.target.value))} className={inputClass}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} {feld}{n > 1 ? (art === "flunkyball" ? "er" : "e") : ""}</option>)}</select>
+        <select aria-label="Gruppen" value={gruppenWahl} onChange={(e) => { setGruppenWahl(Number(e.target.value) as 0 | 1 | 2); setSicher(false); }} className={inputClass}>
+          <option value={0}>Gruppen: automatisch{standard.gruppen ? ` (${standard.gruppen})` : ""}</option>
+          <option value={1} disabled={anzahl > 0 && anzahl < MIN_TEAMS[1]}>1 Gruppe</option>
+          <option value={2} disabled={anzahl > 0 && anzahl < MIN_TEAMS[2]}>2 Gruppen</option>
+        </select>
         <Button disabled={laeuft || !gueltig} onClick={losen}>{laeuft ? "Lost …" : sicher ? "Wirklich neu auslosen?" : `${anzahl || 0} Teams auslosen`}</Button>
         {sicher && <Button variant="outline" onClick={() => setSicher(false)}>Abbrechen</Button>}
       </div>
