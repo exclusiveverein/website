@@ -195,7 +195,12 @@ export function AutomatSpiel({ def, onEingetragen, eintragen = true, ziel, onZie
     if (punkte <= 0) { setErgebnis("Keine Punkte, keine Bestenliste. Gleich noch mal?"); return; }
     const { data } = await db.rpc("spielhalle_punkte", { spiel: def.id, stufe, punkte });
     const r = data as { ok: boolean; platz?: number; fehler?: string } | null;
-    setErgebnis(r?.ok ? `In der Bestenliste: Platz ${r.platz}.` : r?.fehler ?? "Eintragen hat nicht geklappt.");
+    let extra = "";
+    if (r?.ok) {
+      const b = (await db.rpc("glueck_bonus", { art: "spielhalle" })).data as { ok: boolean; gutschrift?: number } | null;
+      if (b?.ok && b.gutschrift) extra = ` +${b.gutschrift} Kronkorken für die Glückskiste.`;
+    }
+    setErgebnis(r?.ok ? `In der Bestenliste: Platz ${r.platz}.${extra}` : r?.fehler ?? "Eintragen hat nicht geklappt.");
     onEingetragen?.();
   }, [def.id, onEingetragen, eintragen, stufe, rekordSchluessel]);
 
