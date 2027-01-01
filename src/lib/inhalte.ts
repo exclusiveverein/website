@@ -7,7 +7,8 @@ import { db } from "./supabase";
 
 type Paare = [string, string][];
 export type Ablauftag = { tag: string; datum: string; punkte: Paare; essen?: string[] };
-export type Jhv = { wann: string; wo: string; wer: string; frist: string; tagesordnung: string[] };
+/** `ergebnisse`: nach der Versammlung gesetzt, dann zeigt die Treffen-Seite Ergebnisse statt Einladung. */
+export type Jhv = { wann: string; wo: string; wer: string; frist: string; tagesordnung: string[]; ergebnisse?: string[] };
 export type Wanderung = { titel: string; text: string; kennzahlen: Paare; stopps: { name: string; info: string; x: number; y: number }[]; hinweis: string };
 export type ZimmerPlan = { stand: string; hinweis: string; haeuser: { name: string; info: string; zimmer: { name: string; wer: string; frei: string }[] }[] };
 /** Was zu einem Treffen gehört (Schlüssel „treffen“, je GT). Alles optional: Eine Treffen-Seite zeigt nur, was da ist. */
