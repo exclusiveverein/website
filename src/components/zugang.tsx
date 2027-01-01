@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { inhalteGeladen, inhalteLaden } from "@/lib/inhalte";
 import { useKonto } from "@/lib/use-konto";
+import { db } from "@/lib/supabase";
 
 const OFFEN = ["/intern", "/datenschutz", "/impressum"];
 /** Alle Seiten der App. Was hier nicht steht, ist die Fehlerseite (404) und für alle sichtbar. Neue Seiten hier eintragen. */
-const SEITEN = ["/beerpong", "/decknamen", "/fassdieb", "/gildenland", "/kneipentour", "/log", "/montagsmaler", "/spielhalle", "/stadt-land-fluss", "/treffen", "/turnier", "/turniere", "/verwaltung", "/wer-bin-ich", "/werwolf"];
+const SEITEN = ["/beerpong", "/decknamen", "/fassdieb", "/gildenland", "/glueckskiste", "/kneipentour", "/log", "/montagsmaler", "/spielhalle", "/stadt-land-fluss", "/treffen", "/turnier", "/turniere", "/verwaltung", "/wer-bin-ich", "/werwolf"];
 
 /** Die ganze Seite ist nur für freigeschaltete Mitglieder. Frei bleiben nur Anmeldung und Datenschutz.
  *  Für Mitglieder werden vorher die Inhalte (Termine, Chronik, Pläne, Regeln) aus der Datenbank geladen. */
@@ -22,6 +23,15 @@ export function Zugang({ children }: { children: React.ReactNode }) {
     const t = setTimeout(async () => { setInhalt("laedt"); setInhalt((await inhalteLaden()) ? "da" : "fehler"); }, 0);
     return () => clearTimeout(t);
   }, [aktiv, inhalt]);
+
+  // Tagesbonus für die Glückskiste beim ersten Besuch am Tag (je Browser einmal nachfragen, die Datenbank zählt sowieso nur einmal)
+  useEffect(() => {
+    if (!aktiv) return;
+    const heute = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+    try { if (localStorage.getItem("glueck-bonus") === heute) return; } catch { /* egal */ }
+    const t = setTimeout(() => { void db.rpc("glueck_bonus", { art: "login" }).then(({ error }) => { if (!error) try { localStorage.setItem("glueck-bonus", heute); } catch { /* egal */ } }); }, 1500);
+    return () => clearTimeout(t);
+  }, [aktiv]);
 
   const unbekannt = pfad !== "/" && ![...OFFEN, ...SEITEN].some((p) => pfad === p || pfad.startsWith(`${p}/`));
   const offen = unbekannt || OFFEN.some((p) => pfad.startsWith(p));

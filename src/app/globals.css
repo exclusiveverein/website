@@ -68,3 +68,16 @@ body{background:var(--background);color:var(--foreground);overflow-wrap:anywhere
 .ani-hupf{animation:ani-hupf .16s ease-out}
 @keyframes ani-balken{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .ani-balken{animation:ani-balken .5s cubic-bezier(.2,.8,.3,1) both;transform-origin:left}
+/* Glückskiste */
+@keyframes gk-wackeln{0%,100%{transform:none}8%{transform:translateY(-2px) rotate(-3deg)}16%{transform:rotate(3deg)}24%{transform:translateY(-4px) rotate(-4deg)}32%{transform:rotate(4deg)}40%{transform:translateY(-6px) rotate(-5deg)}48%{transform:rotate(5deg)}56%{transform:translateY(-8px) rotate(-6deg)}64%{transform:rotate(6deg)}72%{transform:translateY(-10px) rotate(-3deg)}80%{transform:rotate(3deg)}90%{transform:translateY(-4px)}}
+.gk-wackeln{animation:gk-wackeln 1.2s ease-in-out both;transform-origin:50% 90%}
+@keyframes gk-deckel{0%{transform:none}40%{transform:translateY(-40px) rotate(-10deg)}100%{transform:translate(-30px,-120px) rotate(-38deg);opacity:0}}
+.gk-deckel{animation:gk-deckel .55s cubic-bezier(.3,.7,.4,1) forwards;transform-box:fill-box;transform-origin:10% 100%}
+@keyframes gk-strahlen{to{transform:rotate(360deg)}}
+.gk-strahlen{animation:gk-strahlen 14s linear infinite}
+@keyframes gk-glimmen{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 22px var(--gk))}}
+.gk-glimmen{animation:gk-glimmen .5s ease-in-out infinite}
+@keyframes gk-auftauchen{0%{transform:translateY(40px) scale(.3);opacity:0}60%{transform:translateY(-10px) scale(1.08);opacity:1}100%{transform:none;opacity:1}}
+.gk-auftauchen{animation:gk-auftauchen .6s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes gk-blitz{0%{opacity:.85}100%{opacity:0}}
+.gk-blitz{animation:gk-blitz .9s ease-out forwards}
