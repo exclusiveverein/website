@@ -121,6 +121,7 @@ function Zugang({ setMeldung }: { setMeldung: (m: string) => void }) {
           <Input name="passwort" type="password" autoComplete={modus === "neu" ? "new-password" : "current-password"} placeholder="Passwort (mind. 8 Zeichen)" minLength={8} required />
           {modus === "neu" && <Input name="passwort2" type="password" autoComplete="new-password" placeholder="Passwort wiederholen" minLength={8} required />}
           <Button disabled={laeuft} className="justify-self-start">{laeuft ? "Bitte warten …" : modus === "neu" ? "Registrieren" : "Anmelden"}</Button>
+          <p className="text-xs text-muted">Was mit deinen Daten passiert, steht in der <Link className="underline underline-offset-2" href="/datenschutz">Datenschutzerklärung</Link>.</p>
         </form>
       )}
     </Card>

@@ -7,7 +7,7 @@ import { Zugang } from "@/components/zugang";
 import { EasterEggs } from "@/components/easter-eggs";
 import { Navigation } from "@/components/navigation";
 import { Online } from "@/components/online";
-import { Playlist } from "@/components/playlist";
+import { Fusszeile } from "@/components/fusszeile";
 import logo from "@/lib/logo.png";
 import "./globals.css";
 
@@ -38,20 +38,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <AnsichtLeiste />
         </header>
         <main className="flex-1"><Zugang>{children}</Zugang></main>
-        <Playlist />
         <EasterEggs />
         <ChatFenster />
-        <footer className="border-t border-white/10 bg-black text-sm text-white/70">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 md:px-8">
-            <span>Exclusive. e.V., Sitz in Köln · Mit KI erstellt</span>
-            <span className="flex flex-wrap gap-5">
-              <a className="hover:text-white" href="mailto:exclusive.verein@gmail.com">exclusive.verein@gmail.com</a>
-              <a className="hover:text-white" href="https://www.instagram.com/exclusivepunkt" target="_blank" rel="noopener noreferrer">Instagram</a>
-              <a className="hover:text-white" href="https://github.com/exclusiveverein/website" target="_blank" rel="noopener noreferrer">GitHub</a>
-              <Link className="hover:text-white" href="/datenschutz">Datenschutz</Link>
-            </span>
-          </div>
-        </footer>
+        <Fusszeile />
       </body>
     </html>
   );

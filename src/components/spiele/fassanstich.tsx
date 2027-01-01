@@ -8,15 +8,23 @@ import { cn } from "@/lib/utils";
 type Eintrag = { name: string; punkte: number; ich: boolean };
 
 /** Fass anstechen: Den Zeiger im grünen Bereich stoppen. Jeder Treffer macht es schneller und enger.
- *  Die Serie geht in die gemeinsame Bestenliste (Spiel `fassanstich` in der Spielhalle-Tabelle). */
+ *  Die Serie geht in die gemeinsame Bestenliste (Spiel `fassanstich` in der Spielhalle-Tabelle).
+ *  Der Zeiger läuft ohne React-Neuzeichnen (nur `transform` per Ref), gezählt wird die Stelle im Moment des Tippens
+ *  (`pointerdown`, nicht erst `click`), und die Geschwindigkeit ändert sich ohne Sprung. */
 export function Fassanstich() {
   const [lauf, setLauf] = useState(false);
-  const [wert, setWert] = useState(0);
   const [serie, setSerie] = useState(0);
   const [rekord, setRekord] = useState<number | null>(null);
   const [meldung, setMeldung] = useState("Starten und im grünen Bereich zuschlagen.");
   const [liste, setListe] = useState<Eintrag[] | null>(null);
-  const t0 = useRef(0);
+  const zeiger = useRef<HTMLDivElement>(null);
+  const phase = useRef(0), zuletzt = useRef(0), serieRef = useRef(0), laufRef = useRef(false);
+  /** Zeigerstelle (0–100) jetzt; die Phase läuft weiter, auch wenn sich das Tempo ändert. */
+  const stelle = useCallback((jetzt: number) => {
+    if (zuletzt.current) phase.current += ((jetzt - zuletzt.current) / 1000) * (2.2 + serieRef.current * 0.35);
+    zuletzt.current = jetzt;
+    return 50 + Math.sin(phase.current) * 50;
+  }, []);
 
   const laden = useCallback(async () => {
     const { data } = await db.rpc("spielhalle_bestenliste");
@@ -31,14 +39,14 @@ export function Fassanstich() {
   useEffect(() => {
     if (!lauf) return;
     let id = 0;
-    const tick = (t: number) => {
-      if (!t0.current) t0.current = t;
-      setWert(50 + Math.sin(((t - t0.current) / 1000) * (2.2 + serie * 0.35)) * 50);
+    const tick = () => {
+      const w = stelle(performance.now());
+      if (zeiger.current) zeiger.current.style.transform = `translateX(${w}%)`;
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(id); t0.current = 0; };
-  }, [lauf, serie]);
+    return () => cancelAnimationFrame(id);
+  }, [lauf, stelle]);
 
   async function eintragen(punkte: number, text: string) {
     const { data } = await db.rpc("spielhalle_punkte", { spiel: "fassanstich", stufe: "mittel", punkte });
@@ -47,12 +55,19 @@ export function Fassanstich() {
   }
 
   function schlag() {
-    if (!lauf) { setLauf(true); setSerie(0); setMeldung("Zuschlagen!"); return; }
+    if (!laufRef.current) {
+      phase.current = 0; zuletzt.current = 0; serieRef.current = 0; laufRef.current = true;
+      setLauf(true); setSerie(0); setMeldung("Zuschlagen!"); return;
+    }
+    const wert = stelle(performance.now());
     if (Math.abs(wert - mitte) <= breite / 2) {
       const s = serie + 1;
+      serieRef.current = s;
       setSerie(s);
       setMeldung(s % 3 === 0 ? `${s} Schläge, das Fass läuft!` : "O’zapft!");
     } else {
+      laufRef.current = false;
+      if (zeiger.current) zeiger.current.style.transform = `translateX(${wert}%)`;
       setLauf(false);
       const neu = rekord === null || serie > rekord;
       if (neu && serie > 0) { schreiben("fassanstich", serie); setRekord(serie); }
@@ -66,9 +81,12 @@ export function Fassanstich() {
     <div>
       <div className="kante relative h-14 overflow-hidden bg-foreground/[.08]">
         <div className="absolute inset-y-0 bg-[#3ddc84]/70" style={{ left: `${mitte - breite / 2}%`, width: `${breite}%` }} />
-        <div className="absolute inset-y-1 w-1.5 -translate-x-1/2 bg-foreground" style={{ left: `${wert}%` }} />
+        <div ref={zeiger} className="pointer-events-none absolute inset-0 will-change-transform" style={{ transform: "translateX(0%)" }}>
+          <div className="absolute inset-y-1 left-0 w-1.5 -translate-x-1/2 bg-foreground" />
+        </div>
       </div>
-      <Button className="mt-3 w-full touch-manipulation" onClick={schlag}>{lauf ? "Zuschlagen" : "Starten"}</Button>
+      <Button className="mt-3 w-full touch-manipulation select-none" onPointerDown={(e) => { if (e.button === 0) schlag(); }}
+        onClick={(e) => { if (e.detail === 0) schlag(); }}>{lauf ? "Zuschlagen" : "Starten"}</Button>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
         <p role="status" className="font-semibold">{meldung}</p>
         <p className="text-muted tabular-nums">Serie {serie}{rekord !== null && ` · Rekord ${rekord}`}</p>
