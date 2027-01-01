@@ -4,6 +4,7 @@ export type Format = { teams: number; gruppen: number; weiter: number; gruppensp
 const PAARE: Record<string, string[]> = {
   "1-2": ["1.1:1.2"],
   "1-4": ["1.1:1.4", "1.2:1.3"],
+  "2-1": ["1.1:2.1"],
   "2-2": ["1.1:2.2", "2.1:1.2"],
   "4-2": ["1.1:2.2", "3.1:4.2", "2.1:1.2", "4.1:3.2"],
 };
@@ -13,9 +14,14 @@ export function teamsAusToepfen(t1: number, t2: number) {
   return paare + Math.ceil((Math.max(t1, t2) - paare) / 2);
 }
 
-export function format(teams: number): Format {
-  const gruppen = teams <= 2 ? 0 : teams <= 8 ? 1 : teams <= 11 ? 2 : 4;
-  const weiter = teams <= 2 ? 0 : teams === 3 ? 2 : teams <= 8 ? 4 : 2;
+/** Kleinste Teamzahl, ab der sich 1 oder 2 Gruppen wählen lassen (wie in `offen()`). */
+export const MIN_TEAMS: Record<1 | 2, number> = { 1: 3, 2: 4 };
+
+/** Ohne `wahl` nach Teamzahl (wie privat.format), sonst 1 oder 2 Gruppen wie in `offen()` bei `gruppen`. */
+export function format(teams: number, wahl?: 1 | 2): Format {
+  const eigen = wahl && teams >= MIN_TEAMS[wahl];
+  const gruppen = eigen ? wahl : teams <= 2 ? 0 : teams <= 8 ? 1 : teams <= 11 ? 2 : 4;
+  const weiter = eigen ? (wahl === 1 ? (teams === 3 ? 2 : 4) : teams >= 6 ? 2 : 1) : teams <= 2 ? 0 : teams === 3 ? 2 : teams <= 8 ? 4 : 2;
   const groessen = Array.from({ length: gruppen }, (_, i) => Math.floor(teams / gruppen) + (i < teams % gruppen ? 1 : 0));
   const gruppenspiele = groessen.reduce((s, k) => s + (k * (k - 1)) / 2, 0);
   const paare = gruppen ? PAARE[`${gruppen}-${weiter}`].length : 1;
