@@ -7,6 +7,7 @@ import { useAnsichtAlsMitglied } from "@/lib/ansicht";
 import { useKonto } from "@/lib/use-konto";
 import { nurEmoji, StickerAuswahl, StickerBild, stickerAus, stickerUrls } from "@/components/sticker";
 import { ALLE, angefangen, erwaehnt, vorschlaege, zerlegen } from "@/lib/erwaehnung";
+import { PushEinstellung } from "@/components/push-einstellung";
 
 const MERKEN = "chat-offen";
 const lesen = () => { try { return localStorage.getItem(MERKEN) === "1"; } catch { return false; } };
@@ -34,7 +35,15 @@ export function ChatFenster() {
   const [offen, setOffen] = useState(false);
   const [ungelesen, setUngelesen] = useState(0);
   const [markiert, setMarkiert] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setOffen(lesen()), 0); return () => clearTimeout(t); }, []);
+  useEffect(() => {
+    // ?chat=1 (aus einer Benachrichtigung) öffnet den Chat, sonst der gemerkte Zustand
+    const t = setTimeout(() => { const ausPush = new URLSearchParams(location.search).get("chat") === "1"; setOffen(ausPush || lesen()); if (ausPush) merken(true); }, 0);
+    // Tippt man auf eine Benachrichtigung, während die Seite offen ist, schickt der Service Worker eine Nachricht
+    const sw = "serviceWorker" in navigator ? navigator.serviceWorker : null;
+    const aufPush = (e: MessageEvent) => { if (e.data?.chat) { setOffen(true); merken(true); setUngelesen(0); setMarkiert(false); } };
+    sw?.addEventListener("message", aufPush);
+    return () => { clearTimeout(t); sw?.removeEventListener("message", aufPush); };
+  }, []);
   const neu = useCallback((anzahl: number, an: boolean) => { setUngelesen((n) => n + anzahl); if (an) setMarkiert(true); }, []);
   if (!aktiv || !session) return null;
   const umschalten = (v: boolean) => { setOffen(v); merken(v); if (v) { setUngelesen(0); setMarkiert(false); } };
@@ -77,6 +86,7 @@ function Chat({ token, offen, zu, neu }: { token: string; offen: boolean; zu: ()
   const meinNameRef = useRef("");
   const gezaehlt = useRef(false);
   const [atSuche, setAtSuche] = useState<{ start: number; ende: number; suche: string } | null>(null);
+  const [glocke, setGlocke] = useState(false);
   const [wahl, setWahl] = useState(0);
   const treffer = atSuche ? vorschlaege(namen, atSuche.suche, meinName) : [];
   useEffect(() => { offenRef.current = offen; if (offen) { unten.current = true; requestAnimationFrame(() => { const b = box.current; if (b) b.scrollTop = b.scrollHeight; }); } }, [offen]);
@@ -185,10 +195,17 @@ function Chat({ token, offen, zu, neu }: { token: string; offen: boolean; zu: ()
     <section aria-label="Chat" className={`kante relative ${offen ? "flex" : "hidden"} `+"h-[min(560px,calc(100dvh-90px))] w-full flex-col bg-card text-foreground shadow-2xl sm:w-[380px]"}>
       <div className="flex items-center justify-between gap-2 bg-black px-4 py-2.5 text-white">
         <span className="breit">Chat</span>
-        <button type="button" onClick={zu} aria-label="Chat einklappen" className="grid size-8 place-items-center hover:bg-white/15">
-          <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2"><path d="M6 9l6 6 6-6" /></svg>
-        </button>
+        <span className="flex items-center gap-1">
+          <button type="button" onClick={() => setGlocke((g) => !g)} aria-expanded={glocke} aria-label="Benachrichtigungen einstellen" title="Benachrichtigungen"
+            className={`grid size-8 place-items-center hover:bg-white/15 ${glocke ? "bg-white/15" : ""}`}>
+            <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></svg>
+          </button>
+          <button type="button" onClick={zu} aria-label="Chat einklappen" className="grid size-8 place-items-center hover:bg-white/15">
+            <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+        </span>
       </div>
+      {glocke && <PushEinstellung />}
       <div ref={box} onScroll={(e) => { const b = e.currentTarget; unten.current = b.scrollHeight - b.scrollTop - b.clientHeight < 60; }}
         className="min-h-0 flex-1 overflow-y-auto bg-foreground/[.04] p-3" aria-live="polite" aria-label="Nachrichten">
         {mehr && <div className="mb-3 text-center"><Button size="sm" variant="outline" onClick={aeltere}>Ältere Nachrichten laden</Button></div>}
