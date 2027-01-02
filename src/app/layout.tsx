@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { AnsichtLeiste } from "@/components/ansicht-leiste";
@@ -17,7 +17,12 @@ export const metadata: Metadata = {
   // Nicht in Suchmaschinen und nicht für KI-Training: gilt für alle Seiten
   robots: { index: false, follow: false, nocache: true, noimageindex: true, googleBot: { index: false, follow: false, noimageindex: true } },
   other: { robots: "noai, noimageai", "GPTBot": "noindex, nofollow", "CCBot": "noindex, nofollow" },
+  // Als App auf dem Home-Bildschirm (nötig für Benachrichtigungen am iPhone)
+  manifest: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/manifest.webmanifest`,
+  appleWebApp: { capable: true, title: "Exclusive.", statusBarStyle: "black" },
 };
+
+export const viewport: Viewport = { themeColor: "#000000" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

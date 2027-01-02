@@ -63,6 +63,11 @@ export type Database = {
       spruch_aktion: { Args: { was: string; d: Json }; Returns: Json };
       verlauf_aktion: { Args: { was: string; d: Json }; Returns: Json };
       wartende_anzahl: { Args: Record<string, never>; Returns: number };
+      push_schluessel: { Args: Record<string, never>; Returns: Json };
+      push_abo: { Args: { endpunkt: string; p256dh_schluessel: string; auth_geheim: string; einstellung: string; geraet_name?: string }; Returns: Json };
+      push_abo_weg: { Args: { endpunkt: string }; Returns: Json };
+      push_stand: { Args: { endpunkt: string }; Returns: Json };
+      push_probe: { Args: { endpunkt: string }; Returns: Json };
       topf_entwurf_speichern: { Args: { gt: string; spiel: string; topf1: string[]; topf2: string[]; getrennt?: string[] }; Returns: Json };
       anwesenheit_laden: { Args: { gt: string }; Returns: Json };
       anwesenheit_aktion: { Args: { was: string; d: Json }; Returns: Json };
